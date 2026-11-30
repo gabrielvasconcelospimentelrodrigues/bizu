@@ -1,0 +1,214 @@
+package com.leitorcorridas
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import org.json.JSONObject
+
+/**
+ * O app Android é só uma "casca": a interface é o PWA em assets/www.
+ * O PWA conversa com o Android pela ponte window.Android (abaixo).
+ */
+class MainActivity : Activity() {
+
+    private lateinit var web: WebView
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Tema claro: barras do sistema na cor do app, com ícones escuros.
+        val fundo = android.graphics.Color.parseColor("#F4F4F7")
+        window.statusBarColor = fundo
+        window.navigationBarColor = android.graphics.Color.WHITE
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+            android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        web = WebView(this).apply {
+            setBackgroundColor(fundo)
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            addJavascriptInterface(Ponte(this@MainActivity), "Android")
+            loadUrl("file:///android_asset/www/index.html")
+        }
+        setContentView(web)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        web.evaluateJavascript("typeof atualizarStatus==='function'&&atualizarStatus()", null)
+    }
+
+    /** Volta do seletor de arquivos ("Restaurar backup"). */
+    @Deprecated("API simples o bastante para este caso")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PEDIDO_BACKUP || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        val msg = Backup.restaurar(this, uri)
+        web.evaluateJavascript("typeof aoRestaurar==='function'&&aoRestaurar(${JSONObject.quote(msg)})", null)
+    }
+
+    companion object { const val PEDIDO_BACKUP = 42 }
+
+    @Deprecated("Usa o histórico do WebView")
+    override fun onBackPressed() {
+        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+    }
+}
+
+/** Métodos que o PWA pode chamar via window.Android.* */
+class Ponte(private val ctx: Context) {
+
+    @JavascriptInterface
+    fun getCriterios(): String = Prefs.paraJson(Prefs.carregar(ctx)).toString()
+
+    @JavascriptInterface
+    fun salvarCriterios(json: String) = Prefs.salvar(ctx, Prefs.deJson(JSONObject(json)))
+
+    @JavascriptInterface
+    fun getHistorico(): String = Historico.ler(ctx)
+
+    @JavascriptInterface
+    fun registrarManual(valor: Double, km: Double, min: Int, veredito: String) =
+        Historico.registrarLinha(ctx, valor, km, min, veredito)
+
+    @JavascriptInterface
+    fun limparHistorico() = Historico.limpar(ctx)
+
+    /** "on" = lendo; "travado" = chave ligada mas serviço parado (comum após atualizar no Xiaomi); "off". */
+    @JavascriptInterface
+    fun estadoServico(): String {
+        if (RideReaderService.rodando) return "on"
+        val alvo = ComponentName(ctx, RideReaderService::class.java).flattenToString()
+        val ativos = Settings.Secure.getString(
+            ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
+        return if (ativos.split(':').any { it.equals(alvo, ignoreCase = true) }) "travado" else "off"
+    }
+
+    @JavascriptInterface
+    fun abrirAcessibilidade() {
+        ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    // ===== Mensagens rápidas =====
+
+    @JavascriptInterface
+    fun getMensagens(): String = org.json.JSONArray(Mensagens.carregar(ctx)).toString()
+
+    @JavascriptInterface
+    fun salvarMensagens(json: String) {
+        val a = org.json.JSONArray(json)
+        Mensagens.salvar(ctx, List(a.length()) { a.getString(it) })
+    }
+
+    @JavascriptInterface
+    fun copiarTexto(texto: String) = Mensagens.copiar(ctx, texto)
+
+    @JavascriptInterface
+    fun notificacaoMensagensLigada(): Boolean = Mensagens.notificacaoLigada(ctx)
+
+    @JavascriptInterface
+    fun ligarNotificacaoMensagens(ligar: Boolean) {
+        // Android 13+: pede permissão de notificação na primeira vez
+        if (ligar && Build.VERSION.SDK_INT >= 33 && ctx is Activity &&
+            ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            ctx.runOnUiThread { ctx.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1) }
+        Mensagens.ligarNotificacao(ctx, ligar)
+    }
+
+    // ===== Backup (Google Drive pelo menu Compartilhar) =====
+
+    @JavascriptInterface
+    fun salvarBackup() {
+        val a = ctx as? Activity ?: return
+        a.runOnUiThread { Backup.compartilhar(a) }
+    }
+
+    @Suppress("DEPRECATION")
+    @JavascriptInterface
+    fun restaurarBackup() {
+        val a = ctx as? Activity ?: return
+        a.runOnUiThread {
+            a.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), MainActivity.PEDIDO_BACKUP)
+        }
+    }
+
+    // ===== Histórico: prints e planilha =====
+
+    @JavascriptInterface
+    fun listaCapturas(): String = Capturas.lista(ctx)
+
+    @JavascriptInterface
+    fun capturaBase64(momento: String): String = Capturas.base64(ctx, momento)
+
+    @JavascriptInterface
+    fun exportarCsv(nome: String, conteudo: String): String = Exportar.csv(ctx, nome, conteudo)
+
+    /** false se a leitura de tela estiver desligada (o cartão só aparece com ela ligada). */
+    @JavascriptInterface
+    fun verExemploCartao(): Boolean {
+        val s = RideReaderService.instancia ?: return false
+        s.mostrarExemplo()
+        return true
+    }
+
+    // ===== Configuração inicial (checklist) =====
+
+    @JavascriptInterface
+    fun ehXiaomi(): Boolean = Build.MANUFACTURER.lowercase().let {
+        it.contains("xiaomi") || it.contains("redmi") || it.contains("poco")
+    }
+
+    /** Sem restrição de bateria: o Android não "dorme" o serviço no meio do expediente. */
+    @JavascriptInterface
+    fun bateriaLiberada(): Boolean =
+        (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager)
+            .isIgnoringBatteryOptimizations(ctx.packageName)
+
+    @SuppressLint("BatteryLife")
+    @JavascriptInterface
+    fun liberarBateria() = abrir(
+        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")),
+        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+    )
+
+    /** Xiaomi: "Inicialização automática" — sem isso o serviço pode não religar. */
+    @JavascriptInterface
+    fun abrirInicioAutomatico() = abrir(
+        Intent().setComponent(ComponentName("com.miui.securitycenter",
+            "com.miui.permcenter.autostart.AutoStartManagementActivity")),
+        detalhesDoApp(),
+    )
+
+    /** Xiaomi: "Exibir janelas pop-up em segundo plano" — necessário para o balão. */
+    @JavascriptInterface
+    fun abrirPermissoesXiaomi() = abrir(
+        Intent("miui.intent.action.APP_PERM_EDITOR")
+            .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
+            .putExtra("extra_pkgname", ctx.packageName),
+        detalhesDoApp(),
+    )
+
+    private fun detalhesDoApp() =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+
+    /** Tenta cada tela em ordem (cada fabricante tem a sua); para na primeira que abrir. */
+    private fun abrir(vararg opcoes: Intent) {
+        for (i in opcoes) {
+            val ok = runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+            if (ok) return
+        }
+    }
+}

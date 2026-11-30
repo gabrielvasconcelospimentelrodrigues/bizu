@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F4F7">
+<title>Leitor de Corridas</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<style>
+  :root {
+    --bg:#F4F4F7; --card:#FFFFFF; --txt:#26262B; --sub:#6B6B76; --line:#E4E4EA; --campo:#F7F7FA;
+    --roxo:#6D3FD8; --roxo2:#EFE9FD; --roxo3:#5A2FC0;
+    --verde:#1E9E5A; --amarelo:#F2B400; --vermelho:#E5484D;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:system-ui,-apple-system,Roboto,sans-serif; background:var(--bg); color:var(--txt); padding-bottom:84px; }
+  header { padding:20px 16px 6px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  header h1 { margin:0; font-size:22px; letter-spacing:-.3px; }
+  #status { font-size:12px; font-weight:600; padding:6px 10px; border-radius:20px; background:var(--line); color:var(--sub); white-space:nowrap; }
+  #status.on { background:#E3F4EA; color:var(--verde); }
+  #status.off { background:#FDE8E9; color:var(--vermelho); white-space:normal; }
+  section { display:none; padding:8px 16px; }
+  section.ativo { display:block; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:12px; }
+  .card h3 { margin:0; font-size:17px; }
+  .card .desc { color:var(--sub); font-size:13px; margin:4px 0 2px; }
+  .muted { color:var(--sub); font-size:13px; }
+  label.rot { display:block; font-size:13px; color:var(--sub); margin:14px 0 6px; }
+
+  /* Campo com unidade dentro: [ 150      km ] */
+  .campo { display:flex; align-items:center; background:var(--campo); border:1px solid var(--line); border-radius:12px; padding:0 14px; }
+  .campo:focus-within { border-color:var(--roxo); background:#fff; }
+  .campo input { flex:1; min-width:0; width:100%; border:0; background:transparent; font-size:18px; padding:13px 0; color:var(--txt); outline:none; }
+  .campo span { color:var(--sub); font-size:14px; margin-left:8px; white-space:nowrap; }
+  .grid2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 10px; }
+  html, body { overflow-x:hidden; }
+
+  /* Chave liga/desliga */
+  .sw { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid var(--line); font-size:15px; }
+  .sw:first-of-type { border-top:0; }
+  .sw input { appearance:none; -webkit-appearance:none; width:48px; height:28px; border-radius:20px; background:#D5D5DD; position:relative; flex:none; margin:0; transition:background .2s; }
+  .sw input::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:left .2s; }
+  .sw input:checked { background:var(--roxo); }
+  .sw input:checked::after { left:23px; }
+
+  /* Seleção por ícone */
+  .icones { display:grid; grid-template-columns:repeat(auto-fit, minmax(0, 1fr)); gap:10px; margin-top:12px; }
+  .icones button { display:flex; flex-direction:column; align-items:center; gap:6px; padding:14px 6px; border-radius:14px; border:1px solid var(--line); background:var(--campo); color:var(--sub); font-size:14px; font-weight:600; }
+  .icones button svg { width:30px; height:30px; }
+  .icones button.sel { background:var(--roxo); border-color:var(--roxo); color:#fff; }
+  .bolas { display:flex; gap:4px; height:30px; align-items:center; }
+  .bolas i { width:12px; height:12px; border-radius:50%; display:block; box-shadow:0 0 0 2px #fff; }
+  .sw small { font-size:12px; }
+
+  /* Slider de faixa: vermelho | amarelo | verde */
+  .faixa { position:relative; height:84px; margin:6px 6px 0; }
+  .faixa .trilho { position:absolute; left:0; right:0; top:40px; height:8px; border-radius:8px; }
+  .faixa input { position:absolute; left:-6px; right:-6px; width:calc(100% + 12px); top:30px; height:28px; margin:0; background:none; pointer-events:none; -webkit-appearance:none; appearance:none; }
+  .faixa input::-webkit-slider-thumb { -webkit-appearance:none; pointer-events:auto; width:26px; height:26px; border-radius:50%; background:#fff; border:5px solid var(--cor); box-shadow:0 1px 4px rgba(0,0,0,.25); }
+  .faixa .bolha { position:absolute; transform:translateX(-50%); padding:5px 9px; border-radius:8px; color:#fff; font-size:13px; font-weight:700; white-space:nowrap; }
+  .faixa .bolha.ruim { top:62px; background:var(--vermelho); }
+  .faixa .bolha.bom { top:0; background:var(--verde); }
+  .faixa-rot { display:flex; justify-content:space-between; font-weight:700; font-size:14px; margin:14px 0 0; }
+  .faixa-rot .r { color:var(--vermelho); } .faixa-rot .b { color:var(--verde); }
+
+  button { font-family:inherit; cursor:pointer; }
+  .btn { width:100%; padding:15px; font-size:16px; border:0; border-radius:14px; background:var(--roxo); color:#fff; margin-top:14px; font-weight:700; }
+  .btn.sec { background:var(--roxo2); color:var(--roxo3); }
+
+  /* Resumo do mês */
+  .mes { display:flex; justify-content:space-between; align-items:baseline; }
+  .mes b { font-size:26px; color:var(--roxo); }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .tile { background:var(--campo); border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .tile span { display:block; color:var(--sub); font-size:13px; }
+  .tile b { font-size:20px; }
+  .tile.dest { border-color:var(--roxo); background:#fff; }
+
+  /* Cartão de corrida (calculadora e histórico) */
+  .corrida { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:10px; overflow:hidden; }
+  .corrida .topo { display:flex; align-items:center; gap:10px; }
+  .selo { width:40px; height:40px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px; flex:none; }
+  .selo.uber { background:#000; color:#fff; font-size:11px; } .selo.n99 { background:#FFD400; color:#000; } .selo.manual { background:var(--roxo); color:#fff; }
+  .corrida .quando { color:var(--sub); font-size:13px; }
+  .corrida .linha1 { display:flex; justify-content:space-between; align-items:flex-end; margin-top:10px; }
+  .corrida .valor { font-size:24px; font-weight:800; }
+  .corrida .met { display:flex; gap:16px; text-align:right; }
+  .corrida .met span { display:block; font-size:12px; color:var(--sub); }
+  .corrida .met b { font-size:17px; }
+  .corrida .barra { height:6px; margin:12px -16px; }
+  .corrida .rodape { display:flex; gap:18px; font-weight:700; color:var(--txt); }
+  .nums { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:12px; }
+  .nums span { display:block; font-size:12px; color:var(--sub); }
+  .nums b { display:flex; align-items:center; gap:6px; font-size:17px; }
+  .nums i { width:6px; height:18px; border-radius:4px; display:inline-block; }
+  .veredito { margin-left:auto; padding:4px 10px; border-radius:12px; color:#fff; font-size:12px; font-weight:800; }
+  .motivos { color:var(--sub); font-size:13px; margin-top:10px; }
+
+  .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; text-align:center; }
+  .kpi b { display:block; font-size:20px; } .kpi span { font-size:12px; color:var(--sub); }
+
+  /* Configuração inicial */
+  .passo { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--campo); border:1px solid var(--line); color:var(--txt); border-radius:14px; margin-top:10px; padding:14px; font-size:15px; }
+  .passo .ic { width:30px; height:30px; border-radius:50%; background:var(--roxo2); color:var(--roxo3); display:flex; align-items:center; justify-content:center; font-weight:800; flex:none; }
+  .passo b { display:block; } .passo small { color:var(--sub); font-size:13px; }
+  .passo.ok { border-color:var(--verde); } .passo.ok .ic { background:var(--verde); color:#fff; }
+
+  .corrida .print { margin-left:auto; padding:7px 12px; border-radius:10px; border:1px solid var(--line); background:var(--roxo2); color:var(--roxo3); font-size:13px; font-weight:700; }
+  .app { display:flex; align-items:center; gap:12px; }
+  .app .selo { width:34px; height:34px; font-size:13px; }
+  .app .selo.uber { font-size:10px; }
+  .breve { display:inline-block; padding:3px 9px; border-radius:10px; background:var(--roxo2); color:var(--roxo3); font-size:12px; font-weight:700; }
+  .embreve { display:flex; flex-wrap:wrap; gap:8px; padding:12px 0 4px; border-top:1px solid var(--line); }
+  .embreve span { padding:8px 12px; border-radius:10px; background:var(--campo); border:1px dashed var(--line); color:#A0A0AA; font-size:14px; font-weight:600; }
+  .abas { display:grid; grid-template-columns:repeat(3,1fr); background:#E9E9EF; border-radius:14px; padding:4px; margin-bottom:10px; }
+  .abas button { border:0; background:none; padding:10px 0; border-radius:11px; font-size:15px; font-weight:700; color:var(--sub); }
+  .abas button.sel { background:#fff; color:var(--txt); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .periodos { display:flex; gap:8px; margin-bottom:12px; overflow-x:auto; }
+  .periodos button { flex:none; padding:8px 14px; border-radius:20px; border:1px solid var(--line); background:#fff; color:var(--sub); font-weight:600; font-size:14px; }
+  .periodos button.sel { background:var(--roxo); border-color:var(--roxo); color:#fff; }
+  .status { margin-left:auto; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:700; }
+  .status.aceita { background:#E3F4EA; color:var(--verde); }
+  .status.recusada { background:#F0F0F4; color:var(--sub); }
+  .status.aguardando { background:#FFF4D6; color:#9A7300; }
+  .msg { display:flex; align-items:center; gap:10px; padding:12px 0; border-top:1px solid var(--line); }
+  .msg:first-child { border-top:0; }
+  .msg .txt { flex:1; font-size:15px; text-align:left; background:none; border:0; color:var(--txt); padding:0; }
+  .msg .copiar { padding:9px 14px; border-radius:10px; border:0; background:var(--roxo); color:#fff; font-weight:700; font-size:14px; }
+  .msg .del { width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:#fff; color:var(--sub); font-size:16px; flex:none; }
+  #visor { position:fixed; inset:0; background:rgba(20,20,24,.92); z-index:10; display:flex; flex-direction:column; padding:16px; gap:12px; }
+  #visor[hidden] { display:none; }
+  #visor img { flex:1; min-height:0; object-fit:contain; border-radius:12px; }
+  #visor .btn { margin:0; }
+  #aviso { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:var(--txt); color:#fff; padding:10px 16px; border-radius:20px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  #aviso.ver { opacity:1; }
+
+  nav { position:fixed; bottom:0; left:0; right:0; display:flex; background:#fff; border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+  nav a { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:10px 0 12px; color:var(--sub); text-decoration:none; font-size:12px; font-weight:600; }
+  nav a svg { width:24px; height:24px; }
+  nav a.ativo { color:var(--roxo); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Leitor de Corridas</h1>
+  <div id="status">—</div>
+</header>
+
+<!-- CONFIGURAÇÃO INICIAL (só no app Android) -->
+<section id="setup">
+  <div class="card">
+    <h3>Vamos deixar tudo pronto</h3>
+    <p class="desc">Toque em cada item. Ao voltar para o app, ele fica ✓.</p>
+    <div id="passos"></div>
+    <button id="btnSetupOk" class="btn sec">Continuar</button>
+  </div>
+</section>
+
+<!-- CALCULADORA -->
+<section id="calc" class="ativo">
+  <div class="card">
+    <h3>Avaliar uma corrida</h3>
+    <p class="desc">Para conferir ou simular. No Android, as ofertas da Uber/99 são lidas sozinhas.</p>
+    <label class="rot">Valor da corrida</label>
+    <div class="campo"><input id="c_valor" inputmode="decimal" placeholder="14,90"><span>R$</span></div>
+    <div class="grid2">
+      <div><label class="rot">Até o passageiro</label><div class="campo"><input id="c_kmb" inputmode="decimal" placeholder="1,3"><span>km</span></div></div>
+      <div><label class="rot">&nbsp;</label><div class="campo"><input id="c_minb" inputmode="numeric" placeholder="4"><span>min</span></div></div>
+      <div><label class="rot">Viagem</label><div class="campo"><input id="c_kmv" inputmode="decimal" placeholder="9,7"><span>km</span></div></div>
+      <div><label class="rot">&nbsp;</label><div class="campo"><input id="c_minv" inputmode="numeric" placeholder="18"><span>min</span></div></div>
+    </div>
+    <button id="btnCalc" class="btn">Avaliar corrida</button>
+  </div>
+  <div id="resultado"></div>
+</section>
+
+<!-- CRITÉRIOS (salva sozinho a cada mudança) -->
+<section id="crit">
+  <div class="card">
+    <h3>Apps que você usa</h3>
+    <label class="sw"><span class="app"><span class="selo uber">Uber</span>Uber</span><input type="checkbox" id="appUber"></label>
+    <label class="sw"><span class="app"><span class="selo n99">99</span>99</span><input type="checkbox" id="app99"></label>
+    <div class="embreve">
+      <span>inDrive</span><span>Uber Eats</span><span>99Food</span><span>iFood</span><span>Keeta</span><span>Urbano Norte</span>
+    </div>
+    <p class="desc"><span class="breve">Em breve</span> Esses apps entram assim que a leitura deles for calibrada.</p>
+  </div>
+
+  <div class="card">
+    <h3>Que tipo de veículo você dirige?</h3>
+    <div class="icones" data-campo="veiculo">
+      <button data-v="carro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5z"/><path d="M5 12h14"/><circle cx="8" cy="15" r="0.5"/><circle cx="16" cy="15" r="0.5"/><path d="M6 17v2M18 17v2"/></svg>Carro</button>
+      <button data-v="moto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M8 17h6l3-6h-4l-2-4H8"/><path d="M14 7h3"/></svg>Moto</button>
+      <button data-v="bicicleta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17 9 9h6l3.5 8M9 9l3 8 3-8M8 6h3"/></svg>Bicicleta</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Ganho por km</h3>
+    <p class="desc">Arraste: abaixo do vermelho é ruim, acima do verde é bom.</p>
+    <div class="faixa" id="f_km"></div>
+    <div class="faixa-rot"><span class="r">Ruim</span><span class="b">Bom</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Ganho por hora</h3>
+    <p class="desc">Considera o tempo até o passageiro + a viagem.</p>
+    <div class="faixa" id="f_hora"></div>
+    <div class="faixa-rot"><span class="r">Ruim</span><span class="b">Bom</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Filtros</h3>
+    <div class="grid2">
+      <div><label class="rot">Valor mínimo</label><div class="campo"><input id="valorMinimo" inputmode="decimal" placeholder="0"><span>R$</span></div></div>
+      <div><label class="rot">Nota mínima</label><div class="campo"><input id="notaMinima" inputmode="decimal"><span>★</span></div></div>
+    </div>
+    <p class="desc" style="margin-top:8px">Abaixo do valor mínimo, a corrida fica vermelha. 0 = sem mínimo.</p>
+  </div>
+
+  <div class="card">
+    <h3>Alertas</h3>
+    <p class="desc">Deixam a corrida amarela. Coloque 0 para desligar um limite.</p>
+    <label class="sw">Corrida com paradas <input type="checkbox" id="alertaParadas"></label>
+    <label class="sw">Passageiro novo <input type="checkbox" id="alertaPassageiroNovo"></label>
+    <div class="grid2">
+      <div><label class="rot">Embarque máx.</label><div class="campo"><input id="maxKmBusca" inputmode="decimal"><span>km</span></div></div>
+      <div><label class="rot">&nbsp;</label><div class="campo"><input id="maxMinBusca" inputmode="numeric"><span>min</span></div></div>
+      <div><label class="rot">Corrida inteira máx.</label><div class="campo"><input id="maxKmTotal" inputmode="decimal"><span>km</span></div></div>
+      <div><label class="rot">&nbsp;</label><div class="campo"><input id="maxMinTotal" inputmode="numeric"><span>min</span></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Custos do veículo</h3>
+    <p class="desc">Para calcular o lucro de verdade de cada corrida.</p>
+    <div class="grid2" id="custosComb">
+      <div><label class="rot">Combustível</label><div class="campo"><input id="precoCombustivel" inputmode="decimal"><span>R$/litro</span></div></div>
+      <div><label class="rot">Consumo</label><div class="campo"><input id="consumoKmL" inputmode="decimal"><span>km/litro</span></div></div>
+    </div>
+    <div class="grid2">
+      <div><label class="rot">Manutenção e pneus</label><div class="campo"><input id="manutencaoPorKm" inputmode="decimal"><span>R$/km</span></div></div>
+      <div><label class="rot">Fixos do mês</label><div class="campo"><input id="custosFixosMes" inputmode="decimal" placeholder="0"><span>R$</span></div></div>
+    </div>
+    <p class="desc" style="margin-top:8px">Fixos: seguro, parcela ou aluguel, IPVA, celular, plano de internet…</p>
+  </div>
+
+  <div class="card">
+    <h3>Quantos km e horas você dirige por dia?</h3>
+    <div class="grid2">
+      <div><label class="rot">&nbsp;</label><div class="campo"><input id="kmPorDia" inputmode="decimal"><span>km</span></div></div>
+      <div><label class="rot">&nbsp;</label><div class="campo"><input id="horasPorDia" inputmode="decimal"><span>horas</span></div></div>
+    </div>
+    <label class="rot">Dias trabalhados no mês</label>
+    <div class="campo"><input id="diasPorMes" inputmode="numeric"><span>dias</span></div>
+  </div>
+
+  <div class="card" id="resumoMes"></div>
+
+  <div class="card">
+    <h3>Cartão da corrida</h3>
+    <p class="desc">O que aparece no aviso por cima da Uber/99.</p>
+    <label class="sw">R$ por km <input type="checkbox" id="mostrarKm"></label>
+    <label class="sw">R$ por hora <input type="checkbox" id="mostrarHora"></label>
+    <label class="sw">Lucro em R$ <input type="checkbox" id="mostrarLucro"></label>
+    <label class="sw">Lucro em % <input type="checkbox" id="mostrarLucroPct"></label>
+    <label class="sw">Motivos e alertas <input type="checkbox" id="mostrarMotivos"></label>
+    <label class="sw">Endereços e botões de mapa <input type="checkbox" id="mostrarEnderecos"></label>
+    <label class="rot">Tamanho da letra</label>
+    <div class="icones" data-campo="tamanhoFonte" style="margin-top:0">
+      <button data-v="P"><span style="font-size:15px">A</span>Pequena</button>
+      <button data-v="M"><span style="font-size:21px">A</span>Média</button>
+      <button data-v="G"><span style="font-size:28px">A</span>Grande</button>
+    </div>
+    <label class="rot">Abrir endereços no</label>
+    <div class="icones" data-campo="mapaPadrao" style="margin-top:0">
+      <button data-v="google"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Google Maps</button>
+      <button data-v="waze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15c-1-6 3-11 9-11s8 4 8 8-3 6-6 6H9c-2 0-4-1-5-3z"/><circle cx="10" cy="10" r="0.6"/><circle cx="15" cy="10" r="0.6"/><path d="M10 13.5c1 1 3 1 4 0"/><circle cx="8" cy="19" r="1.5"/><circle cx="16" cy="19" r="1.5"/></svg>Waze</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Áudio</h3>
+    <label class="sw">Som da corrida <small class="muted" style="margin-left:auto;margin-right:8px">bipe por cor</small><input type="checkbox" id="somAtivo"></label>
+    <label class="sw">Falar o resumo da corrida <input type="checkbox" id="vozAtiva"></label>
+    <div id="vozOpcoes">
+      <label class="rot">Falar para</label>
+      <div class="icones" data-campo="vozFiltro" style="margin-top:0">
+        <button data-v="todas"><span class="bolas"><i style="background:var(--verde)"></i><i style="background:var(--amarelo)"></i><i style="background:var(--vermelho)"></i></span>Todas</button>
+        <button data-v="boasMedias"><span class="bolas"><i style="background:var(--verde)"></i><i style="background:var(--amarelo)"></i></span>Boas e médias</button>
+        <button data-v="boas"><span class="bolas"><i style="background:var(--verde)"></i></span>Só boas</button>
+      </div>
+      <label class="rot">O que falar <small>(o veredito sempre é falado)</small></label>
+      <label class="sw">Valor da corrida <input type="checkbox" id="vozValor"></label>
+      <label class="sw">R$ por km <input type="checkbox" id="vozKm"></label>
+      <label class="sw">R$ por hora <input type="checkbox" id="vozHora"></label>
+      <label class="sw">Lucro <input type="checkbox" id="vozLucro"></label>
+      <label class="sw">Alertas (paradas, embarque longe…) <input type="checkbox" id="vozAlertas"></label>
+      <label class="rot">Velocidade da voz</label>
+      <div class="icones" data-campo="vozVelocidade" style="margin-top:0">
+        <button data-v="devagar"><span style="font-size:20px">🐢</span>Devagar</button>
+        <button data-v="normal"><span style="font-size:20px">🚗</span>Normal</button>
+        <button data-v="rapida"><span style="font-size:20px">⚡</span>Rápida</button>
+      </div>
+    </div>
+  </div>
+
+  <button id="btnExemplo" class="btn" style="margin:0 0 12px">Ver e ouvir um exemplo</button>
+
+  <div class="card">
+    <h3>Histórico</h3>
+    <label class="sw">Salvar print de cada oferta <input type="checkbox" id="capturaAutomatica"></label>
+    <p class="desc">Para conferir depois se o valor pago bate com o oferecido. Guarda os 300 últimos.</p>
+  </div>
+
+  <button id="btnAcess" class="btn sec" style="margin-bottom:12px">Configurar permissões do celular</button>
+</section>
+
+<!-- HISTÓRICO -->
+<section id="hist">
+  <div class="abas" id="abasHist">
+    <button data-v="todas" class="sel">Mostradas</button>
+    <button data-v="aceita">Aceitas</button>
+    <button data-v="recusada">Recusadas</button>
+  </div>
+  <div class="periodos" id="periodoHist">
+    <button data-v="hoje" class="sel">Hoje</button>
+    <button data-v="7">7 dias</button>
+    <button data-v="30">30 dias</button>
+    <button data-v="tudo">Tudo</button>
+  </div>
+  <div class="card" id="resumoHist"></div>
+  <button id="btnExportar" class="btn" style="margin:0 0 12px">Exportar planilha</button>
+  <div id="listaHist"></div>
+  <p class="muted" id="histVazio" style="text-align:center;margin:30px 0">Nenhuma oferta registrada ainda.</p>
+  <button id="btnLimpar" class="btn sec">Limpar histórico</button>
+
+  <div class="card" style="margin-top:12px">
+    <h3>Backup e sincronização</h3>
+    <p class="desc">Guarda critérios, histórico e mensagens num arquivo. Os prints não entram.</p>
+    <button id="btnBackup" class="btn">Salvar backup (Google Drive…)</button>
+    <button id="btnRestaurar" class="btn sec">Restaurar backup</button>
+    <div class="sw" style="margin-top:8px">Sincronizar sozinho com o Google Drive <span class="breve">Em breve</span></div>
+    <div class="sw">iCloud <span class="breve">Em breve</span></div>
+    <p class="desc" id="dicaBackup">Ao salvar, escolha <b>Drive</b> na lista. No iPhone, abra o app pelo navegador e salve o backup em Arquivos → iCloud Drive.</p>
+    <input type="file" id="arqBackup" accept=".json,application/json" hidden>
+  </div>
+</section>
+
+<!-- MENSAGENS RÁPIDAS -->
+<section id="msg">
+  <div class="card">
+    <h3>Mensagens rápidas</h3>
+    <p class="desc">Toque para copiar e cole no chat do passageiro. O app não envia sozinho.</p>
+    <div id="listaMsg"></div>
+    <div class="campo" style="margin-top:14px"><input id="novaMsg" placeholder="Escreva uma nova mensagem…"></div>
+    <button id="btnAddMsg" class="btn sec">Adicionar mensagem</button>
+  </div>
+  <div class="card" id="cardNotif">
+    <label class="sw">Atalho na barra de notificações <input type="checkbox" id="notifMsg"></label>
+    <p class="desc">As 3 primeiras mensagens viram botões na notificação, para copiar sem abrir o app.</p>
+  </div>
+</section>
+
+<!-- Visualizador de print -->
+<div id="visor" hidden>
+  <img id="visorImg" alt="Print da oferta">
+  <button id="visorFechar" class="btn">Fechar</button>
+</div>
+
+<div id="aviso">Salvo</div>
+
+<nav>
+  <a href="#calc" class="ativo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h2M12 18h4"/></svg>Calcular</a>
+  <a href="#crit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Critérios</a>
+  <a href="#msg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg>Mensagens</a>
+  <a href="#hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Histórico</a>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>

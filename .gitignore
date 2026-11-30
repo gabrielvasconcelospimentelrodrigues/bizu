@@ -1,0 +1,16 @@
+*.iml
+.gradle/
+build/
+local.properties
+.idea/
+
+# APKs gerados e configuração local da Vercel
+*.apk
+.vercel/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Sobra de um 'npm i' (o projeto não usa Node)
+package-lock.json

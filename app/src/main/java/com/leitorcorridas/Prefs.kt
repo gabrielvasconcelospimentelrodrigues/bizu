@@ -1,0 +1,139 @@
+package com.leitorcorridas
+
+import android.content.Context
+import org.json.JSONObject
+
+/** Guarda os critérios como um JSON só (o mesmo formato que o PWA usa). */
+object Prefs {
+    private const val NOME = "criterios"
+    private const val CHAVE = "json"
+
+    fun carregar(ctx: Context): Criterios {
+        val p = ctx.getSharedPreferences(NOME, Context.MODE_PRIVATE)
+        val json = p.getString(CHAVE, null)
+        if (json != null) return runCatching { deJson(JSONObject(json)) }.getOrDefault(Criterios())
+
+        // Versão antiga guardava cada campo como float: aproveita o que o motorista já tinha salvo.
+        val antigo = JSONObject()
+        for (k in listOf("minPorKm", "minPorHora", "maxKmBusca", "notaMinima"))
+            if (p.contains(k)) antigo.put(k, p.getFloat(k, 0f).toString().toDouble())
+        if (p.contains("vozAtiva")) antigo.put("vozAtiva", p.getBoolean("vozAtiva", true))
+        return deJson(antigo)
+    }
+
+    fun salvar(ctx: Context, c: Criterios) {
+        ctx.getSharedPreferences(NOME, Context.MODE_PRIVATE).edit()
+            .putString(CHAVE, paraJson(c).toString()).apply()
+    }
+
+    fun paraJson(c: Criterios): JSONObject = JSONObject()
+        .put("appUber", c.appUber).put("app99", c.app99)
+        .put("veiculo", c.veiculo)
+        .put("kmRuim", c.kmRuim).put("kmBom", c.kmBom)
+        .put("horaRuim", c.horaRuim).put("horaBom", c.horaBom)
+        .put("valorMinimo", c.valorMinimo).put("notaMinima", c.notaMinima)
+        .put("maxKmBusca", c.maxKmBusca).put("maxMinBusca", c.maxMinBusca)
+        .put("maxKmTotal", c.maxKmTotal).put("maxMinTotal", c.maxMinTotal)
+        .put("alertaParadas", c.alertaParadas).put("alertaPassageiroNovo", c.alertaPassageiroNovo)
+        .put("precoCombustivel", c.precoCombustivel).put("consumoKmL", c.consumoKmL)
+        .put("manutencaoPorKm", c.manutencaoPorKm).put("custosFixosMes", c.custosFixosMes)
+        .put("kmPorDia", c.kmPorDia).put("horasPorDia", c.horasPorDia).put("diasPorMes", c.diasPorMes)
+        .put("mostrarKm", c.mostrarKm).put("mostrarHora", c.mostrarHora)
+        .put("mostrarLucro", c.mostrarLucro).put("mostrarLucroPct", c.mostrarLucroPct)
+        .put("mostrarEnderecos", c.mostrarEnderecos).put("mostrarMotivos", c.mostrarMotivos)
+        .put("tamanhoFonte", c.tamanhoFonte).put("mapaPadrao", c.mapaPadrao)
+        .put("vozAtiva", c.vozAtiva).put("vozValor", c.vozValor).put("vozKm", c.vozKm)
+        .put("vozHora", c.vozHora).put("vozLucro", c.vozLucro).put("vozAlertas", c.vozAlertas)
+        .put("vozFiltro", c.vozFiltro).put("vozVelocidade", c.vozVelocidade).put("somAtivo", c.somAtivo)
+        .put("capturaAutomatica", c.capturaAutomatica)
+
+    /** Campo ausente = valor padrão (assim versões novas não quebram o que já estava salvo). */
+    fun deJson(j: JSONObject): Criterios {
+        val d = Criterios()
+        // Versão anterior tinha só um "mínimo": ele vira o "bom", e 15% abaixo vira o "ruim".
+        val kmBom = j.optDouble("kmBom", j.optDouble("minPorKm", d.kmBom))
+        val horaBom = j.optDouble("horaBom", j.optDouble("minPorHora", d.horaBom))
+        fun arred(v: Double) = Math.round(v * 100) / 100.0
+        return Criterios(
+            appUber = j.optBoolean("appUber", d.appUber),
+            app99 = j.optBoolean("app99", d.app99),
+            veiculo = j.optString("veiculo", d.veiculo),
+            kmBom = kmBom,
+            kmRuim = j.optDouble("kmRuim", if (j.has("minPorKm")) arred(kmBom * 0.85) else d.kmRuim),
+            horaBom = horaBom,
+            horaRuim = j.optDouble("horaRuim", if (j.has("minPorHora")) arred(horaBom * 0.85) else d.horaRuim),
+            valorMinimo = j.optDouble("valorMinimo", d.valorMinimo),
+            notaMinima = j.optDouble("notaMinima", d.notaMinima),
+            maxKmBusca = j.optDouble("maxKmBusca", d.maxKmBusca),
+            maxMinBusca = j.optInt("maxMinBusca", d.maxMinBusca),
+            maxKmTotal = j.optDouble("maxKmTotal", d.maxKmTotal),
+            maxMinTotal = j.optInt("maxMinTotal", d.maxMinTotal),
+            alertaParadas = j.optBoolean("alertaParadas", d.alertaParadas),
+            alertaPassageiroNovo = j.optBoolean("alertaPassageiroNovo", d.alertaPassageiroNovo),
+            precoCombustivel = j.optDouble("precoCombustivel", d.precoCombustivel),
+            consumoKmL = j.optDouble("consumoKmL", d.consumoKmL),
+            manutencaoPorKm = j.optDouble("manutencaoPorKm", d.manutencaoPorKm),
+            custosFixosMes = j.optDouble("custosFixosMes", d.custosFixosMes),
+            kmPorDia = j.optDouble("kmPorDia", d.kmPorDia),
+            horasPorDia = j.optDouble("horasPorDia", d.horasPorDia),
+            diasPorMes = j.optInt("diasPorMes", d.diasPorMes),
+            mostrarKm = j.optBoolean("mostrarKm", d.mostrarKm),
+            mostrarHora = j.optBoolean("mostrarHora", d.mostrarHora),
+            mostrarLucro = j.optBoolean("mostrarLucro", d.mostrarLucro),
+            mostrarLucroPct = j.optBoolean("mostrarLucroPct", d.mostrarLucroPct),
+            mostrarEnderecos = j.optBoolean("mostrarEnderecos", d.mostrarEnderecos),
+            mostrarMotivos = j.optBoolean("mostrarMotivos", d.mostrarMotivos),
+            tamanhoFonte = j.optString("tamanhoFonte", d.tamanhoFonte),
+            mapaPadrao = j.optString("mapaPadrao", d.mapaPadrao),
+            vozAtiva = j.optBoolean("vozAtiva", d.vozAtiva),
+            vozValor = j.optBoolean("vozValor", d.vozValor),
+            vozKm = j.optBoolean("vozKm", d.vozKm),
+            vozHora = j.optBoolean("vozHora", d.vozHora),
+            vozLucro = j.optBoolean("vozLucro", d.vozLucro),
+            vozAlertas = j.optBoolean("vozAlertas", d.vozAlertas),
+            vozFiltro = j.optString("vozFiltro", d.vozFiltro),
+            vozVelocidade = j.optString("vozVelocidade", d.vozVelocidade),
+            somAtivo = j.optBoolean("somAtivo", d.somAtivo),
+            capturaAutomatica = j.optBoolean("capturaAutomatica", d.capturaAutomatica),
+        )
+    }
+}
+
+/** Histórico simples das ofertas vistas (para relatórios futuros). */
+object Historico {
+    private const val ARQ = "historico.csv"
+
+    /** Linha: momento;valor;km;min;veredito;app (app = uber | 99 | manual). Devolve o momento (nome do print). */
+    fun registrar(ctx: Context, o: RideOffer, a: Avaliacao, app: String): Long =
+        registrarLinha(ctx, o.valor, o.kmTotal, o.minTotal, a.veredito.name, app)
+
+    @Synchronized
+    fun registrarLinha(ctx: Context, valor: Double, km: Double, min: Int, veredito: String, app: String = "manual"): Long {
+        val momento = System.currentTimeMillis()
+        val linha = "$momento;$valor;$km;$min;$veredito;$app\n"
+        ctx.openFileOutput(ARQ, Context.MODE_APPEND).use { it.write(linha.toByteArray()) }
+        return momento
+    }
+
+    fun ler(ctx: Context): String =
+        runCatching { ctx.openFileInput(ARQ).bufferedReader().readText() }.getOrDefault("")
+
+    fun limpar(ctx: Context) { ctx.deleteFile(ARQ); Capturas.limpar(ctx) }
+
+    /** Marca a oferta como "aceita" ou "recusada" (7º campo da linha). */
+    @Synchronized
+    fun marcar(ctx: Context, momento: Long, status: String) {
+        val linhas = ler(ctx).lines().filter { it.isNotBlank() }
+        val novo = linhas.joinToString("\n", postfix = "\n") { l ->
+            if (!l.startsWith("$momento;")) l
+            else l.split(';').let { c -> (c.take(6) + List(maxOf(0, 6 - c.size)) { "" } + status).joinToString(";") }
+        }
+        substituir(ctx, novo)
+    }
+
+    /** Troca o histórico inteiro (usado ao restaurar um backup). */
+    @Synchronized
+    fun substituir(ctx: Context, conteudo: String) {
+        ctx.openFileOutput(ARQ, Context.MODE_PRIVATE).use { it.write(conteudo.toByteArray()) }
+    }
+}

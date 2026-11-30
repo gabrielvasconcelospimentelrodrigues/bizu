@@ -1,0 +1,256 @@
+package com.leitorcorridas
+
+import android.accessibilityservice.AccessibilityService
+import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+
+/**
+ * Serviço de acessibilidade: lê a oferta de corrida na tela do app do motorista
+ * e mostra o semáforo por cima.
+ *
+ * - Uber: lê o texto da tela (acessibilidade).
+ * - 99: o app não expõe texto, então lê por imagem ([LeitorPorImagem]).
+ *
+ * Importante: este serviço só LÊ a tela. Ele não aceita nem recusa
+ * corridas — automatizar toques é o que gerou os processos da Uber.
+ */
+class RideReaderService : AccessibilityService() {
+
+    private lateinit var overlay: OverlayManager
+    private lateinit var narrador: Narrador
+    private lateinit var porImagem: LeitorPorImagem
+    private val ultimoTextoLog = mutableMapOf<String, String>()
+    private var ultimaAssinatura = ""
+    private var ultimoTempo = 0L
+
+    private val handler = Handler(Looper.getMainLooper())
+
+    override fun onServiceConnected() {
+        overlay = OverlayManager(this)
+        narrador = Narrador(this)
+        porImagem = LeitorPorImagem(this)
+        instancia = this
+        rodando = true
+        // Depois de reiniciar o celular, recoloca o atalho das mensagens rápidas.
+        if (Mensagens.notificacaoLigada(this)) runCatching { Mensagens.mostrarNotificacao(this) }
+        Log.d("LEITOR", "serviço conectado")
+    }
+
+    /**
+     * O mapa da Uber gera dezenas de eventos por segundo. Ler a tela inteira em cada
+     * um entope a thread principal (a mesma que desenha o balão) e o balão atrasa.
+     * Por isso juntamos os eventos: no máximo uma leitura a cada [INTERVALO_MS].
+     */
+    private var leituraAgendada = false
+    private val leitura = Runnable { leituraAgendada = false; lerTela() }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        if (event.packageName?.toString() !in PACOTES_ALVO) return
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) { verificarToque(event); return }
+        if (leituraAgendada) return
+        leituraAgendada = true
+        handler.postDelayed(leitura, INTERVALO_MS)
+    }
+
+    /** Lê todas as janelas da Uber/99 (a oferta pode vir em janela flutuante). */
+    private fun lerTela() {
+        val c = criterios()
+        val janelas = runCatching { windows.toList() }.getOrDefault(emptyList())
+        for (j in janelas) {
+            val raiz = j.root ?: continue
+            val pacote = raiz.packageName?.toString() ?: continue
+            if (pacote !in PACOTES_ALVO) continue
+            if (pacote == PACOTE_99 && !c.app99 || pacote == PACOTE_UBER && !c.appUber) continue // desligado pelo motorista
+
+            if (pacote == PACOTE_99) {
+                // O 99 não expõe texto: se a janela dele ocupa boa parte da tela, liga a leitura por imagem.
+                val r = Rect().also { j.getBoundsInScreen(it) }
+                if (r.height() > resources.displayMetrics.heightPixels * 0.4) iniciarLeituraPorImagem()
+                continue
+            }
+            processar(pacote, buildString { coletarTexto(raiz, this) })
+        }
+    }
+
+    // ===== 99: leitura por imagem enquanto o 99 estiver na frente =====
+    private var lendoPorImagem = false
+    private val cicloImagem = Runnable { cicloLeituraPorImagem() }
+
+    private fun iniciarLeituraPorImagem() {
+        if (lendoPorImagem) return
+        lendoPorImagem = true
+        Log.d("LEITOR", "99 na tela: leitura por imagem ligada")
+        handler.post(cicloImagem)
+    }
+
+    private fun cicloLeituraPorImagem() {
+        val noTopo = rootInActiveWindow?.packageName?.toString() == PACOTE_99 ||
+            runCatching { windows.any { it.root?.packageName == PACOTE_99 && it.isActive } }.getOrDefault(false)
+        if (!noTopo) {
+            lendoPorImagem = false
+            Log.d("LEITOR", "99 saiu da frente: leitura por imagem desligada")
+            return
+        }
+        if (!criterios().app99) { lendoPorImagem = false; return }
+        porImagem.ler { texto ->
+            // O 99 não avisa o toque em "Aceitar": procura sinais de corrida em andamento na tela.
+            if (pendente?.pacote == PACOTE_99 && RE_EM_ANDAMENTO.containsMatchIn(texto)) concluir("aceita")
+            processar(PACOTE_99, texto)
+        }
+        handler.postDelayed(cicloImagem, INTERVALO_IMAGEM_MS)
+    }
+
+    // ===== Aceita ou recusada? (o app só observa; quem toca é o motorista) =====
+    private data class Pendente(val momento: Long, val pacote: String)
+    private var pendente: Pendente? = null
+    private val tempoEsgotado = Runnable { concluir("recusada") }
+
+    private fun aguardarDecisao(momento: Long, pacote: String) {
+        pendente?.let { concluir("recusada") } // chegou outra oferta: a anterior não foi aceita
+        pendente = Pendente(momento, pacote)
+        handler.removeCallbacks(tempoEsgotado)
+        handler.postDelayed(tempoEsgotado, PRAZO_DECISAO_MS)
+    }
+
+    private fun concluir(status: String) {
+        val p = pendente ?: return
+        pendente = null
+        handler.removeCallbacks(tempoEsgotado)
+        Historico.marcar(this, p.momento, status)
+        if (status == "aceita") overlay.esconder()
+        Log.d("LEITOR", "-> oferta ${p.momento}: $status")
+    }
+
+    /** Uber avisa o toque nos botões: "Aceitar" / "Tenho interesse" = aceita; "Recusar"/fechar = recusada. */
+    private fun verificarToque(e: AccessibilityEvent) {
+        val p = pendente ?: return
+        if (e.packageName?.toString() != p.pacote) return
+        val txt = buildString {
+            e.text?.forEach { append(it).append(' ') }
+            append(e.contentDescription ?: "").append(' ')
+            e.source?.let { append(it.text ?: "").append(' ').append(it.contentDescription ?: "") }
+        }
+        Log.d("LEITOR", "toque: $txt")
+        when { // recusar primeiro: "Não tenho interesse" contém "tenho interesse"
+            RE_RECUSAR.containsMatchIn(txt) -> concluir("recusada")
+            RE_ACEITAR.containsMatchIn(txt) -> concluir("aceita")
+        }
+    }
+
+    /** Critérios em memória (relidos a cada 2 s: a tela é lida várias vezes por segundo). */
+    private var cache: Criterios? = null
+    private var cacheEm = 0L
+    private fun criterios(): Criterios {
+        val agora = System.currentTimeMillis()
+        if (cache == null || agora - cacheEm > 2_000) { cache = Prefs.carregar(this); cacheEm = agora }
+        return cache!!
+    }
+
+    // ===== Comum =====
+    private fun processar(pacote: String, texto: String) {
+        if (!texto.contains("R$")) return
+
+        // Diagnóstico (ver com: adb logcat -s LEITOR). Só registra telas com "R$".
+        if (ultimoTextoLog[pacote] != texto) {
+            ultimoTextoLog[pacote] = texto
+            Log.d("LEITOR", "[$pacote] $texto")
+        }
+
+        val oferta = OfferParser.parse(texto) ?: return
+
+        // Evita reprocessar a mesma oferta a cada leitura.
+        val assinatura = "${oferta.valor}-${oferta.kmTotal}-${oferta.minTotal}"
+        val agora = System.currentTimeMillis()
+        if (assinatura == ultimaAssinatura && agora - ultimoTempo < 15_000) return
+        ultimaAssinatura = assinatura
+        ultimoTempo = agora
+
+        val criterios = Prefs.carregar(this)
+        val avaliacao = RideEvaluator.avaliar(oferta, criterios)
+        avisarComSom(oferta, avaliacao, criterios)
+        val app = if (pacote == PACOTE_99) "99" else "uber"
+        if (pacote == PACOTE_UBER) { Geocodificar.aprenderCidade(this, oferta.embarque); Geocodificar.aprenderCidade(this, oferta.destino) }
+        overlay.mostrar(oferta, avaliacao, app, criterios)
+        Log.d("LEITOR", "-> [$pacote] $oferta => ${avaliacao.veredito}")
+        val momento = Historico.registrar(this, oferta, avaliacao, app)
+        if (criterios.capturaAutomatica) salvarPrint(momento, pacote)
+        aguardarDecisao(momento, pacote)
+    }
+
+    private fun coletarTexto(no: AccessibilityNodeInfo?, sb: StringBuilder, prof: Int = 0) {
+        if (no == null || prof > 40) return
+        no.text?.let { sb.append(it).append(' ') }
+        no.contentDescription?.let { sb.append(it).append(' ') }
+        for (i in 0 until no.childCount) coletarTexto(no.getChild(i), sb, prof + 1)
+    }
+
+    override fun onInterrupt() {}
+
+    /**
+     * Print da oferta para o histórico. No 99 usa o print de onde a oferta acabou de ser lida;
+     * na Uber tira um agora (o cartão já está na tela, mas fica no topo, longe dos dados da oferta).
+     */
+    private fun salvarPrint(momento: Long, pacote: String) {
+        val print99 = porImagem.ultimoPrint
+        if (pacote == PACOTE_99 && print99 != null) Capturas.salvar(this, momento, print99)
+        else porImagem.tirarPrint { Capturas.salvar(this, momento, it) }
+    }
+
+    /** Bipe + voz, conforme o que o motorista escolheu em Critérios → Áudio. */
+    private fun avisarComSom(o: RideOffer, a: Avaliacao, c: Criterios) {
+        if (c.somAtivo) narrador.bipe(a.veredito)
+        if (FraseVoz.deveFalar(a, c))
+            narrador.falar(FraseVoz.montar(o, a, c), c.vozVelocidade, atrasoMs = if (c.somAtivo) 400 else 0)
+    }
+
+    /** Mostra o cartão (e toca o áudio) com uma oferta de exemplo — botão "Ver exemplo" no app. */
+    fun mostrarExemplo() {
+        val o = OfferParser.parse(
+            "UberX R$ 26,25 4,95 (312) 5 min (1.8 km) Rua Rio Grande do Sul, Tibery, Uberlândia " +
+                "1 parada 30 minutos (18.6 km) Av. João Naves de Ávila, 2121, Santa Mônica, Uberlândia Aceitar"
+        ) ?: return
+        val c = Prefs.carregar(this)
+        val a = RideEvaluator.avaliar(o, c)
+        handler.post { overlay.mostrar(o, a, "uber", c); avisarComSom(o, a, c) }
+    }
+
+    override fun onDestroy() {
+        instancia = null
+        rodando = false
+        handler.removeCallbacksAndMessages(null)
+        if (::overlay.isInitialized) overlay.esconder()
+        if (::narrador.isInitialized) narrador.desligar()
+        if (::porImagem.isInitialized) porImagem.fechar()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val INTERVALO_MS = 150L
+        private const val INTERVALO_IMAGEM_MS = 1_500L
+        private const val PACOTE_99 = "com.app99.driver"
+        private const val PACOTE_UBER = "com.ubercab.driver"
+        private const val PRAZO_DECISAO_MS = 30_000L
+
+        private val RE_ACEITAR = Regex("""aceitar|tenho interesse|confirmar corrida""", RegexOption.IGNORE_CASE)
+        private val RE_RECUSAR = Regex("""recusar|rejeitar|dispensar|ignorar|fechar|não tenho interesse""", RegexOption.IGNORE_CASE)
+        // 99 (lido por imagem): telas que aparecem depois de aceitar. A calibrar com corridas reais.
+        private val RE_EM_ANDAMENTO = Regex(
+            """a caminho|cheguei|buscar passageiro|indo buscar|iniciar (corrida|viagem)|em andamento|ligar para o passageiro""",
+            RegexOption.IGNORE_CASE
+        )
+
+        /** true só enquanto o serviço está de fato conectado (não basta a chave estar ligada). */
+        @Volatile var rodando = false
+            private set
+        @Volatile var instancia: RideReaderService? = null
+            private set
+        val PACOTES_ALVO = setOf(
+            PACOTE_UBER,            // Uber Driver
+            PACOTE_99,              // 99 Motorista
+        )
+    }
+}

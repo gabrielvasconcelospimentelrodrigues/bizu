@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Leitor de Corridas</string>
+    <string name="servico_nome">Leitor de Corridas</string>
+    <string name="servico_descricao">Lê o valor, a distância e o tempo das ofertas da Uber e da 99 para mostrar se a corrida compensa. Não aceita nem recusa corridas por você.</string>
+</resources>

@@ -1,0 +1,64 @@
+package com.leitorcorridas
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import org.json.JSONArray
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.concurrent.Executors
+
+/**
+ * Endereço -> coordenadas usando o Nominatim (OpenStreetMap): gratuito e sem chave.
+ * Regras de uso deles: no máximo 1 busca por segundo e identificar o app — por isso o cache.
+ */
+object Geocodificar {
+    private val fila = Executors.newSingleThreadExecutor()
+    private val principal = Handler(Looper.getMainLooper())
+    private val cache = mutableMapOf<String, Pair<Double, Double>?>()
+    private var ultimaBusca = 0L
+
+    /** Devolve (lat, lon) na thread principal, ou null se não achar. */
+    fun buscar(ctx: Context, endereco: String, aoAchar: (Pair<Double, Double>?) -> Unit) {
+        val consulta = completarCidade(ctx, endereco)
+        cache[consulta]?.let { aoAchar(it); return }
+        fila.execute {
+            val r = runCatching {
+                val espera = 1_100 - (System.currentTimeMillis() - ultimaBusca)
+                if (espera > 0) Thread.sleep(espera)
+                ultimaBusca = System.currentTimeMillis()
+                val url = URL("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=" +
+                    URLEncoder.encode(consulta, "UTF-8"))
+                val con = (url.openConnection() as HttpURLConnection).apply {
+                    setRequestProperty("User-Agent", "LeitorCorridas/0.1 (app pessoal de motorista)")
+                    setRequestProperty("Accept-Language", "pt-BR")
+                    connectTimeout = 6_000; readTimeout = 6_000
+                }
+                val a = JSONArray(con.inputStream.bufferedReader().use { it.readText() })
+                if (a.length() == 0) null
+                else a.getJSONObject(0).let { it.getString("lat").toDouble() to it.getString("lon").toDouble() }
+            }.onFailure { Log.w("LEITOR", "mapa: busca falhou: $it") }.getOrNull()
+            cache[consulta] = r
+            principal.post { aoAchar(r) }
+        }
+    }
+
+    // ===== Cidade: o 99 às vezes manda o endereço sem a cidade =====
+    private const val PREFS = "mapa"
+
+    /** Aprende a cidade pelo último pedaço de endereços completos (ex.: "..., Tibery, Uberlândia"). */
+    fun aprenderCidade(ctx: Context, endereco: String?) {
+        val partes = endereco?.split(',')?.map { it.trim() } ?: return
+        if (partes.size < 3) return
+        val cidade = partes.last()
+        if (cidade.length in 3..40 && cidade.none(Char::isDigit))
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("cidade", cidade).apply()
+    }
+
+    private fun completarCidade(ctx: Context, endereco: String): String {
+        val cidade = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("cidade", null)
+        return if (cidade != null && !endereco.contains(cidade, ignoreCase = true)) "$endereco, $cidade" else endereco
+    }
+}
