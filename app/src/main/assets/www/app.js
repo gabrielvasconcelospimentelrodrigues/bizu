@@ -271,15 +271,27 @@ function carregarCriterios() {
   marcarIcones(); renderResumoMes();
 }
 
+/** O mês em números: quanto precisa para pagar o carro e quanto sobra se bater a meta "bom". */
 function renderResumoMes() {
   const c = crit, ck = custoKm(c);
   const kmH = c.horasPorDia > 0 ? c.kmPorDia / c.horasPorDia : 0;
-  const lucroMes = (c.kmBom - ck) * c.kmPorDia * c.diasPorMes;
+  const kmMes = c.kmPorDia * c.diasPorMes;
+  const fixos = fixosMes(c), comb = kmMes * (combKm(c) + c.manutencaoPorKm);
+  const pagarCarro = fixos + comb, fat = c.kmBom * kmMes, sobra = fat - pagarCarro;
+  const r0 = v => brl(v).replace(/,\d\d$/, "");
+  const nomeFixos = c.fixosPeriodo === "semana" ? `Aluguel (${brl(c.custosFixos)}/semana)` : "Custos fixos";
   $("resumoMes").innerHTML = `
-    <div class="mes"><h3>Lucro do mês</h3><b>${brl(lucroMes).replace(/,\d\d$/, "")}</b></div>
-    <p class="desc">Se você bater a meta de ${brl(c.kmBom)}/km rodando ${dec(c.kmPorDia, 0)} km por dia, ${c.diasPorMes} dias.</p>
+    <h3>Seu mês</h3>
+    <p class="desc">${dec(c.kmPorDia, 0)} km por dia × ${c.diasPorMes} dias = ${dec(kmMes, 0)} km.</p>
+    <div class="tile dest" style="margin-top:12px"><span>Para pagar o carro (aluguel + combustível)</span>
+      <b>${r0(pagarCarro)}</b> <span style="display:inline">/mês · ${brl(metaDiaria(c))}/dia</span></div>
+    <div class="conta">
+      <div><span>Faturamento fazendo ${brl(c.kmBom)}/km</span><b>${r0(fat)}</b></div>
+      <div><span>− ${nomeFixos}</span><b>− ${r0(fixos)}</b></div>
+      <div><span>− Combustível${c.manutencaoPorKm ? " e manutenção" : ""}</span><b>− ${r0(comb)}</b></div>
+      <div class="total"><span>= Sobra no bolso</span><b style="color:${sobra >= 0 ? "var(--verde)" : "var(--vermelho)"}">${r0(sobra)}</b></div>
+    </div>
     <div class="tiles">
-      <div class="tile dest" style="grid-column:1/-1"><span>Meta do dia para pagar o veículo e o combustível</span><b>${brl(metaDiaria(c))}</b></div>
       <div class="tile dest"><span>Ganho/km</span><b>${brl(c.kmBom)}</b></div>
       <div class="tile"><span>Custo/km</span><b>${brl(ck)}</b></div>
       <div class="tile"><span>Ganho/hora</span><b>${brl(c.kmBom * kmH)}</b></div>
