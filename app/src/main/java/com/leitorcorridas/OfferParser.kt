@@ -62,11 +62,14 @@ object OfferParser {
 
         val valor = reValor.find(t)?.groupValues?.get(1)?.let(::numeroBr) ?: return null
 
-        val achados = reTempoDist.findAll(t).toList()
+        // Números quebrados pelo OCR (ex.: "(, km)", "(1.2.5 km)") são descartados, nunca derrubam o app.
+        val achados = reTempoDist.findAll(t).filter { m ->
+            m.groupValues[2].toIntOrNull() != null && numeroBr(m.groupValues[3]) != null
+        }.toList()
         val pares = achados.map { m ->
             val h = m.groupValues[1].toIntOrNull() ?: 0
             val min = m.groupValues[2].toInt()
-            val dist = numeroBr(m.groupValues[3])
+            val dist = numeroBr(m.groupValues[3])!!
             val km = if (m.groupValues[4].equals("m", ignoreCase = true)) dist / 1000 else dist
             (h * 60 + min) to km
         }
@@ -93,7 +96,7 @@ object OfferParser {
             kmBusca = busca.second, minBusca = busca.first,
             kmViagem = viagem.second, minViagem = viagem.first,
             nota = nota,
-            paradas = reParadas.findAll(t).sumOf { it.groupValues[1].toInt() },
+            paradas = reParadas.findAll(t).sumOf { it.groupValues[1].toIntOrNull()?.coerceAtMost(9) ?: 0 },
             passageiroNovo = reNovo.containsMatchIn(t),
             embarque = embarque,
             destino = destino,
@@ -114,9 +117,9 @@ object OfferParser {
         return e.takeIf { it.length >= 5 }?.take(120)
     }
 
-    /** Converte "1.234,56" / "14,90" / "14.90" em Double. */
-    internal fun numeroBr(s: String): Double {
+    /** Converte "1.234,56" / "14,90" / "14.90" em Double; null se o texto não for um número. */
+    internal fun numeroBr(s: String): Double? {
         val limpo = if (s.contains(',')) s.replace(".", "").replace(',', '.') else s
-        return limpo.toDouble()
+        return limpo.toDoubleOrNull()
     }
 }

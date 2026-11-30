@@ -21,6 +21,8 @@ class LeitorPorImagem(private val servico: AccessibilityService) {
 
     private val ocr = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     private var ocupado = false
+    private var ocupadoDesde = 0L
+    @Volatile private var fechado = false
 
     /** Último print completo da tela (o 99 tira um a cada 1,5 s). */
     var ultimoPrint: Bitmap? = null
@@ -36,8 +38,11 @@ class LeitorPorImagem(private val servico: AccessibilityService) {
 
     /** Tira um print da tela inteira. Não faz nada se outro print estiver em andamento. */
     fun tirarPrint(aoTer: (Bitmap) -> Unit) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || ocupado) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || fechado) return
+        // Se o Android nunca responder a um print, não trava a leitura para sempre: libera após 5 s.
+        if (ocupado && System.currentTimeMillis() - ocupadoDesde < 5_000) return
         ocupado = true
+        ocupadoDesde = System.currentTimeMillis()
         capturar(aoTer)
     }
 
@@ -52,6 +57,7 @@ class LeitorPorImagem(private val servico: AccessibilityService) {
                     }.also { r.hardwareBuffer.close() }.getOrNull()
                     ocupado = false
                     if (print == null) return
+                    if (fechado) { print.recycle(); return }
                     ultimoPrint?.recycle()
                     ultimoPrint = print
                     aoTer(print)
@@ -67,6 +73,7 @@ class LeitorPorImagem(private val servico: AccessibilityService) {
     private fun reconhecer(bmp: Bitmap, aoLer: (String) -> Unit) {
         ocr.process(InputImage.fromBitmap(bmp, 0))
             .addOnSuccessListener { resultado ->
+                if (fechado) return@addOnSuccessListener
                 // Ordena de cima para baixo para a busca vir antes da viagem.
                 val texto = resultado.textBlocks
                     .sortedWith(compareBy({ it.boundingBox?.top ?: 0 }, { it.boundingBox?.left ?: 0 }))
@@ -78,6 +85,7 @@ class LeitorPorImagem(private val servico: AccessibilityService) {
     }
 
     fun fechar() {
+        fechado = true
         ocr.close()
         ultimoPrint?.recycle()
         ultimoPrint = null

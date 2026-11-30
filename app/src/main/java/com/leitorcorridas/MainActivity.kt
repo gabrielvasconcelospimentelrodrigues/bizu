@@ -120,11 +120,16 @@ class Ponte(private val ctx: Context) {
 
     @JavascriptInterface
     fun ligarNotificacaoMensagens(ligar: Boolean) {
-        // Android 13+: pede permissão de notificação na primeira vez
-        if (ligar && Build.VERSION.SDK_INT >= 33 && ctx is Activity &&
+        if (ligar) pedirNotificacoes()
+        Mensagens.ligarNotificacao(ctx, ligar)
+    }
+
+    /** Android 13+: pede a permissão de notificação (mensagens rápidas e aviso das ofertas). */
+    @JavascriptInterface
+    fun pedirNotificacoes() {
+        if (Build.VERSION.SDK_INT >= 33 && ctx is Activity &&
             ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             ctx.runOnUiThread { ctx.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1) }
-        Mensagens.ligarNotificacao(ctx, ligar)
     }
 
     // ===== Backup (Google Drive pelo menu Compartilhar) =====
@@ -144,6 +149,20 @@ class Ponte(private val ctx: Context) {
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), MainActivity.PEDIDO_BACKUP)
         }
     }
+
+    // ===== Diagnóstico (diário do leitor, para calibrar a leitura) =====
+
+    @JavascriptInterface
+    fun diagnosticoKb(): Long = Diagnostico.tamanhoKb(ctx)
+
+    @JavascriptInterface
+    fun enviarDiagnostico() {
+        val a = ctx as? Activity ?: return
+        a.runOnUiThread { Diagnostico.compartilhar(a) }
+    }
+
+    @JavascriptInterface
+    fun limparDiagnostico() = Diagnostico.limpar(ctx)
 
     // ===== Histórico: prints e planilha =====
 

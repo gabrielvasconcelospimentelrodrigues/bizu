@@ -161,7 +161,8 @@ class OverlayManager(private val ctx: Context) {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = dp(40)
             windowAnimations = 0 // aparece na hora, sem animação de entrada
         }
-        wm.addView(cartao, params)
+        // Se o serviço acabou de ser desligado, o Android recusa a janela: não derruba o app.
+        if (runCatching { wm.addView(cartao, params) }.isFailure) return
         view = cartao
         adiarFechamento(15_000)
     }

@@ -29,7 +29,8 @@ object Backup {
 
     /** Abre o menu Compartilhar com o arquivo de backup (escolha "Drive" para salvar no Google Drive). */
     fun compartilhar(a: Activity) {
-        val pasta = File(a.cacheDir, "backup").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+        // Subpasta própria: não apaga o diagnóstico que outro app ainda pode estar lendo.
+        val pasta = File(a.cacheDir, "backup/copia").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
         val dia = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val arq = File(pasta, "leitor-corridas-backup-$dia.json").apply { writeText(gerar(a)) }
         val uri = FileProvider.getUriForFile(a, "${a.packageName}.arquivos", arq)

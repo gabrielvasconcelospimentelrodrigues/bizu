@@ -43,6 +43,7 @@ object Prefs {
         .put("mostrarLucro", c.mostrarLucro).put("mostrarLucroPct", c.mostrarLucroPct)
         .put("mostrarEnderecos", c.mostrarEnderecos).put("mostrarMotivos", c.mostrarMotivos)
         .put("tamanhoFonte", c.tamanhoFonte).put("mapaPadrao", c.mapaPadrao).put("temaCartao", c.temaCartao)
+        .put("avisoNotificacao", c.avisoNotificacao)
         .put("vozAtiva", c.vozAtiva).put("vozValor", c.vozValor).put("vozKm", c.vozKm)
         .put("vozHora", c.vozHora).put("vozLucro", c.vozLucro).put("vozAlertas", c.vozAlertas)
         .put("vozFiltro", c.vozFiltro).put("vozVelocidade", c.vozVelocidade).put("somAtivo", c.somAtivo)
@@ -89,6 +90,7 @@ object Prefs {
             tamanhoFonte = j.optString("tamanhoFonte", d.tamanhoFonte),
             mapaPadrao = j.optString("mapaPadrao", d.mapaPadrao),
             temaCartao = j.optString("temaCartao", d.temaCartao),
+            avisoNotificacao = j.optBoolean("avisoNotificacao", d.avisoNotificacao),
             vozAtiva = j.optBoolean("vozAtiva", d.vozAtiva),
             vozValor = j.optBoolean("vozValor", d.vozValor),
             vozKm = j.optBoolean("vozKm", d.vozKm),
@@ -119,25 +121,38 @@ object Historico {
         return momento
     }
 
+    // Todas as operações são @Synchronized: o app lê o histórico a cada 5 s enquanto o leitor grava.
+
+    @Synchronized
     fun ler(ctx: Context): String =
         runCatching { ctx.openFileInput(ARQ).bufferedReader().readText() }.getOrDefault("")
 
+    @Synchronized
     fun limpar(ctx: Context) { ctx.deleteFile(ARQ); Capturas.limpar(ctx) }
 
     /** Marca a oferta como "aceita" ou "recusada" (7º campo da linha). */
     @Synchronized
     fun marcar(ctx: Context, momento: Long, status: String) {
-        val linhas = ler(ctx).lines().filter { it.isNotBlank() }
-        val novo = linhas.joinToString("\n", postfix = "\n") { l ->
+        val atual = ler(ctx)
+        if (!atual.contains("$momento;")) return // histórico foi limpo nesse meio-tempo
+        val novo = atual.lines().filter { it.isNotBlank() }.joinToString("\n", postfix = "\n") { l ->
             if (!l.startsWith("$momento;")) l
             else l.split(';').let { c -> (c.take(6) + List(maxOf(0, 6 - c.size)) { "" } + status).joinToString(";") }
         }
         substituir(ctx, novo)
     }
 
-    /** Troca o histórico inteiro (usado ao restaurar um backup). */
+    /**
+     * Troca o histórico inteiro (marcar e restaurar backup). Grava num arquivo temporário e só então
+     * troca pelo original: se o celular fechar o app no meio, o histórico antigo continua inteiro.
+     */
     @Synchronized
     fun substituir(ctx: Context, conteudo: String) {
-        ctx.openFileOutput(ARQ, Context.MODE_PRIVATE).use { it.write(conteudo.toByteArray()) }
+        val tmp = java.io.File(ctx.filesDir, "$ARQ.tmp")
+        tmp.writeText(conteudo)
+        if (!tmp.renameTo(java.io.File(ctx.filesDir, ARQ))) {
+            ctx.openFileOutput(ARQ, Context.MODE_PRIVATE).use { it.write(conteudo.toByteArray()) }
+            tmp.delete()
+        }
     }
 }

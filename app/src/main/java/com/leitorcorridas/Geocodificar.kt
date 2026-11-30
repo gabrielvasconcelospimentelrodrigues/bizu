@@ -17,13 +17,16 @@ import java.util.concurrent.Executors
 object Geocodificar {
     private val fila = Executors.newSingleThreadExecutor()
     private val principal = Handler(Looper.getMainLooper())
-    private val cache = mutableMapOf<String, Pair<Double, Double>?>()
+    // Lido na thread principal e gravado na fila: precisa ser seguro entre threads.
+    // ConcurrentHashMap não aceita null, então "não achou" vira NAO_ACHOU.
+    private val NAO_ACHOU = Double.NaN to Double.NaN
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, Pair<Double, Double>>()
     private var ultimaBusca = 0L
 
     /** Devolve (lat, lon) na thread principal, ou null se não achar. */
     fun buscar(ctx: Context, endereco: String, aoAchar: (Pair<Double, Double>?) -> Unit) {
         val consulta = completarCidade(ctx, endereco)
-        cache[consulta]?.let { aoAchar(it); return }
+        cache[consulta]?.let { aoAchar(it.takeIf { p -> p !== NAO_ACHOU }); return }
         fila.execute {
             val r = runCatching {
                 val espera = 1_100 - (System.currentTimeMillis() - ultimaBusca)
@@ -40,7 +43,7 @@ object Geocodificar {
                 if (a.length() == 0) null
                 else a.getJSONObject(0).let { it.getString("lat").toDouble() to it.getString("lon").toDouble() }
             }.onFailure { Log.w("LEITOR", "mapa: busca falhou: $it") }.getOrNull()
-            cache[consulta] = r
+            cache[consulta] = r ?: NAO_ACHOU
             principal.post { aoAchar(r) }
         }
     }

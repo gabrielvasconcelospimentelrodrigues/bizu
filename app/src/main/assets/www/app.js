@@ -13,7 +13,7 @@ const PADRAO = {
   precoCombustivel: 3.82, consumoKmL: 9, manutencaoPorKm: 0, custosFixos: 798, fixosPeriodo: "semana",
   kmPorDia: 150, horasPorDia: 10, diasPorMes: 26,
   mostrarKm: true, mostrarHora: true, mostrarLucro: true, mostrarLucroPct: true, mostrarEnderecos: true, mostrarMotivos: true,
-  tamanhoFonte: "M", mapaPadrao: "google", temaCartao: "auto",
+  tamanhoFonte: "M", mapaPadrao: "google", temaCartao: "auto", avisoNotificacao: false,
   vozAtiva: true, vozValor: false, vozKm: true, vozHora: true, vozLucro: false, vozAlertas: true,
   vozFiltro: "todas", vozVelocidade: "normal", somAtivo: true,
   capturaAutomatica: true,
@@ -21,7 +21,7 @@ const PADRAO = {
 const CAMPOS_NUM = ["valorMinimo", "notaMinima", "maxKmBusca", "maxMinBusca", "maxKmTotal", "maxMinTotal",
   "precoCombustivel", "consumoKmL", "manutencaoPorKm", "custosFixos", "kmPorDia", "horasPorDia", "diasPorMes"];
 const CAMPOS_BOOL = ["appUber", "app99", "alertaParadas", "alertaPassageiroNovo", "mostrarKm", "mostrarHora", "mostrarLucro",
-  "mostrarLucroPct", "mostrarEnderecos", "mostrarMotivos", "vozAtiva", "vozValor", "vozKm", "vozHora", "vozLucro", "vozAlertas", "somAtivo", "capturaAutomatica"];
+  "mostrarLucroPct", "mostrarEnderecos", "mostrarMotivos", "avisoNotificacao", "vozAtiva", "vozValor", "vozKm", "vozHora", "vozLucro", "vozAlertas", "somAtivo", "capturaAutomatica"];
 const LUCRO_PCT_RUIM = 0.30, LUCRO_PCT_BOM = 0.50;
 
 const Store = {
@@ -120,7 +120,7 @@ function abrir(aba) {
   document.querySelectorAll("section").forEach(s => s.classList.toggle("ativo", s.id === aba));
   document.querySelectorAll("nav a").forEach(a => a.classList.toggle("ativo", a.getAttribute("href") === "#" + aba));
   if (aba === "hist") renderHistorico();
-  if (aba === "crit") carregarCriterios();
+  if (aba === "crit") { carregarCriterios(); renderDiag(); }
   if (aba === "setup") renderSetup();
   if (aba === "msg") renderMensagens();
   if (aba === "inicio") renderInicio();
@@ -250,6 +250,7 @@ function marcarIcones() {
   $("vozOpcoes").style.display = crit.vozAtiva ? "" : "none";
 }
 $("vozAtiva").addEventListener("change", marcarIcones);
+$("avisoNotificacao").addEventListener("change", () => { if (Android && $("avisoNotificacao").checked) Android.pedirNotificacoes(); });
 /** Ao trocar de veículo, sugere o consumo típico (se a pessoa ainda não mudou o padrão). */
 function ajustarVeiculo(antes) {
   const tipico = { carro: 11, moto: 35 };
@@ -260,7 +261,11 @@ function ajustarVeiculo(antes) {
 }
 
 // Campos de número e chaves
-CAMPOS_NUM.forEach(k => $(k).addEventListener("input", () => { crit[k] = num(k); mudou(); }));
+// Dias e minutos são inteiros no Android: arredonda igual, para a calculadora dar o mesmo resultado.
+const CAMPOS_INT = ["maxMinBusca", "maxMinTotal", "diasPorMes"];
+CAMPOS_NUM.forEach(k => $(k).addEventListener("input", () => {
+  crit[k] = CAMPOS_INT.includes(k) ? Math.round(num(k)) : num(k); mudou();
+}));
 CAMPOS_BOOL.forEach(k => $(k).addEventListener("change", () => { crit[k] = $(k).checked; mudou(true); }));
 
 function carregarCriterios() {
@@ -311,6 +316,20 @@ $("btnExemplo").onclick = () => {
   if (!Android.verExemploCartao()) { aviso("Ligue a leitura de tela primeiro"); abrir("setup"); return; }
   aviso("Cartão de exemplo no topo da tela");
 };
+// ===== Diagnóstico =====
+function renderDiag() {
+  $("cardDiag").style.display = Android ? "" : "none";
+  if (!Android) return;
+  const kb = Android.diagnosticoKb();
+  $("diagTam").textContent = kb ? `Arquivo atual: ${kb} KB.` : "Nada anotado ainda.";
+  $("btnDiagEnviar").disabled = !kb;
+}
+$("btnDiagEnviar").onclick = () => Android.enviarDiagnostico();
+$("btnDiagLimpar").onclick = () => {
+  if (!confirm("Apagar o diagnóstico?")) return;
+  Android.limparDiagnostico(); renderDiag(); aviso("Diagnóstico apagado");
+};
+
 $("btnAcess").onclick = () => Android ? abrir("setup")
   : alert("Isso só funciona dentro do app Android instalado.");
 

@@ -4,7 +4,6 @@ import android.accessibilityservice.AccessibilityService
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
@@ -24,8 +23,10 @@ class RideReaderService : AccessibilityService() {
     private lateinit var narrador: Narrador
     private lateinit var porImagem: LeitorPorImagem
     private val ultimoTextoLog = mutableMapOf<String, String>()
-    private var ultimaAssinatura = ""
-    private var ultimoTempo = 0L
+    /** Ofertas já avisadas (assinatura → quando). Um mapa, não só a última: Radar e cartão alternam. */
+    private val avisadas = mutableMapOf<String, Long>()
+    /** Ligado no onDestroy: prints/OCR que terminarem depois disso são ignorados. */
+    @Volatile private var destruido = false
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -37,7 +38,7 @@ class RideReaderService : AccessibilityService() {
         rodando = true
         // Depois de reiniciar o celular, recoloca o atalho das mensagens rápidas.
         if (Mensagens.notificacaoLigada(this)) runCatching { Mensagens.mostrarNotificacao(this) }
-        Log.d("LEITOR", "serviço conectado")
+        Diagnostico.log(this, "serviço conectado")
     }
 
     /**
@@ -83,35 +84,47 @@ class RideReaderService : AccessibilityService() {
     private fun iniciarLeituraPorImagem() {
         if (lendoPorImagem) return
         lendoPorImagem = true
-        Log.d("LEITOR", "99 na tela: leitura por imagem ligada")
+        Diagnostico.log(this, "99 na tela: leitura por imagem ligada")
         handler.post(cicloImagem)
     }
 
     private fun cicloLeituraPorImagem() {
+        if (destruido) return
         val noTopo = rootInActiveWindow?.packageName?.toString() == PACOTE_99 ||
             runCatching { windows.any { it.root?.packageName == PACOTE_99 && it.isActive } }.getOrDefault(false)
         if (!noTopo) {
             lendoPorImagem = false
-            Log.d("LEITOR", "99 saiu da frente: leitura por imagem desligada")
+            Diagnostico.log(this, "99 saiu da frente: leitura por imagem desligada")
             return
         }
         if (!criterios().app99) { lendoPorImagem = false; return }
         porImagem.ler { texto ->
+            if (destruido) return@ler
             // O 99 não avisa o toque em "Aceitar": procura sinais de corrida em andamento na tela.
-            if (pendente?.pacote == PACOTE_99 && RE_EM_ANDAMENTO.containsMatchIn(texto)) concluir("aceita")
+            if (pendente?.pacote == PACOTE_99) {
+                // Diário: o que aparece depois da oferta (para calibrar o "aceita" do 99)
+                if (!texto.contains("R$") && ultimoTextoLog["99-depois"] != texto) {
+                    ultimoTextoLog["99-depois"] = texto
+                    Diagnostico.log(this, "[99 depois da oferta] $texto")
+                }
+                if (RE_EM_ANDAMENTO.containsMatchIn(texto)) concluir("aceita")
+            }
             processar(PACOTE_99, texto)
         }
         handler.postDelayed(cicloImagem, INTERVALO_IMAGEM_MS)
     }
 
     // ===== Aceita ou recusada? (o app só observa; quem toca é o motorista) =====
-    private data class Pendente(val momento: Long, val pacote: String)
+    private data class Pendente(val momento: Long, val pacote: String, val assinatura: String)
     private var pendente: Pendente? = null
-    private val tempoEsgotado = Runnable { concluir("recusada") }
+    private val tempoEsgotado = Runnable { if (!destruido) concluir("recusada") }
 
-    private fun aguardarDecisao(momento: Long, pacote: String) {
+    /** Ofertas aceitas: a tela da viagem pode repetir o mesmo valor/km e não deve virar "nova oferta". */
+    private val aceitasRecentes = mutableMapOf<String, Long>()
+
+    private fun aguardarDecisao(momento: Long, pacote: String, assinatura: String) {
         pendente?.let { concluir("recusada") } // chegou outra oferta: a anterior não foi aceita
-        pendente = Pendente(momento, pacote)
+        pendente = Pendente(momento, pacote, assinatura)
         handler.removeCallbacks(tempoEsgotado)
         handler.postDelayed(tempoEsgotado, PRAZO_DECISAO_MS)
     }
@@ -121,8 +134,11 @@ class RideReaderService : AccessibilityService() {
         pendente = null
         handler.removeCallbacks(tempoEsgotado)
         Historico.marcar(this, p.momento, status)
-        if (status == "aceita") overlay.esconder()
-        Log.d("LEITOR", "-> oferta ${p.momento}: $status")
+        if (status == "aceita") {
+            overlay.esconder()
+            aceitasRecentes[p.assinatura] = System.currentTimeMillis()
+        }
+        Diagnostico.log(this, "-> oferta ${p.momento}: $status")
     }
 
     /** Uber avisa o toque nos botões: "Aceitar" / "Tenho interesse" = aceita; "Recusar"/fechar = recusada. */
@@ -134,7 +150,7 @@ class RideReaderService : AccessibilityService() {
             append(e.contentDescription ?: "").append(' ')
             e.source?.let { append(it.text ?: "").append(' ').append(it.contentDescription ?: "") }
         }
-        Log.d("LEITOR", "toque: $txt")
+        Diagnostico.log(this, "toque [${p.pacote}]: $txt")
         when { // recusar primeiro: "Não tenho interesse" contém "tenho interesse"
             RE_RECUSAR.containsMatchIn(txt) -> concluir("recusada")
             RE_ACEITAR.containsMatchIn(txt) -> concluir("aceita")
@@ -151,23 +167,33 @@ class RideReaderService : AccessibilityService() {
     }
 
     // ===== Comum =====
+    /** Nunca derruba o serviço por causa de uma leitura estranha: registra no diário e segue. */
     private fun processar(pacote: String, texto: String) {
+        if (destruido) return
+        runCatching { processarOferta(pacote, texto) }
+            .onFailure { Diagnostico.log(this, "ERRO ao processar [$pacote]: $it | $texto") }
+    }
+
+    private fun processarOferta(pacote: String, texto: String) {
         if (!texto.contains("R$")) return
 
-        // Diagnóstico (ver com: adb logcat -s LEITOR). Só registra telas com "R$".
+        // Diário (e logcat -s LEITOR). Só registra telas com "R$", e só quando o texto muda.
         if (ultimoTextoLog[pacote] != texto) {
             ultimoTextoLog[pacote] = texto
-            Log.d("LEITOR", "[$pacote] $texto")
+            Diagnostico.log(this, "[$pacote] $texto")
         }
 
         val oferta = OfferParser.parse(texto) ?: return
 
-        // Evita reprocessar a mesma oferta a cada leitura.
-        val assinatura = "${oferta.valor}-${oferta.kmTotal}-${oferta.minTotal}"
+        // Evita reprocessar a mesma oferta: a Uber deixa o cartão (e o Radar) na tela por vários segundos.
+        // Valor exato + km arredondado a 0,5: pequenas variações do OCR do 99 contam como a mesma oferta.
+        val assinatura = "${oferta.valor}-${Math.round(oferta.kmTotal * 2)}"
         val agora = System.currentTimeMillis()
-        if (assinatura == ultimaAssinatura && agora - ultimoTempo < 15_000) return
-        ultimaAssinatura = assinatura
-        ultimoTempo = agora
+        avisadas.entries.removeAll { agora - it.value > REPETIDA_MS }
+        aceitasRecentes.entries.removeAll { agora - it.value > ACEITA_SILENCIO_MS }
+        if (assinatura in avisadas) return
+        if (assinatura in aceitasRecentes) return // é a viagem que acabou de ser aceita
+        avisadas[assinatura] = agora
 
         val criterios = Prefs.carregar(this)
         val avaliacao = RideEvaluator.avaliar(oferta, criterios)
@@ -175,10 +201,11 @@ class RideReaderService : AccessibilityService() {
         val app = if (pacote == PACOTE_99) "99" else "uber"
         if (pacote == PACOTE_UBER) { Geocodificar.aprenderCidade(this, oferta.embarque); Geocodificar.aprenderCidade(this, oferta.destino) }
         overlay.mostrar(oferta, avaliacao, app, criterios)
-        Log.d("LEITOR", "-> [$pacote] $oferta => ${avaliacao.veredito}")
+        Diagnostico.log(this, "-> [$pacote] $oferta => ${avaliacao.veredito}")
         val momento = Historico.registrar(this, oferta, avaliacao, app)
         if (criterios.capturaAutomatica) salvarPrint(momento, pacote)
-        aguardarDecisao(momento, pacote)
+        if (criterios.avisoNotificacao) AvisoNotificacao.mostrar(this, oferta, avaliacao, app)
+        aguardarDecisao(momento, pacote, assinatura)
     }
 
     private fun coletarTexto(no: AccessibilityNodeInfo?, sb: StringBuilder, prof: Int = 0) {
@@ -197,7 +224,7 @@ class RideReaderService : AccessibilityService() {
     private fun salvarPrint(momento: Long, pacote: String) {
         val print99 = porImagem.ultimoPrint
         if (pacote == PACOTE_99 && print99 != null) Capturas.salvar(this, momento, print99)
-        else porImagem.tirarPrint { Capturas.salvar(this, momento, it) }
+        else porImagem.tirarPrint { if (!destruido) Capturas.salvar(this, momento, it) }
     }
 
     /** Bipe + voz, conforme o que o motorista escolheu em Critérios → Áudio. */
@@ -219,6 +246,7 @@ class RideReaderService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        destruido = true
         instancia = null
         rodando = false
         handler.removeCallbacksAndMessages(null)
@@ -234,6 +262,8 @@ class RideReaderService : AccessibilityService() {
         private const val PACOTE_99 = "com.app99.driver"
         private const val PACOTE_UBER = "com.ubercab.driver"
         private const val PRAZO_DECISAO_MS = 30_000L
+        private const val REPETIDA_MS = 60_000L             // mesma oferta na tela: não avisa de novo
+        private const val ACEITA_SILENCIO_MS = 30 * 60_000L // viagem aceita: não vira "nova oferta"
 
         private val RE_ACEITAR = Regex("""aceitar|tenho interesse|confirmar corrida""", RegexOption.IGNORE_CASE)
         private val RE_RECUSAR = Regex("""recusar|rejeitar|dispensar|ignorar|fechar|não tenho interesse""", RegexOption.IGNORE_CASE)

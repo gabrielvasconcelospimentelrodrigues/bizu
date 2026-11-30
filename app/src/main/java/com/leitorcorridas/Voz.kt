@@ -62,7 +62,7 @@ class Narrador(ctx: Context) {
         pronto = status == TextToSpeech.SUCCESS
         if (pronto) configurar()
     }
-    private val tom = runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90) }.getOrNull()
+    private var tom = runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90) }.getOrNull()
 
     private fun configurar() {
         tts.language = Locale("pt", "BR")
@@ -77,10 +77,12 @@ class Narrador(ctx: Context) {
     /** Bipe diferente por veredito: boa = dois agudos, média = um, ruim = grave longo. */
     fun bipe(v: Veredito) {
         val t = tom ?: return
-        when (v) {
-            Veredito.BOA -> { t.startTone(ToneGenerator.TONE_PROP_BEEP2, 250) }
-            Veredito.MEDIA -> t.startTone(ToneGenerator.TONE_PROP_BEEP, 200)
-            Veredito.RUIM -> t.startTone(ToneGenerator.TONE_SUP_ERROR, 350)
+        runCatching {
+            when (v) {
+                Veredito.BOA -> t.startTone(ToneGenerator.TONE_PROP_BEEP2, 250)
+                Veredito.MEDIA -> t.startTone(ToneGenerator.TONE_PROP_BEEP, 200)
+                Veredito.RUIM -> t.startTone(ToneGenerator.TONE_SUP_ERROR, 350)
+            }
         }
     }
 
@@ -91,7 +93,10 @@ class Narrador(ctx: Context) {
     }
 
     fun desligar() {
+        pronto = false
+        handler.removeCallbacksAndMessages(null)
         tts.shutdown()
         tom?.release()
+        tom = null // bipe depois de desligar não usa um tom já liberado
     }
 }

@@ -83,6 +83,13 @@ class OfferParserTest {
         assertEquals(1.45, RideEvaluator.avaliar(o, Criterios()).porKm, 0.01)
     }
 
+    // OCR com ruído não pode derrubar o app (antes: NumberFormatException)
+    @Test fun ocrComNumerosQuebradosNaoTrava() {
+        assertNull(OfferParser.parse("R$ 9,50 8 min (, km) Rua A 12 min (1.2.5 km) Rua B"))
+        val o = OfferParser.parse("R$ 9,50 8 min (, km) Rua A 12 min (3,4 km) Rua B")!!
+        assertEquals(3.4, o.kmTotal, 0.001) // fica só a medida válida
+    }
+
     @Test fun telaInicialDaUberNaoEhOferta() {
         val t = "Tendências de ganhos +R$ 5,50 +R$ 1,75 +R$ 2 1-2 min 1-2 min 1 min"
         assertNull(OfferParser.parse(t))
