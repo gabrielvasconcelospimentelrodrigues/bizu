@@ -4,6 +4,11 @@ build/
 local.properties
 .idea/
 
+# Chave de assinatura da versão final: NUNCA vai para o Git (guarde uma cópia segura)
+keystore.properties
+*.jks
+*.keystore
+
 # APKs gerados e configuração local da Vercel
 *.apk
 .vercel/

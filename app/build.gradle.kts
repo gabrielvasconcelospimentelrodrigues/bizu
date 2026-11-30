@@ -1,6 +1,14 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+// Chave da versão final (fica fora do Git: keystore.properties + o arquivo .jks).
+val chave = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -11,8 +19,34 @@ android {
         applicationId = "com.leitorcorridas"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "1.0"
+    }
+
+    signingConfigs {
+        if (chave.isNotEmpty()) create("final") {
+            storeFile = rootProject.file(chave.getProperty("arquivo"))
+            storePassword = chave.getProperty("senha")
+            keyAlias = chave.getProperty("apelido")
+            keyPassword = chave.getProperty("senha")
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("final")
+        }
+    }
+
+    // Um APK por tipo de processador: cada celular baixa só o leitor de imagem que usa.
+    // arm64-v8a = quase todos os celulares atuais; armeabi-v7a = celulares antigos/mais simples.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
     }
 
     compileOptions {
