@@ -12,7 +12,7 @@ const PADRAO = {
   precoCombustivel: 6.0, consumoKmL: 11, manutencaoPorKm: 0.15, custosFixosMes: 0,
   kmPorDia: 150, horasPorDia: 10, diasPorMes: 26,
   mostrarKm: true, mostrarHora: true, mostrarLucro: true, mostrarLucroPct: true, mostrarEnderecos: true, mostrarMotivos: true,
-  tamanhoFonte: "M", mapaPadrao: "google",
+  tamanhoFonte: "M", mapaPadrao: "google", temaCartao: "auto",
   vozAtiva: true, vozValor: false, vozKm: true, vozHora: true, vozLucro: false, vozAlertas: true,
   vozFiltro: "todas", vozVelocidade: "normal", somAtivo: true,
   capturaAutomatica: true,

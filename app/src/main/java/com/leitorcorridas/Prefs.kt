@@ -41,7 +41,7 @@ object Prefs {
         .put("mostrarKm", c.mostrarKm).put("mostrarHora", c.mostrarHora)
         .put("mostrarLucro", c.mostrarLucro).put("mostrarLucroPct", c.mostrarLucroPct)
         .put("mostrarEnderecos", c.mostrarEnderecos).put("mostrarMotivos", c.mostrarMotivos)
-        .put("tamanhoFonte", c.tamanhoFonte).put("mapaPadrao", c.mapaPadrao)
+        .put("tamanhoFonte", c.tamanhoFonte).put("mapaPadrao", c.mapaPadrao).put("temaCartao", c.temaCartao)
         .put("vozAtiva", c.vozAtiva).put("vozValor", c.vozValor).put("vozKm", c.vozKm)
         .put("vozHora", c.vozHora).put("vozLucro", c.vozLucro).put("vozAlertas", c.vozAlertas)
         .put("vozFiltro", c.vozFiltro).put("vozVelocidade", c.vozVelocidade).put("somAtivo", c.somAtivo)
@@ -85,6 +85,7 @@ object Prefs {
             mostrarMotivos = j.optBoolean("mostrarMotivos", d.mostrarMotivos),
             tamanhoFonte = j.optString("tamanhoFonte", d.tamanhoFonte),
             mapaPadrao = j.optString("mapaPadrao", d.mapaPadrao),
+            temaCartao = j.optString("temaCartao", d.temaCartao),
             vozAtiva = j.optBoolean("vozAtiva", d.vozAtiva),
             vozValor = j.optBoolean("vozValor", d.vozValor),
             vozKm = j.optBoolean("vozKm", d.vozKm),

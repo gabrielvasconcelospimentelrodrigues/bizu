@@ -2,6 +2,7 @@ package com.leitorcorridas
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
 import android.net.Uri
 import android.webkit.WebView
 import android.graphics.Color
@@ -41,7 +42,18 @@ class OverlayManager(private val ctx: Context) {
         handler.removeCallbacksAndMessages(null)
         val escala = when (c.tamanhoFonte) { "P" -> 0.85f; "G" -> 1.2f; else -> 1f }
 
-        fun texto(t: String, tam: Float, cor: Int = CHUMBO, negrito: Boolean = false) = TextView(ctx).apply {
+        // Tema: claro, escuro (dirigir à noite) ou automático (segue o modo escuro do celular)
+        val escuro = when (c.temaCartao) {
+            "escuro" -> true
+            "claro" -> false
+            else -> (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        }
+        val corFundo = if (escuro) Color.parseColor("#1F1F24") else Color.WHITE
+        val corTexto = if (escuro) Color.parseColor("#F2F2F5") else CHUMBO
+        val corSub = if (escuro) Color.parseColor("#A0A0AA") else CINZA
+        val corBorda = if (escuro) Color.parseColor("#34343C") else LINHA
+
+        fun texto(t: String, tam: Float, cor: Int = corTexto, negrito: Boolean = false) = TextView(ctx).apply {
             text = t; textSize = tam * escala; setTextColor(cor)
             if (negrito) typeface = Typeface.DEFAULT_BOLD
         }
@@ -53,7 +65,7 @@ class OverlayManager(private val ctx: Context) {
         val cartao = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = fundo(Color.WHITE, 20, LINHA)
+            background = fundo(corFundo, 20, corBorda)
             elevation = dp(10).toFloat()
             setOnClickListener { esconder() }
         }
@@ -64,7 +76,7 @@ class OverlayManager(private val ctx: Context) {
 
         // Cabeçalho: selo do app + resumo + veredito
         val topo = linha()
-        topo.addView(seloApp(app, escala), LinearLayout.LayoutParams(dp(38 * escala), dp(38 * escala)).apply { rightMargin = dp(10) })
+        topo.addView(seloApp(app, escala, if (escuro) corBorda else null),LinearLayout.LayoutParams(dp(38 * escala), dp(38 * escala)).apply { rightMargin = dp(10) })
         val h = o.minTotal / 60; val m = o.minTotal % 60
         topo.addView(texto("R$ %.2f • %dh%02d • %.1f km".format(o.valor, h, m, o.kmTotal).replace('.', ','), 16f, negrito = true).apply {
             maxLines = 1; ellipsize = TextUtils.TruncateAt.END
@@ -78,7 +90,7 @@ class OverlayManager(private val ctx: Context) {
         val numeros = linha().apply { setPadding(0, dp(12), 0, 0) }
         fun numero(rotulo: String, valor: String, v: Veredito) {
             val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-            col.addView(texto(rotulo, 12f, CINZA))
+            col.addView(texto(rotulo, 12f, corSub))
             val l = linha()
             l.addView(View(ctx).apply { background = fundo(cor(v), 4) },
                 LinearLayout.LayoutParams(dp(6), dp(18 * escala)).apply { rightMargin = dp(6) })
@@ -93,7 +105,7 @@ class OverlayManager(private val ctx: Context) {
         if (numeros.childCount > 0) cartao.addView(numeros)
 
         // Motivos (alertas)
-        if (c.mostrarMotivos && a.motivos.isNotEmpty()) cartao.addView(texto(a.motivos.joinToString(" · "), 13f, CINZA).apply {
+        if (c.mostrarMotivos && a.motivos.isNotEmpty()) cartao.addView(texto(a.motivos.joinToString(" · "), 13f, corSub).apply {
             setPadding(0, dp(10), 0, 0)
         })
 
@@ -111,16 +123,16 @@ class OverlayManager(private val ctx: Context) {
 
             fun pintarBotoes(ativo: TextView?) = visoes.forEach { (v, principal) ->
                 val sel = v == ativo
-                v.background = if (sel || (ativo == null && principal)) fundo(ROXO, 10) else fundo(Color.WHITE, 10, LINHA)
-                v.setTextColor(if (sel || (ativo == null && principal)) Color.WHITE else CHUMBO)
+                v.background = if (sel || (ativo == null && principal)) fundo(ROXO, 10) else fundo(corFundo, 10, corBorda)
+                v.setTextColor(if (sel || (ativo == null && principal)) Color.WHITE else corTexto)
             }
 
             fun botao(t: String, endereco: String?, principal: Boolean) {
                 if (endereco == null) return
-                val v = texto(t, 14f, if (principal) Color.WHITE else CHUMBO, true).apply {
+                val v = texto(t, 14f, if (principal) Color.WHITE else corTexto, true).apply {
                     gravity = Gravity.CENTER
                     setPadding(dp(16), dp(10), dp(16), dp(10))
-                    background = if (principal) fundo(ROXO, 10) else fundo(Color.WHITE, 10, LINHA)
+                    background = if (principal) fundo(ROXO, 10) else fundo(corFundo, 10, corBorda)
                 }
                 v.setOnClickListener {
                     if (aberto == endereco) { // segundo toque no mesmo botão: fecha o mapa
@@ -210,7 +222,7 @@ class OverlayManager(private val ctx: Context) {
     }
 
     /** Selo simples com o nome do app (não usa a logo oficial). */
-    private fun seloApp(app: String, escala: Float) = TextView(ctx).apply {
+    private fun seloApp(app: String, escala: Float, borda: Int? = null) = TextView(ctx).apply {
         val (fundo, frente, nome) = when (app) {
             "99" -> Triple(Color.parseColor("#FFD400"), Color.BLACK, "99")
             "uber" -> Triple(Color.BLACK, Color.WHITE, "Uber")
@@ -218,7 +230,10 @@ class OverlayManager(private val ctx: Context) {
         }
         text = nome; setTextColor(frente); typeface = Typeface.DEFAULT_BOLD
         textSize = (if (nome.length > 2) 11f else 15f) * escala; gravity = Gravity.CENTER
-        background = GradientDrawable().apply { setColor(fundo); cornerRadius = dp(8).toFloat() }
+        background = GradientDrawable().apply {
+            setColor(fundo); cornerRadius = dp(8).toFloat()
+            borda?.let { setStroke(dp(1), it) } // no tema escuro, o selo preto da Uber some sem borda
+        }
     }
 
     fun esconder() {

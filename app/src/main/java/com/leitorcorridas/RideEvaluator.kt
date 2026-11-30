@@ -60,6 +60,7 @@ data class Criterios(
     val mostrarEnderecos: Boolean = true, // endereços + botões de mapa
     val mostrarMotivos: Boolean = true,   // linha "R$/km baixo · tem 1 parada"
     val tamanhoFonte: String = "M",      // P | M | G
+    val temaCartao: String = "auto",     // claro | escuro | auto (segue o modo escuro do celular)
     val mapaPadrao: String = "google",   // google | waze
 
     // Áudio
