@@ -5,11 +5,12 @@ const Android = window.Android; // injetado pelo MainActivity (WebView)
 const PADRAO = {
   appUber: true, app99: true,
   veiculo: "carro",
-  kmRuim: 1.5, kmBom: 2.0, horaRuim: 30, horaBom: 45,
+  // Padrão de exemplo: Onix Sedan alugado (R$ 798/semana) com etanol (R$ 168 ÷ 44 L) → custo ≈ R$ 1,31/km
+  kmRuim: 1.4, kmBom: 2.0, horaRuim: 25, horaBom: 40,
   valorMinimo: 0, notaMinima: 4.7,
   maxKmBusca: 4, maxMinBusca: 0, maxKmTotal: 0, maxMinTotal: 0,
   alertaParadas: true, alertaPassageiroNovo: true,
-  precoCombustivel: 6.0, consumoKmL: 11, manutencaoPorKm: 0.15, custosFixosMes: 0,
+  precoCombustivel: 3.82, consumoKmL: 9, manutencaoPorKm: 0, custosFixos: 798, fixosPeriodo: "semana",
   kmPorDia: 150, horasPorDia: 10, diasPorMes: 26,
   mostrarKm: true, mostrarHora: true, mostrarLucro: true, mostrarLucroPct: true, mostrarEnderecos: true, mostrarMotivos: true,
   tamanhoFonte: "M", mapaPadrao: "google", temaCartao: "auto",
@@ -18,7 +19,7 @@ const PADRAO = {
   capturaAutomatica: true,
 };
 const CAMPOS_NUM = ["valorMinimo", "notaMinima", "maxKmBusca", "maxMinBusca", "maxKmTotal", "maxMinTotal",
-  "precoCombustivel", "consumoKmL", "manutencaoPorKm", "custosFixosMes", "kmPorDia", "horasPorDia", "diasPorMes"];
+  "precoCombustivel", "consumoKmL", "manutencaoPorKm", "custosFixos", "kmPorDia", "horasPorDia", "diasPorMes"];
 const CAMPOS_BOOL = ["appUber", "app99", "alertaParadas", "alertaPassageiroNovo", "mostrarKm", "mostrarHora", "mostrarLucro",
   "mostrarLucroPct", "mostrarEnderecos", "mostrarMotivos", "vozAtiva", "vozValor", "vozKm", "vozHora", "vozLucro", "vozAlertas", "somAtivo", "capturaAutomatica"];
 const LUCRO_PCT_RUIM = 0.30, LUCRO_PCT_BOM = 0.50;
@@ -31,6 +32,9 @@ const Store = {
       // Versão anterior tinha só o "mínimo": vira o "bom", e 15% abaixo vira o "ruim".
       if (salvo.minPorKm && salvo.kmBom == null) { salvo.kmBom = salvo.minPorKm; salvo.kmRuim = +(salvo.minPorKm * 0.85).toFixed(2); }
       if (salvo.minPorHora && salvo.horaBom == null) { salvo.horaBom = salvo.minPorHora; salvo.horaRuim = Math.round(salvo.minPorHora * 0.85); }
+      // Versão anterior: "custosFixosMes" (sempre por mês)
+      if (salvo.custosFixosMes != null && salvo.custosFixos == null) { salvo.custosFixos = salvo.custosFixosMes; salvo.fixosPeriodo = "mes"; }
+      delete salvo.custosFixosMes;
       return { ...PADRAO, ...salvo };
     } catch { return { ...PADRAO }; }
   },
@@ -61,12 +65,16 @@ const Store = {
 };
 
 // ===== Regras (iguais ao RideEvaluator.kt) =====
+const fixosMes = c => c.fixosPeriodo === "semana" ? c.custosFixos * 52 / 12 : c.custosFixos;
+const combKm = c => c.veiculo !== "bicicleta" && c.consumoKmL > 0 ? c.precoCombustivel / c.consumoKmL : 0;
 function custoKm(c) {
-  const comb = c.veiculo !== "bicicleta" && c.consumoKmL > 0 ? c.precoCombustivel / c.consumoKmL : 0;
   const kmMes = c.kmPorDia * c.diasPorMes;
-  const fixos = kmMes > 0 ? c.custosFixosMes / kmMes : 0;
-  return comb + c.manutencaoPorKm + fixos;
+  return combKm(c) + c.manutencaoPorKm + (kmMes > 0 ? fixosMes(c) / kmMes : 0);
 }
+/** Quanto precisa faturar por dia para pagar o veículo e o combustível. */
+const fixosDia = c => c.diasPorMes > 0 ? fixosMes(c) / c.diasPorMes : 0;
+const rodagemDia = c => c.kmPorDia * (combKm(c) + c.manutencaoPorKm);
+const metaDiaria = c => fixosDia(c) + rodagemDia(c);
 const faixa = (v, ruim, bom) => v < ruim ? "RUIM" : v < bom ? "MEDIA" : "BOA";
 const ORDEM = { BOA: 0, MEDIA: 1, RUIM: 2 };
 const pior = (...v) => v.reduce((a, b) => ORDEM[b] > ORDEM[a] ? b : a, "BOA");
@@ -115,6 +123,8 @@ function abrir(aba) {
   if (aba === "crit") carregarCriterios();
   if (aba === "setup") renderSetup();
   if (aba === "msg") renderMensagens();
+  if (aba === "inicio") renderInicio();
+  $("status").style.visibility = aba === "inicio" ? "hidden" : ""; // o Início já tem o cartão de conexão
   window.scrollTo(0, 0);
 }
 document.querySelectorAll("nav a").forEach(a => a.addEventListener("click", e => {
@@ -269,6 +279,7 @@ function renderResumoMes() {
     <div class="mes"><h3>Lucro do mês</h3><b>${brl(lucroMes).replace(/,\d\d$/, "")}</b></div>
     <p class="desc">Se você bater a meta de ${brl(c.kmBom)}/km rodando ${dec(c.kmPorDia, 0)} km por dia, ${c.diasPorMes} dias.</p>
     <div class="tiles">
+      <div class="tile dest" style="grid-column:1/-1"><span>Meta do dia para pagar o veículo e o combustível</span><b>${brl(metaDiaria(c))}</b></div>
       <div class="tile dest"><span>Ganho/km</span><b>${brl(c.kmBom)}</b></div>
       <div class="tile"><span>Custo/km</span><b>${brl(ck)}</b></div>
       <div class="tile"><span>Ganho/hora</span><b>${brl(c.kmBom * kmH)}</b></div>
@@ -345,32 +356,102 @@ function renderHistorico() {
   $("histVazio").textContent = { todas: "Nenhuma oferta nesse período.", aceita: "Nenhuma corrida aceita nesse período.",
     recusada: "Nenhuma oferta recusada nesse período." }[abaHist];
   $("btnExportar").style.display = h.length ? "" : "none";
-  const comPrint = new Set(Android ? Android.listaCapturas().split(",").filter(Boolean) : []);
-  $("listaHist").innerHTML = h.slice(0, 100).map(x => {
-    const d = new Date(x.ts);
-    const quando = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) + " • " +
-      d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-    const porKm = x.km ? x.valor / x.km : 0, porHora = x.min ? x.valor / x.min * 60 : 0;
-    return `<div class="corrida">
-      <div class="topo">${selo(x.app)}<span class="quando">${quando}</span>
-        ${chipStatus(x)}</div>
-      ${comPrint.has(String(x.ts)) ? `<button class="print" data-ts="${x.ts}" style="margin-top:10px">📷 Ver print</button>` : ""}
-      <div class="linha1"><span class="valor">${brl(x.valor)}</span>
-        <div class="met"><div><span>R$/km</span><b>${dec(porKm)}</b></div><div><span>R$/hr</span><b>${dec(porHora)}</b></div></div></div>
-      <div class="barra" style="background:${COR[x.veredito] || "var(--line)"}"></div>
-      <div class="rodape"><span>${dec(x.km, 1)} km</span><span>${x.min} min</span></div>
-    </div>`;
-  }).join("");
+  const comPrint = capturas();
+  $("listaHist").innerHTML = h.slice(0, 100).map(x => cartaoHist(x, comPrint)).join("");
 }
+
+const capturas = () => new Set(Android ? Android.listaCapturas().split(",").filter(Boolean) : []);
+
+/** Cartão de uma oferta (histórico e "Última oferta" do Início). */
+function cartaoHist(x, comPrint) {
+  const d = new Date(x.ts);
+  const quando = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) + " • " +
+    d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const porKm = x.km ? x.valor / x.km : 0, porHora = x.min ? x.valor / x.min * 60 : 0;
+  return `<div class="corrida">
+    <div class="topo">${selo(x.app)}<span class="quando">${quando}</span>
+      ${chipStatus(x)}</div>
+    ${comPrint.has(String(x.ts)) ? `<button class="print" data-ts="${x.ts}" style="margin-top:10px">📷 Ver print</button>` : ""}
+    <div class="linha1"><span class="valor">${brl(x.valor)}</span>
+      <div class="met"><div><span>R$/km</span><b>${dec(porKm)}</b></div><div><span>R$/hr</span><b>${dec(porHora)}</b></div></div></div>
+    <div class="barra" style="background:${COR[x.veredito] || "var(--line)"}"></div>
+    <div class="rodape"><span>${dec(x.km, 1)} km</span><span>${x.min} min</span></div>
+  </div>`;
+}
+
+// ===== Início =====
+function renderInicio() {
+  renderConexao();
+  const c = crit;
+  const hoje = Store.getHistorico().filter(x => new Date(x.ts).toDateString() === new Date().toDateString());
+  const ofertas = hoje.filter(x => x.app !== "manual");
+  const aceitas = ofertas.filter(x => x.status === "aceita");
+  const soma = (l, k) => l.reduce((s, x) => s + x[k], 0);
+  const fat = soma(aceitas, "valor"), kmA = soma(aceitas, "km"), minA = soma(aceitas, "min");
+  // Médias: das aceitas; se ainda não aceitou nenhuma, das ofertas que apareceram
+  const base = aceitas.length ? aceitas : ofertas;
+  const vB = soma(base, "valor"), kmB = soma(base, "km"), minB = soma(base, "min");
+
+  // Meta do dia: pagar o veículo e o combustível
+  const meta = metaDiaria(c), pct = meta > 0 ? Math.min(100, fat / meta * 100) : 0, falta = meta - fat;
+  $("metaDia").innerHTML = `
+    <div class="meta-topo"><h3>Meta do dia</h3><b>${brl(meta).replace(/,\d\d$/, "")}</b></div>
+    <p class="desc">Para pagar ${c.fixosPeriodo === "semana" ? "o aluguel" : "os custos fixos"} (${brl(fixosDia(c))}) e o combustível do dia (${brl(rodagemDia(c))}).</p>
+    <div class="barra-meta${falta <= 0 ? " ok" : ""}"><i style="width:${pct}%"></i></div>
+    <div class="meta-rod"><span><b>${brl(fat)}</b> faturados</span>
+      <span>${falta <= 0 ? `<b style="color:var(--verde)">Meta batida! +${brl(-falta)}</b>` : `faltam <b>${brl(falta)}</b>`}</span></div>`;
+
+  $("hojeData").textContent = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "short" });
+  const tile = (rot, v) => `<div class="tile"><span>${rot}</span><b>${v}</b></div>`;
+  $("hojeTiles").innerHTML =
+    tile("Ofertas", ofertas.length) + tile("Aceitas", aceitas.length) + tile("Faturado", brl(fat).replace(/,\d\d$/, "")) +
+    tile("Lucro", brl(fat - kmA * custoKm(c)).replace(/,\d\d$/, "")) +
+    tile("R$/km", kmB ? dec(vB / kmB) : "—") + tile("R$/hora", minB ? dec(vB / minB * 60, 0) : "—");
+
+  const ultima = ofertas[ofertas.length - 1] || Store.getHistorico().filter(x => x.app !== "manual").pop();
+  $("ultimaOferta").innerHTML = ultima ? `<div class="secao">Última oferta</div>${cartaoHist(ultima, capturas())}` : "";
+}
+
+/** Cartão de conexão: mostra se está tudo certo e, se não, o botão que resolve. */
+function renderConexao() {
+  const el = $("conexao");
+  if (!Android) {
+    el.innerHTML = `<div class="hero web"><div class="linha"><h2>Modo calculadora</h2></div>
+      <p>No navegador o app não lê as ofertas. Para ler a Uber e o 99 sozinho, use o app Android.</p></div>`;
+    return;
+  }
+  const estado = Android.estadoServico();
+  const apps = [["Uber", crit.appUber], ["99", crit.app99]]
+    .map(([n, on]) => `<span class="chip${on ? "" : " des"}">${on ? "✓" : "✕"} ${n}</span>`).join("");
+  if (estado === "on") {
+    el.innerHTML = `<div class="hero on"><div class="linha"><span class="pulso"></span><h2>Tudo pronto</h2></div>
+      <p>Fique online na Uber ou no 99: as ofertas aparecem aqui sozinhas.</p><div class="chips">${apps}</div></div>` +
+      (Android.bateriaLiberada() ? "" : `<button class="dica" id="dicaBateria">🔋 <span><b>Dica:</b> libere a bateria para o celular não desligar o leitor no meio do dia.</span></button>`);
+  } else {
+    const travado = estado === "travado";
+    el.innerHTML = `<div class="hero ${travado ? "travado" : "off"}"><div class="linha"><h2>${travado ? "A leitura travou" : "Leitura desligada"}</h2></div>
+      <p>${travado ? "Isso acontece às vezes depois de atualizar. Desligue e ligue o Leitor de Corridas." :
+        "Ligue o Leitor de Corridas em Acessibilidade para ler as ofertas."}</p>
+      <button class="acao" id="btnLigar">${travado ? "Religar leitura" : "Ligar agora"}</button>
+      <button class="link" id="btnChecklist">Ver tudo o que falta configurar</button></div>`;
+  }
+  $("btnLigar") && ($("btnLigar").onclick = () => Android.abrirAcessibilidade());
+  $("btnChecklist") && ($("btnChecklist").onclick = () => abrir("setup"));
+  $("dicaBateria") && ($("dicaBateria").onclick = () => Android.liberarBateria());
+}
+$("btnSimular").onclick = () => abrir("calc");
+document.querySelectorAll(".voltar").forEach(b => b.onclick = () => abrir(b.dataset.ir));
 $("btnLimpar").onclick = () => { if (confirm("Apagar todo o histórico e os prints?")) { Store.limpar(); renderHistorico(); } };
 
 // Ver o print de uma oferta
-$("listaHist").addEventListener("click", e => {
+function verPrint(e) {
   const b = e.target.closest(".print"); if (!b) return;
   const img = Android.capturaBase64(String(b.dataset.ts));
   if (!img) { aviso("Print não encontrado"); return; }
   $("visorImg").src = img; $("visor").hidden = false;
-});
+}
+$("listaHist").addEventListener("click", verPrint);
+$("ultimaOferta").addEventListener("click", verPrint);
 $("visorFechar").onclick = () => { $("visor").hidden = true; $("visorImg").src = ""; };
 
 // Planilha (CSV com ";" e vírgula decimal: abre direto no Excel em português)
@@ -509,17 +590,21 @@ function renderSetup() {
   });
   return passos.every(p => p.ok());
 }
-$("btnSetupOk").onclick = () => abrir("calc");
+$("btnSetupOk").onclick = () => abrir("inicio");
 
+const abaAtiva = () => document.querySelector("section.ativo")?.id;
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
   atualizarStatus(); renderHistorico();
-  if ($("setup").classList.contains("ativo")) renderSetup();
+  if (abaAtiva() === "setup") renderSetup();
+  if (abaAtiva() === "inicio") renderInicio();
 });
+// Início se atualiza sozinho enquanto estiver aberto (novas ofertas, aceites)
+setInterval(() => { if (!document.hidden && abaAtiva() === "inicio") renderInicio(); }, 5000);
 atualizarStatus();
 carregarCriterios();
-// Abre a configuração sozinho se faltar algo (ex.: primeira vez que abre o app).
-if (Android && !renderSetup()) abrir("setup");
+// Não abre mais a lista de permissões sozinho: o cartão de conexão do Início mostra o que falta.
+renderInicio();
 
 // ===== PWA (só quando aberto pelo navegador via https) =====
 if (!Android && "serviceWorker" in navigator && location.protocol === "https:") {

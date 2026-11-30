@@ -108,6 +108,37 @@
   .passo.ok { border-color:var(--verde); } .passo.ok .ic { background:var(--verde); color:#fff; }
 
   .corrida .print { margin-left:auto; padding:7px 12px; border-radius:10px; border:1px solid var(--line); background:var(--roxo2); color:var(--roxo3); font-size:13px; font-weight:700; }
+  /* Início */
+  .hero { border-radius:22px; padding:20px; margin-bottom:12px; color:#fff; position:relative; overflow:hidden; }
+  .hero.on { background:linear-gradient(135deg, #6D3FD8 0%, #8B5CF6 100%); }
+  .hero.off { background:linear-gradient(135deg, #E5484D 0%, #F06A6E 100%); }
+  .hero.travado { background:linear-gradient(135deg, #D98E04 0%, #F2B400 100%); }
+  .hero.web { background:linear-gradient(135deg, #26262B 0%, #44444C 100%); }
+  .hero::after { content:""; position:absolute; right:-40px; top:-40px; width:160px; height:160px; border-radius:50%; background:rgba(255,255,255,.10); }
+  .hero .linha { display:flex; align-items:center; gap:10px; position:relative; z-index:1; }
+  .hero .pulso { width:12px; height:12px; border-radius:50%; background:#fff; box-shadow:0 0 0 0 rgba(255,255,255,.7); animation:pulso 2s infinite; flex:none; }
+  @keyframes pulso { 0% { box-shadow:0 0 0 0 rgba(255,255,255,.6); } 70% { box-shadow:0 0 0 12px rgba(255,255,255,0); } 100% { box-shadow:0 0 0 0 rgba(255,255,255,0); } }
+  .hero h2 { margin:0; font-size:22px; letter-spacing:-.3px; }
+  .hero p { margin:8px 0 0; opacity:.92; font-size:14px; position:relative; z-index:1; }
+  .hero .chips { display:flex; gap:8px; margin-top:14px; position:relative; z-index:1; flex-wrap:wrap; }
+  .hero .chip { display:flex; align-items:center; gap:6px; padding:6px 12px; border-radius:20px; background:rgba(255,255,255,.18); font-size:13px; font-weight:700; }
+  .hero .chip.des { opacity:.55; text-decoration:line-through; }
+  .hero .acao { margin-top:16px; width:100%; padding:14px; border:0; border-radius:14px; background:#fff; color:var(--txt); font-size:16px; font-weight:800; position:relative; z-index:1; }
+  .hero .link { display:block; margin-top:10px; background:none; border:0; color:#fff; opacity:.9; font-size:14px; font-weight:600; text-decoration:underline; padding:0; position:relative; z-index:1; }
+  .dica { display:flex; align-items:center; gap:10px; background:#FFF4D6; color:#7A5B00; border-radius:14px; padding:12px 14px; margin:-2px 0 12px; font-size:14px; border:0; width:100%; text-align:left; }
+  .meta-topo { display:flex; justify-content:space-between; align-items:baseline; }
+  .meta-topo b { font-size:24px; }
+  .barra-meta { height:14px; border-radius:10px; background:#EEEAF9; margin:12px 0 8px; overflow:hidden; }
+  .barra-meta i { display:block; height:100%; border-radius:10px; background:linear-gradient(90deg, var(--roxo), #A78BFA); transition:width .6s; }
+  .barra-meta.ok i { background:linear-gradient(90deg, var(--verde), #4ADE80); }
+  .meta-rod { display:flex; justify-content:space-between; font-size:14px; color:var(--sub); }
+  .meta-rod b { color:var(--txt); }
+  .tiles.t3 { grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+  .tiles.t3 .tile { padding:10px; }
+  .tiles.t3 .tile b { font-size:17px; }
+  .tiles.t3 .tile span { font-size:12px; }
+  .secao { font-size:13px; font-weight:700; color:var(--sub); margin:4px 4px 8px; text-transform:uppercase; letter-spacing:.5px; }
+  .voltar { background:none; border:0; color:var(--roxo); font-size:16px; font-weight:700; padding:4px 0 10px; }
   .app { display:flex; align-items:center; gap:12px; }
   .app .selo { width:34px; height:34px; font-size:13px; }
   .app .selo.uber { font-size:10px; }
@@ -150,6 +181,7 @@
 
 <!-- CONFIGURAÇÃO INICIAL (só no app Android) -->
 <section id="setup">
+  <button class="voltar" data-ir="inicio">‹ Início</button>
   <div class="card">
     <h3>Vamos deixar tudo pronto</h3>
     <p class="desc">Toque em cada item. Ao voltar para o app, ele fica ✓.</p>
@@ -158,11 +190,24 @@
   </div>
 </section>
 
-<!-- CALCULADORA -->
-<section id="calc" class="ativo">
+<!-- INÍCIO -->
+<section id="inicio" class="ativo">
+  <div id="conexao"></div>
+  <div class="card" id="metaDia"></div>
   <div class="card">
-    <h3>Avaliar uma corrida</h3>
-    <p class="desc">Para conferir ou simular. No Android, as ofertas da Uber/99 são lidas sozinhas.</p>
+    <div class="mes"><h3>Hoje</h3><span class="muted" id="hojeData"></span></div>
+    <div class="tiles t3" id="hojeTiles"></div>
+  </div>
+  <div id="ultimaOferta"></div>
+  <button id="btnSimular" class="btn sec" style="margin:0 0 12px">Simular uma corrida</button>
+</section>
+
+<!-- CALCULADORA (aberta pelo Início) -->
+<section id="calc">
+  <button class="voltar" data-ir="inicio">‹ Início</button>
+  <div class="card">
+    <h3>Simular uma corrida</h3>
+    <p class="desc">Digite uma oferta para ver como ela fica com os seus critérios.</p>
     <label class="rot">Valor da corrida</label>
     <div class="campo"><input id="c_valor" inputmode="decimal" placeholder="14,90"><span>R$</span></div>
     <div class="grid2">
@@ -242,9 +287,13 @@
     </div>
     <div class="grid2">
       <div><label class="rot">Manutenção e pneus</label><div class="campo"><input id="manutencaoPorKm" inputmode="decimal"><span>R$/km</span></div></div>
-      <div><label class="rot">Fixos do mês</label><div class="campo"><input id="custosFixosMes" inputmode="decimal" placeholder="0"><span>R$</span></div></div>
+      <div><label class="rot">Aluguel e fixos</label><div class="campo"><input id="custosFixos" inputmode="decimal" placeholder="0"><span>R$</span></div></div>
     </div>
-    <p class="desc" style="margin-top:8px">Fixos: seguro, parcela ou aluguel, IPVA, celular, plano de internet…</p>
+    <div class="icones" data-campo="fixosPeriodo">
+      <button data-v="semana">Por semana</button>
+      <button data-v="mes">Por mês</button>
+    </div>
+    <p class="desc" style="margin-top:8px">Fixos: aluguel ou parcela, seguro, IPVA, celular… Combustível: valor para encher ÷ litros do tanque (ex.: R$ 168 ÷ 44 L = R$ 3,82).</p>
   </div>
 
   <div class="card">
@@ -380,10 +429,10 @@
 <div id="aviso">Salvo</div>
 
 <nav>
-  <a href="#calc" class="ativo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h2M12 18h4"/></svg>Calcular</a>
-  <a href="#crit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Critérios</a>
-  <a href="#msg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg>Mensagens</a>
+  <a href="#inicio" class="ativo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Início</a>
   <a href="#hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Histórico</a>
+  <a href="#msg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg>Mensagens</a>
+  <a href="#crit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Ajustes</a>
 </nav>
 
 <script src="app.js"></script>

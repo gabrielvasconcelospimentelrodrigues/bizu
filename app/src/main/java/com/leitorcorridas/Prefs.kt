@@ -36,7 +36,8 @@ object Prefs {
         .put("maxKmTotal", c.maxKmTotal).put("maxMinTotal", c.maxMinTotal)
         .put("alertaParadas", c.alertaParadas).put("alertaPassageiroNovo", c.alertaPassageiroNovo)
         .put("precoCombustivel", c.precoCombustivel).put("consumoKmL", c.consumoKmL)
-        .put("manutencaoPorKm", c.manutencaoPorKm).put("custosFixosMes", c.custosFixosMes)
+        .put("manutencaoPorKm", c.manutencaoPorKm)
+        .put("custosFixos", c.custosFixos).put("fixosPeriodo", c.fixosPeriodo)
         .put("kmPorDia", c.kmPorDia).put("horasPorDia", c.horasPorDia).put("diasPorMes", c.diasPorMes)
         .put("mostrarKm", c.mostrarKm).put("mostrarHora", c.mostrarHora)
         .put("mostrarLucro", c.mostrarLucro).put("mostrarLucroPct", c.mostrarLucroPct)
@@ -73,7 +74,9 @@ object Prefs {
             precoCombustivel = j.optDouble("precoCombustivel", d.precoCombustivel),
             consumoKmL = j.optDouble("consumoKmL", d.consumoKmL),
             manutencaoPorKm = j.optDouble("manutencaoPorKm", d.manutencaoPorKm),
-            custosFixosMes = j.optDouble("custosFixosMes", d.custosFixosMes),
+            // Versão anterior guardava "custosFixosMes" (sempre por mês)
+            custosFixos = j.optDouble("custosFixos", j.optDouble("custosFixosMes", d.custosFixos)),
+            fixosPeriodo = j.optString("fixosPeriodo", if (j.has("custosFixosMes")) "mes" else d.fixosPeriodo),
             kmPorDia = j.optDouble("kmPorDia", d.kmPorDia),
             horasPorDia = j.optDouble("horasPorDia", d.horasPorDia),
             diasPorMes = j.optInt("diasPorMes", d.diasPorMes),

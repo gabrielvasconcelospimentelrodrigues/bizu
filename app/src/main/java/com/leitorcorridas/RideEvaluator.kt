@@ -27,11 +27,12 @@ data class Criterios(
 
     val veiculo: String = "carro",       // carro | moto | bicicleta
 
-    // Metas em faixa: abaixo de "ruim" = vermelho, acima de "bom" = verde, entre = amarelo
-    val kmRuim: Double = 1.50,
+    // Metas em faixa: abaixo de "ruim" = vermelho, acima de "bom" = verde, entre = amarelo.
+    // Padrão de exemplo: Onix Sedan alugado (R$ 798/semana) com etanol → custo ≈ R$ 1,31/km.
+    val kmRuim: Double = 1.40,
     val kmBom: Double = 2.00,
-    val horaRuim: Double = 30.0,
-    val horaBom: Double = 45.0,
+    val horaRuim: Double = 25.0,
+    val horaBom: Double = 40.0,
     val valorMinimo: Double = 0.0,       // R$; abaixo = RUIM
     val notaMinima: Double = 4.70,
 
@@ -43,11 +44,12 @@ data class Criterios(
     val alertaParadas: Boolean = true,
     val alertaPassageiroNovo: Boolean = true,
 
-    // Custos e rotina
-    val precoCombustivel: Double = 6.00, // R$/litro
-    val consumoKmL: Double = 11.0,       // km/litro
-    val manutencaoPorKm: Double = 0.15,  // pneus, óleo, revisões
-    val custosFixosMes: Double = 0.0,    // seguro, parcela/aluguel, IPVA, celular...
+    // Custos e rotina (padrão de exemplo: Onix Sedan com etanol, carro alugado)
+    val precoCombustivel: Double = 3.82, // R$/litro (R$ 168 ÷ tanque de 44 L)
+    val consumoKmL: Double = 9.0,        // km/litro (Onix com etanol na cidade)
+    val manutencaoPorKm: Double = 0.0,   // pneus, óleo, revisões (no aluguel, a locadora cobre)
+    val custosFixos: Double = 798.0,     // aluguel/parcela, seguro, IPVA, celular...
+    val fixosPeriodo: String = "semana", // semana | mes
     val kmPorDia: Double = 150.0,
     val horasPorDia: Double = 10.0,
     val diasPorMes: Int = 26,
@@ -79,13 +81,21 @@ data class Criterios(
 ) {
     val kmPorMes get() = kmPorDia * diasPorMes
 
+    /** Custos fixos convertidos para o mês (52 semanas ÷ 12 meses). */
+    val fixosMes get() = if (fixosPeriodo == "semana") custosFixos * 52 / 12 else custosFixos
+
+    val combustivelPorKm get() = if (veiculo != "bicicleta" && consumoKmL > 0) precoCombustivel / consumoKmL else 0.0
+
     /** Custo real por km: combustível + manutenção + parte dos custos fixos. */
     val custoPorKm: Double
         get() {
-            val combustivel = if (veiculo != "bicicleta" && consumoKmL > 0) precoCombustivel / consumoKmL else 0.0
-            val fixos = if (kmPorMes > 0) custosFixosMes / kmPorMes else 0.0
-            return combustivel + manutencaoPorKm + fixos
+            val fixos = if (kmPorMes > 0) fixosMes / kmPorMes else 0.0
+            return combustivelPorKm + manutencaoPorKm + fixos
         }
+
+    /** Quanto precisa faturar por dia para pagar o veículo e o combustível. */
+    val metaDiaria: Double
+        get() = (if (diasPorMes > 0) fixosMes / diasPorMes else 0.0) + kmPorDia * (combustivelPorKm + manutencaoPorKm)
 
     companion object {
         // Faixa de cor do lucro em % do valor da corrida

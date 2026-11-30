@@ -18,18 +18,26 @@ class RideEvaluatorTest {
     @Test fun custoPorKmDetalhado() {
         // 6,00 / 12 = 0,50 + 0,10 manutenção + 2.000 / (200 km × 20 dias) = 0,50 de fixos => 1,10/km
         val c = Criterios(precoCombustivel = 6.0, consumoKmL = 12.0, manutencaoPorKm = 0.10,
-            custosFixosMes = 2000.0, kmPorDia = 200.0, diasPorMes = 20)
+            custosFixos = 2000.0, fixosPeriodo = "mes", kmPorDia = 200.0, diasPorMes = 20)
         assertEquals(1.10, c.custoPorKm, 0.001)
         // Bicicleta não gasta combustível
         assertEquals(0.60, c.copy(veiculo = "bicicleta").custoPorKm, 0.001)
     }
 
     @Test fun lucroLiquidoPorCorridaHoraEPercentual() {
-        val c = Criterios(precoCombustivel = 5.0, consumoKmL = 10.0, manutencaoPorKm = 0.0) // 0,50/km
+        val c = Criterios(precoCombustivel = 5.0, consumoKmL = 10.0, manutencaoPorKm = 0.0, custosFixos = 0.0) // 0,50/km
         val a = RideEvaluator.avaliar(boa, c)
         assertEquals(20.0, a.lucroEstimado, 0.001)   // 25 - 10 km × 0,50
         assertEquals(60.0, a.lucroPorHora, 0.001)    // 20 em 20 min
         assertEquals(0.80, a.lucroPct, 0.001)        // 20 / 25
+    }
+
+    @Test fun padraoOnixAlugadoComEtanol() {
+        val c = Criterios() // padrão de exemplo: R$ 798/semana + etanol R$ 3,82 a 9 km/l
+        assertEquals(3458.0, c.fixosMes, 0.01)          // 798 × 52 ÷ 12
+        assertEquals(0.424, c.combustivelPorKm, 0.001)  // 3,82 ÷ 9
+        assertEquals(1.31, c.custoPorKm, 0.01)          // 0,42 + 3.458 ÷ (150 km × 26 dias)
+        assertEquals(196.6, c.metaDiaria, 0.5)          // 133 de aluguel + 64 de etanol
     }
 
     @Test fun valorMinimoDeixaRuim() {
