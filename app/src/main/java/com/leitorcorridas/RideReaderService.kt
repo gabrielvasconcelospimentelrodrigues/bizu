@@ -39,6 +39,20 @@ class RideReaderService : AccessibilityService() {
         // Depois de reiniciar o celular, recoloca o atalho das mensagens rápidas.
         if (Mensagens.notificacaoLigada(this)) runCatching { Mensagens.mostrarNotificacao(this) }
         Diagnostico.log(this, "serviço conectado")
+        voltarAoApp()
+    }
+
+    /** Se o motorista acabou de ligar a leitura pelo app, volta para o app (sem ficar perdido nos Ajustes). */
+    private fun voltarAoApp() {
+        val p = getSharedPreferences("ligar", MODE_PRIVATE)
+        val pedidoEm = p.getLong("pedidoEm", 0L)
+        if (System.currentTimeMillis() - pedidoEm > 5 * 60_000) return
+        p.edit().remove("pedidoEm").apply()
+        runCatching {
+            startActivity(android.content.Intent(this, MainActivity::class.java)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
+                    android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        }.onFailure { Diagnostico.log(this, "voltar ao app falhou: $it") }
     }
 
     /**

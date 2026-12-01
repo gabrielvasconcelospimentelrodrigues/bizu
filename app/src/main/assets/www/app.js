@@ -466,7 +466,7 @@ function renderConexao() {
       <button class="acao" id="btnLigar">${travado ? "Religar leitura" : "Ligar agora"}</button>
       <button class="link" id="btnChecklist">Ver tudo o que falta configurar</button></div>`;
   }
-  $("btnLigar") && ($("btnLigar").onclick = () => Android.abrirAcessibilidade());
+  $("btnLigar") && ($("btnLigar").onclick = () => mostrarGuia(estado === "travado"));
   $("btnChecklist") && ($("btnChecklist").onclick = () => abrir("setup"));
   $("dicaBateria") && ($("dicaBateria").onclick = () => Android.liberarBateria());
 }
@@ -596,7 +596,7 @@ function passosSetup() {
   if (!Android) return [];
   const p = [
     { id: "leitura", titulo: "Leitura de tela", dica: "Acessibilidade → Apps transferidos → Leitor de Corridas → ligar",
-      ok: () => Android.estadoServico() === "on", abrir: () => Android.abrirAcessibilidade() },
+      ok: () => Android.estadoServico() === "on", abrir: () => mostrarGuia(Android.estadoServico() === "travado") },
     { id: "bateria", titulo: "Bateria sem restrição", dica: "Para o celular não desligar o leitor no meio do dia",
       ok: () => Android.bateriaLiberada(), abrir: () => Android.liberarBateria() },
   ];
@@ -624,6 +624,16 @@ function renderSetup() {
 $("btnSetupOk").onclick = () => abrir("inicio");
 
 const abaAtiva = () => document.querySelector("section.ativo")?.id;
+/** Guia de 3 passos antes de abrir a Acessibilidade (o Android não deixa o app ligar sozinho). */
+function mostrarGuia(travado) {
+  $("guiaTitulo").textContent = travado ? "Religar em 3 toques" : "Ligar em 3 toques";
+  $("guiaP3").textContent = travado ? "Desligue a chave e ligue de novo" : "Ligue a chave e toque em Permitir";
+  $("guia").hidden = false;
+}
+$("guiaIr").onclick = () => { $("guia").hidden = true; Android.abrirAcessibilidade(); };
+$("guiaFechar").onclick = () => { $("guia").hidden = true; };
+$("guia").onclick = e => { if (e.target.id === "guia") $("guia").hidden = true; };
+
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
   atualizarStatus(); renderHistorico();

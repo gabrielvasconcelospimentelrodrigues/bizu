@@ -97,7 +97,15 @@ class Ponte(private val ctx: Context) {
 
     @JavascriptInterface
     fun abrirAcessibilidade() {
+        // Marca a hora: quando a leitura ligar, o serviço traz o app de volta sozinho.
+        ctx.getSharedPreferences("ligar", Context.MODE_PRIVATE).edit()
+            .putLong("pedidoEm", System.currentTimeMillis()).apply()
+        val alvo = ComponentName(ctx, RideReaderService::class.java).flattenToString()
+        // Os extras destacam o item no Android puro; o Xiaomi ignora (não faz mal).
         ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            .putExtra(":settings:fragment_args_key", alvo)
+            .putExtra(":settings:show_fragment_args", android.os.Bundle().apply {
+                putString(":settings:fragment_args_key", alvo) })
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
