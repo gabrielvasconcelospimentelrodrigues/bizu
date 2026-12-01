@@ -26,13 +26,17 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Tema claro: barras do sistema na cor do app, com ícones escuros.
-        val fundo = android.graphics.Color.parseColor("#F4F4F7")
+        // Barras do sistema na cor do app; segue o modo escuro do celular.
+        val escuro = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val fundo = android.graphics.Color.parseColor(if (escuro) "#140D26" else "#F4F1FB")
         window.statusBarColor = fundo
-        window.navigationBarColor = android.graphics.Color.WHITE
-        @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
-            android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.navigationBarColor = android.graphics.Color.parseColor(if (escuro) "#1E1535" else "#FFFFFF")
+        if (!escuro) {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+                android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        }
         web = WebView(this).apply {
             setBackgroundColor(fundo)
             settings.javaScriptEnabled = true

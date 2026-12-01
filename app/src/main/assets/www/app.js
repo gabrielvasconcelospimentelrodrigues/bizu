@@ -385,7 +385,7 @@ function renderHistorico() {
   const h = doPeriodo.filter(x => abaHist === "todas" || x.status === abaHist).reverse();
   renderResumoHist(h, doPeriodo);
   $("histVazio").style.display = h.length ? "none" : "block";
-  $("histVazio").textContent = { todas: "Nenhuma oferta nesse período.", aceita: "Nenhuma corrida aceita nesse período.",
+  $("histVazioTxt").textContent = { todas: "Nenhuma oferta nesse período.", aceita: "Nenhuma corrida aceita nesse período.",
     recusada: "Nenhuma oferta recusada nesse período." }[abaHist];
   $("btnExportar").style.display = h.length ? "" : "none";
   const comPrint = capturas();

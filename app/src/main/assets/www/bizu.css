@@ -47,3 +47,29 @@ nav a { gap:2px; padding-top:8px; font-weight:700; }
 nav a.ativo { color:var(--roxo3); }
 nav a.ativo svg { background:var(--roxo2); border-radius:14px; width:52px; height:30px; padding:3px 14px; box-sizing:border-box; }
 nav a svg { transition:background .15s; }
+
+/* Estado vazio do histórico */
+.vazio { text-align:center; margin:26px 0 22px; } .vazio img { width:150px; height:auto; opacity:.95; -webkit-mask-image:linear-gradient(to bottom,#000 65%,transparent 98%); mask-image:linear-gradient(to bottom,#000 65%,transparent 98%); }
+.vazio p { margin:6px 0 4px; font-size:17px; font-weight:800; } .vazio small { display:block; color:var(--sub); font-size:14px; line-height:1.4; padding:0 24px; }
+
+/* Visualizador de print */
+#visor { background:rgba(20,13,38,.94); padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
+#visor img { border-radius:18px; box-shadow:0 8px 40px rgba(0,0,0,.45); background:#000; }
+#visor .btn { background:var(--ouro); color:#2B2000; }
+
+/* Modo escuro (segue o celular) */
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#140D26; --card:#1E1535; --txt:#F5F2FC; --sub:#B3AAC9; --line:#33264F; --campo:#261A42; --roxo2:#2E2150; --roxo3:#CDB8F7; }
+  body { color-scheme:dark; }
+  nav { background:rgba(30,21,53,.97); } nav a.ativo { color:#fff; } nav a.ativo svg { background:#3A2A66; }
+  .periodos button, .msg .del, .campo:focus-within, .tile.dest { background:var(--card); }
+  .abas { background:#261A42; } .abas button.sel { background:#3A2A66; color:#fff; box-shadow:none; }
+  .barra-meta { background:#33264F; } .meta-topo b { color:#CDB8F7; } .mes b { color:#CDB8F7; }
+  .btn.sec, .corrida .print, .breve { color:#E1D3FB; }
+  .dica { background:#3B2F0C; color:#FFE29A; }
+  .selo.manual { background:var(--roxo); }
+  #status.on { background:#123B27; color:#6FE3A1; } #status.off { background:#4A1B1F; color:#FF9A9E; }
+  .status.aceita { background:#123B27; color:#6FE3A1; } .status.recusada { background:#2A2140; }
+  .sw input { background:#4A3D70; } #guia .folha { background:var(--card); }
+}
+}
