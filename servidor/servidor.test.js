@@ -225,6 +225,48 @@ test("admin: exige senha, mostra nome/e-mail/celular, busca, estende, suspende e
   } finally { s.fechar(); }
 });
 
+test("suporte: quem perdeu o acesso consegue pedir ajuda; admin vê e resolve", async () => {
+  const s = await subir();
+  try {
+    const ok = { email: "Perdi@X.com", assunto: "acesso", nome: "Ana Lima", telefone: "(11) 91234-5678", mensagem: "Não tenho mais acesso ao e-mail antigo." };
+    assert.equal((await s.f("/v1/suporte", { metodo: "POST", corpo: { ...ok, email: "ruim" } })).status, 400);
+    assert.equal((await s.f("/v1/suporte", { metodo: "POST", corpo: { ...ok, mensagem: "oi" } })).status, 400);
+    const r = await s.f("/v1/suporte", { metodo: "POST", corpo: ok });
+    assert.equal(r.status, 200); assert.match(r.json.protocolo, /^[A-Z0-9]{6}$/);
+    s.avancar(1000);
+    const h = await s.entrar("logada@x.com", { nome: "Carla Souza", telefone: "11999990005" });   // com sessão, o e-mail e a conta vêm sozinhos
+    assert.equal((await s.f("/v1/suporte", { metodo: "POST", h, corpo: { assunto: "cobranca", mensagem: "Fui cobrada duas vezes no mês." } })).status, 200);
+    assert.equal((await s.f("/admin/suporte")).status, 401);
+    const lista = (await s.f("/admin/suporte", { h: adm })).json;
+    assert.equal(lista.length, 2); assert.equal(lista[1].email, "perdi@x.com"); assert.equal(lista[0].email, "logada@x.com"); assert.equal(lista[0].assunto, "cobranca");
+    assert.equal((await s.f(`/admin/suporte/${lista[1].id}/resolver`, { metodo: "POST", h: adm })).json.resolvido, true);
+    assert.equal((await s.f("/admin/suporte", { h: adm })).json.length, 1);
+    assert.equal((await s.f("/admin/suporte?todos=1", { h: adm })).json.length, 2);
+    assert.equal((await s.f("/admin/suporte/xxx/resolver", { metodo: "POST", h: adm })).status, 404);
+    for (let i = 0; i < 2; i++) await s.f("/v1/suporte", { metodo: "POST", corpo: ok });
+    assert.equal((await s.f("/v1/suporte", { metodo: "POST", corpo: ok })).status, 429);                  // no máximo 3 por hora por e-mail
+  } finally { s.fechar(); }
+});
+
+test("recuperação: admin passa a conta para um e-mail novo e derruba as sessões antigas", async () => {
+  const s = await subir();
+  try {
+    const h = await s.entrar("antigo@x.com", { nome: "Ana Lima Souza", telefone: "11999990007" }); await s.entrar("ocupado@x.com", { telefone: "11999990008" });
+    await s.f("/v1/assinatura/validar", { metodo: "POST", h, corpo: { token: "TR" } });
+    const id = (await s.f("/v1/conta", { h })).json.id, rota = `/admin/usuarios/${id}/trocar-email`;
+    assert.equal((await s.f(rota, { metodo: "POST", corpo: { email: "novo@x.com" } })).status, 401);
+    assert.equal((await s.f(rota, { metodo: "POST", h: adm, corpo: { email: "ruim" } })).status, 400);
+    assert.equal((await s.f(rota, { metodo: "POST", h: adm, corpo: { email: "ocupado@x.com" } })).status, 409);
+    assert.equal((await s.f("/admin/usuarios/nao-existe/trocar-email", { metodo: "POST", h: adm, corpo: { email: "novo@x.com" } })).status, 404);
+    assert.equal((await s.f(rota, { metodo: "POST", h: adm, corpo: { email: "Novo@X.com" } })).json.email, "novo@x.com");
+    assert.equal((await s.f("/v1/conta", { h })).status, 401);                                         // sessão antiga caiu
+    await s.f("/v1/login/email", { metodo: "POST", corpo: { email: "novo@x.com" } });
+    const r = await s.f("/v1/login/codigo", { metodo: "POST", corpo: { email: "novo@x.com", codigo: s.emails.at(-1)[1] } });
+    assert.equal(r.json.conta.id, id); assert.equal(r.json.conta.nome, "Ana Lima Souza");               // mesma conta, mesma assinatura
+    assert.equal((await s.f("/v1/assinatura", { h: { authorization: "Bearer " + r.json.sessao } })).json.acesso, true);
+  } finally { s.fechar(); }
+});
+
 test("RTDN do Google atualiza quem teve a cobrança recusada", async () => {
   const s = await subir();
   try {

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Admin · Bizu</title><link rel="stylesheet" href="painel.css"></head>
 <body><div class="shell">
-<aside><div class="marca"><img src="img/logo.webp" alt="">Bizu <em>ADMIN</em></div><a href="#geral" data-p="geral">Visão geral</a><a href="#usuarios" data-p="usuarios">Usuários</a><a href="#falhas" data-p="falhas">Cobranças com falha</a><a href="#planos" data-p="planos">Planos e cupons</a></aside>
+<aside><div class="marca"><img src="img/logo.webp" alt="">Bizu <em>ADMIN</em></div><a href="#geral" data-p="geral">Visão geral</a><a href="#usuarios" data-p="usuarios">Usuários</a><a href="#falhas" data-p="falhas">Cobranças com falha</a><a href="#planos" data-p="planos">Planos e cupons</a><a href="#suporte" data-p="suporte">Suporte</a></aside>
 <main>
 <div class="aviso" id="aviso">Dados de exemplo (nada aqui é real). <button class="btn" id="conectar" style="height:34px;margin-left:8px">Conectar ao servidor</button></div>
 <section id="geral"><h1>Visão geral</h1><p class="sub">Como está o negócio hoje.</p>
@@ -12,6 +12,7 @@
  <div class="card"><table><thead><tr><th>Nome</th><th>Situação</th><th>Plano</th><th>Cadastro</th><th>Próximo passo</th></tr></thead><tbody id="tab"></tbody></table></div></section>
 <section id="detalhe" hidden><button class="btn" onclick="location.hash='#usuarios'">‹ Voltar à lista</button><h1 id="dNome" style="margin-top:16px"></h1><p class="sub" id="dMail"></p>
  <div class="grid2"><div class="card"><h2>Assinatura</h2><div id="dAss"></div></div><div class="card"><h2>Ações do admin</h2><div style="display:flex;flex-direction:column;gap:10px"><button class="btn p" data-d="Estender teste ou acesso em 7 dias">Estender teste ou acesso em 7 dias</button><button class="btn" data-d="Aplicar cupom">Aplicar cupom</button><button class="btn" data-d="Reembolsar última cobrança">Reembolsar última cobrança</button><button class="btn perigo" data-d="Suspender acesso">Suspender acesso</button></div></div></div></section>
+<section id="suporte" hidden><h1>Suporte</h1><p class="sub">Pedidos de ajuda enviados pelo app. Responda por e-mail e marque como resolvido.</p><div class="card"><table><thead><tr><th>Quem</th><th>Assunto</th><th>Mensagem</th><th></th></tr></thead><tbody id="tabS"><tr><td colspan="4">Conecte ao servidor para ver os pedidos.</td></tr></tbody></table></div></section>
 <section id="falhas" hidden><h1>Cobranças com falha</h1><p class="sub">Quem está na carência de 3 dias antes de perder o acesso.</p><div class="card"><table><thead><tr><th>Nome</th><th>Situação</th><th>Plano</th><th>Cadastro</th><th>Próximo passo</th></tr></thead><tbody id="tabF"></tbody></table></div></section>
 <section id="planos" hidden><h1>Planos e cupons</h1><p class="sub">Preço, teste grátis e códigos promocionais.</p>
  <div class="card"><h2>Planos</h2><table><thead><tr><th>Plano</th><th>Preço</th><th>Cobrança</th><th>Teste grátis</th><th>Por mês</th></tr></thead><tbody><tr><td><b>Bizu mensal</b></td><td>R$ 10,90</td><td>a cada mês</td><td>7 dias</td><td>R$ 10,90</td></tr><tr><td><b>Bizu anual</b></td><td>R$ 118,80</td><td>a cada ano (R$ 9,90 por mês)</td><td>7 dias</td><td>R$ 9,90</td></tr></tbody></table><p class="sub" style="margin:12px 0 0">Mudar o preço vale só para novas assinaturas. O anual custa R$ 12 a menos que 12 meses no mensal (R$ 130,80).</p></div>
@@ -47,8 +48,11 @@ async function carregar(){
   lista(); tabF.innerHTML=U.map((u,i)=>[u,i]).filter(([u])=>u[2]==="Falha").map(([u,i])=>linha(u,i)).join("");
   ult.innerHTML=U.slice(-6).reverse().map((u,k)=>{const i=U.indexOf(u);return `<tr class="link" data-i="${i}"><td><b>${u[0]}</b></td><td>${u[3]}</td><td><span class="tag ${u[2]}">${u[2]}</span></td></tr>`}).join("");
   document.querySelector("#planos tbody:last-of-type").innerHTML=Object.entries(cu).map(([k,c])=>`<tr><td><b>${k}</b></td><td>${c.descricao}</td><td>${c.usos} de ${c.limite}</td><td><span class="tag ${c.ativo?"Ativo":"Cancelado"}">${c.ativo?"Ativo":"Cancelado"}</span></td></tr>`).join("");
+  try{ const sp=await api("/admin/suporte"); const AS={acesso:"Não consegue entrar",codigo:"Código não chega",cobranca:"Cobrança",outro:"Outro"}; const e=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    tabS.innerHTML=sp.length?sp.map(t=>`<tr><td><b>${e(t.nome||t.email)}</b><br><small><a href="mailto:${e(t.email)}">${e(t.email)}</a>${t.telefone?" · "+e(fonePt(t.telefone)):""}</small></td><td>${AS[t.assunto]||"Outro"}<br><small>${dm(t.criado)}</small></td><td style="max-width:360px;white-space:pre-wrap">${e(t.mensagem)}</td><td><button class="btn" data-res="${e(t.id)}">Resolvido</button></td></tr>`).join(""):'<tr><td colspan="4">Nenhum pedido em aberto.</td></tr>'; }catch(_){}
   document.getElementById("aviso").textContent="Conectado ao servidor.";
 }
+document.addEventListener("click",async e=>{ const b=e.target.closest("[data-res]"); if(!b||!sessionStorage.bizuApi) return; try{ await api("/admin/suporte/"+b.dataset.res+"/resolver",{method:"POST"}); await carregar(); }catch(x){ alert("Não consegui marcar: "+x.message); } });
 conectar.onclick=async()=>{ const url=prompt("Endereço do servidor (ex.: https://bizu.exemplo.com)"); if(!url) return; const tok=prompt("Senha do admin (ADMIN_TOKEN)"); if(!tok) return; sessionStorage.bizuApi=JSON.stringify([url,tok]); try{ await carregar(); }catch(e){ sessionStorage.removeItem("bizuApi"); alert("Não deu para conectar: "+e.message); } };
 if(sessionStorage.bizuApi) carregar().catch(()=>sessionStorage.removeItem("bizuApi"));
 </script></body></html>

@@ -17,7 +17,7 @@ import { sha, novoToken, novoCodigo, emailValido, validarPerfil, criarVerificado
 const SESSAO_DIAS = 90, CODIGO_MIN = 10, CODIGO_TENTATIVAS = 5, CODIGO_INTERVALO = 60_000, CODIGO_POR_HORA = 5;
 
 export function criarApp({ play, adminToken, arquivo, agora = () => Date.now(), verificarGoogle, enviarEmail }) {
-  const vazio = () => ({ contas: {}, usuarios: {}, cupons: cuponsIniciais(), sessoes: {}, codigos: {} });
+  const vazio = () => ({ contas: {}, usuarios: {}, cupons: cuponsIniciais(), sessoes: {}, codigos: {}, suporte: [] });
   const db = { ...vazio(), ...(existsSync(arquivo || "") ? JSON.parse(readFileSync(arquivo, "utf8")) : {}) };
   const salvar = () => arquivo && writeFileSync(arquivo, JSON.stringify(db, null, 1));
   const igual = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
@@ -58,6 +58,18 @@ export function criarApp({ play, adminToken, arquivo, agora = () => Date.now(), 
       const url = new URL(req.url, "http://x"), rota = `${req.method} ${url.pathname}`;
 
       // ---- Sem login ----
+      if (rota === "POST /v1/suporte") {
+        // Aberto a quem não consegue entrar: não exige sessão. Com sessão, o pedido já vem ligado à conta.
+        const b = await corpo(req), conta = autenticar(req), email = String(b.email || conta?.email || "").trim().toLowerCase();
+        const assunto = ["codigo", "acesso", "cobranca", "outro"].includes(b.assunto) ? b.assunto : "outro", texto = String(b.mensagem || "").trim().slice(0, 2000);
+        if (!emailValido(email)) return json(res, 400, { erro: "Digite um e-mail válido para eu poder responder." });
+        if (texto.length < 10) return json(res, 400, { erro: "Conte um pouco mais para eu conseguir ajudar (mínimo 10 letras)." });
+        db.suporte = (db.suporte || []).filter(t => agora() - t.criado < 90 * DIA);
+        const recentes = db.suporte.filter(t => t.email === email && agora() - t.criado < 3_600_000).length;
+        if (recentes >= 3) return json(res, 429, { erro: "Você já enviou alguns pedidos. Aguarde a nossa resposta por e-mail." });
+        const t = { id: novoToken().replace(/[^A-Za-z0-9]/g, "").slice(0, 12), criado: agora(), email, contaId: conta?.id || null, nome: String(b.nome || conta?.nome || "").trim().slice(0, 80), telefone: String(b.telefone || conta?.telefone || "").trim().slice(0, 20), assunto, mensagem: texto, resolvido: false };
+        db.suporte.push(t); salvar(); return json(res, 200, { ok: true, protocolo: t.id.slice(0, 6).toUpperCase() });
+      }
       if (rota === "POST /v1/cupom") { const { codigo } = await corpo(req); return json(res, 200, validarCupom(db.cupons, codigo)); }
 
       if (rota === "POST /v1/login/google") {
@@ -113,6 +125,18 @@ export function criarApp({ play, adminToken, arquivo, agora = () => Date.now(), 
           return json(res, 200, Object.values(db.contas).map(linha).filter(u => (!est || u.estado === est) &&
             (!q || `${u.nome} ${u.email}`.toLowerCase().includes(q) || (dig.length >= 4 && u.telefone.includes(dig)))));
         }
+        if (rota === "GET /admin/suporte") return json(res, 200, (db.suporte || []).filter(t => url.searchParams.get("todos") || !t.resolvido).sort((a, b) => b.criado - a.criado));
+        { const m = rota.match(/^POST \/admin\/suporte\/([^/]+)\/resolver$/); if (m) { const t = (db.suporte || []).find(x => x.id === m[1]); if (!t) return json(res, 404, { erro: "Pedido não encontrado." }); t.resolvido = true; salvar(); return json(res, 200, t); } }
+        { const m = rota.match(/^POST \/admin\/usuarios\/([^/]+)\/trocar-email$/); if (m) {
+          // Recuperação de conta: a pessoa perdeu o e-mail/Google. Depois de conferir quem é (nome e celular), o admin passa a conta para o e-mail novo.
+          const c = db.contas[m[1]]; if (!c) return json(res, 404, { erro: "Conta não encontrada." });
+          const novo = String((await corpo(req)).email || "").trim().toLowerCase();
+          if (!emailValido(novo)) return json(res, 400, { erro: "E-mail inválido." });
+          if (Object.values(db.contas).some(x => x.id !== c.id && x.email === novo)) return json(res, 409, { erro: "Esse e-mail já tem outra conta." });
+          delete db.codigos[c.email]; c.email = novo; c.provedor = "email";
+          for (const [h, s] of Object.entries(db.sessoes)) if (s.contaId === c.id) delete db.sessoes[h];   // derruba quem estava logado
+          salvar(); return json(res, 200, { ok: true, email: novo });
+        } }
         if (rota === "GET /admin/cupons") return json(res, 200, db.cupons);
         if (rota === "POST /admin/cupons") {
           const { codigo, dias, limite, descricao } = await corpo(req), k = String(codigo || "").trim().toUpperCase();

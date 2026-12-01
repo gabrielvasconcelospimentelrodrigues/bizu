@@ -27,7 +27,16 @@
 #cta .erro-c { margin:0; min-height:0; color:#B4232A; font-size:13.5px; font-weight:700; }
 #cta .ou { display:flex; align-items:center; gap:12px; color:var(--sub); font-size:13px; font-weight:700; } #cta .ou::before, #cta .ou::after { content:""; flex:1; height:1px; background:var(--line); }
 #contaCard .l { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--line); font-size:14.5px; } #contaCard .l:first-of-type { border-top:0; } #contaCard .l span { color:var(--sub); } #contaCard .l b { text-align:right; word-break:break-all; }
+#cta textarea { width:100%; border:2px solid var(--line); border-radius:16px; padding:14px 16px; font-weight:600; font-size:16px; font-family:inherit; background:#fff; color:var(--txt); resize:vertical; min-height:110px; }
+#cta textarea:focus { outline:0; border-color:var(--roxo); box-shadow:0 0 0 3px rgba(111,45,205,.14); }
+#cta .card-c { background:#fff; border-radius:20px; padding:14px 16px; box-shadow:0 1px 2px rgba(40,20,80,.06),0 8px 24px rgba(40,20,80,.06); }
+#cta .card-c h3 { margin:0 0 4px; font-size:15px; font-weight:800; } #cta .card-c p { margin:0; font-size:13.5px; line-height:1.45; color:var(--sub); font-weight:500; }
+#cta .chips-c { display:flex; flex-wrap:wrap; gap:8px; }
+#cta .chip-c { height:40px; padding:0 14px; border-radius:20px; border:2px solid var(--line); background:#fff; color:var(--txt); font-weight:700; font-size:14px; font-family:inherit; }
+#cta .chip-c.on { border-color:var(--roxo); background:#EFE8FB; color:var(--roxo3); }
 @media (prefers-color-scheme: dark) {
+  #cta textarea, #cta .card-c, #cta .chip-c { background:var(--card); color:var(--txt); border-color:var(--line); }
+  #cta .chip-c.on { background:#2C1F52; border-color:#8B5CD6; color:#E4DAF8; }
   #cta input, #cta .btn-g { background:var(--card); color:var(--txt); border-color:var(--line); }
   #cta .sec, #cta .link, #cta .voltar-c, #cta .mini a { color:#CDB8F7; border-color:#8B5CD6; }
   #cta .erro-c { color:#FF8D92; }

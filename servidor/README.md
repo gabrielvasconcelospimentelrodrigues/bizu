@@ -36,9 +36,15 @@ Quem chama o app usa `Authorization: Bearer <sessao>` (sessão de 90 dias devolv
 | `POST /v1/rtdn` | Google (Pub/Sub) | atualiza quem renovou, cancelou ou falhou |
 | `GET /admin/resumo`, `/admin/usuarios?q=&estado=`, `/admin/cupons` | admin | números e lista (com nome, e-mail e celular; busca por qualquer um) |
 | `POST /admin/cupons`, `/admin/cupons/CODIGO/encerrar` | admin | criar e encerrar cupons |
+| `POST /v1/suporte` `{email, assunto, mensagem, nome?, telefone?}` | app (sem login) | pedido de ajuda; quem perdeu o acesso também usa. Máx. 3 por hora por e-mail |
+| `GET /admin/suporte` (`?todos=1`), `POST /admin/suporte/ID/resolver` | admin | ver e fechar os pedidos (aba **Suporte** do painel) |
+| `POST /admin/usuarios/ID/trocar-email` `{email}` | admin | recuperação de conta: passa a conta para um e-mail novo e derruba as sessões antigas |
 | `POST /admin/usuarios/ID/estender`, `/suspender`, `/liberar` | admin | +7 dias de cortesia, suspender, liberar |
 
 O admin usa `Authorization: Bearer ADMIN_TOKEN`. No `painel/admin.html`, o botão **Conectar ao servidor** pede o endereço e a senha.
+
+## Recuperação de conta
+Não há senha, então quase tudo se resolve entrando de novo (código por e-mail ou Google). Quem **perdeu o acesso ao e-mail ou ao Google** abre "Não consigo entrar" no app e envia um pedido de suporte com nome e celular do cadastro. Você confere (nome e celular batem com a conta em Usuários), pede para a pessoa confirmar o novo e-mail e usa `trocar-email`. A assinatura continua, porque a conta é a mesma.
 
 ## Limites desta versão
 - O celular só tem o formato conferido (sem SMS). Para confirmar a posse do número, dá para ligar um serviço de SMS depois.

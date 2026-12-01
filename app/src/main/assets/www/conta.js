@@ -29,6 +29,8 @@
   const topo = (img, curto) => `<div class="topo${curto ? " curto" : ""}"><img src="img/${img}.webp" alt=""></div>`;
   const voltar = a => `<button class="voltar-c" data-a="${a}">‹ Voltar</button>`;
   const LEGAL = '<p class="mini">Usamos seu e-mail e celular só para identificar sua conta e avisar sobre o teste e a cobrança. Ao continuar você aceita os Termos de uso e a Política de privacidade.</p>';
+  const CFG = window.BIZU_CONFIG || {};
+  const SUPORTE_CONTATO = () => (CFG.suporteWhatsapp ? `<a class="sec" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://wa.me/${esc(CFG.suporteWhatsapp)}" target="_blank" rel="noopener">Prefere WhatsApp? Chamar agora</a>` : "") + (CFG.suporteEmail ? `<p class="mini">Ou escreva para <a href="mailto:${esc(CFG.suporteEmail)}">${esc(CFG.suporteEmail)}</a></p>` : "");
   const erro = '<p class="erro-c" id="erroC" role="alert" aria-live="polite"></p>';
 
   const T = {
@@ -38,17 +40,17 @@
         <p class="sub">É rápido e o Bizu fica guardado na sua conta: se trocar de celular, é só entrar de novo.</p>
         ${g ? `<button class="btn-g" data-a="google">${G}Continuar com Google</button><div class="ou">ou</div>` : ""}
         <button class="${g ? "sec" : "cta"}" data-a="email">Entrar com e-mail</button>${erro}
-        <button class="link" data-a="fechar" style="margin-top:auto">Agora não</button>${LEGAL}</div></div>`;
+        <button class="link" data-a="ajuda" style="margin-top:auto">Não consigo entrar</button><button class="link" data-a="fechar">Agora não</button>${LEGAL}</div></div>`;
     },
     email() {
       return `<div class="tela">${voltar("entrar")}${topo("ativo", true)}<div class="corpo"><h1>Qual é o seu e-mail?</h1><p class="sub">Vou te mandar um código de 6 números. Não precisa criar senha.</p>
         <div><label for="inEmail">E-mail</label><input id="inEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="voce@email.com" value="${esc(ctx.email)}"></div>${erro}
-        <button class="cta" data-a="enviar" id="btnEnviar">Enviar código</button></div></div>`;
+        <button class="cta" data-a="enviar" id="btnEnviar">Enviar código</button><button class="link" data-a="ajuda">Não consigo entrar</button></div></div>`;
     },
     codigo() {
       return `<div class="tela">${voltar("email")}${topo("ativo", true)}<div class="corpo"><h1>Digite o código</h1><p class="sub">Mandei para <b>${esc(ctx.email)}</b>. Confira também a caixa de spam. Ele vale por 10 minutos.</p>
         <div><label for="inCod">Código de 6 números</label><input id="inCod" class="cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······"></div>${erro}
-        <button class="cta" data-a="confirmar" id="btnConf">Entrar</button><button class="link" data-a="reenviar" id="btnReenv">Reenviar código</button></div></div>`;
+        <button class="cta" data-a="confirmar" id="btnConf">Entrar</button><button class="link" data-a="reenviar" id="btnReenv">Reenviar código</button><button class="link" data-a="ajuda">O código não chegou?</button></div></div>`;
     },
     perfil() {
       const c = ctx.conta || {};
@@ -56,6 +58,29 @@
         <div><label for="inNome">Nome completo</label><input id="inNome" autocomplete="name" placeholder="Maria da Silva" value="${esc(c.nome || c.nomeSugerido)}"></div>
         <div><label for="inTel">Celular com DDD</label><input id="inTel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678" value="${esc(mascara(c.telefone ? c.telefone.replace(/^\+55/, "") : ""))}"></div>${erro}
         <button class="cta" data-a="salvar" id="btnSalvar">Salvar e começar o teste</button>${LEGAL}</div></div>`;
+    },
+    ajuda() {
+      const item = (t, d) => `<div class="card-c"><h3>${t}</h3><p>${d}</p></div>`;
+      return `<div class="tela">${voltar("voltarAjuda")}${topo("susto", true)}<div class="corpo"><h1>Não consegue entrar?</h1><p class="sub">Quase sempre se resolve em um minuto. Veja o que combina com o seu caso.</p>
+        ${item("O código não chegou", "Confira se o e-mail está certo e olhe o spam e a aba Promoções. Espere 1 minuto e peça outro código. Cada código vale por 10 minutos.")}
+        ${item("Troquei de celular", "Instale o Bizu, entre com o mesmo e-mail ou a mesma conta Google e toque em <b>Restaurar compra</b>. Sua assinatura volta sozinha.")}
+        ${item("Entrei com o Google e não lembro qual conta", "Use a conta Google que recebe os e-mails do Google Play. Se tiver dúvida, tente com o seu e-mail principal.")}
+        ${item("Perdi o acesso ao e-mail ou à conta Google", "Sem problema. Conte para mim e eu confiro seus dados e passo seu acesso para um e-mail novo.")}
+        <button class="cta" data-a="suporteAcesso">Falar com o suporte</button></div></div>`;
+    },
+    suporte() {
+      const a = ctx.assunto || "outro", c = ctx.conta || lerConta() || {};
+      const chip = (v, t) => `<button type="button" class="chip-c${a === v ? " on" : ""}" data-a="assunto" data-v="${v}" aria-pressed="${a === v}">${t}</button>`;
+      return `<div class="tela">${voltar("voltarSuporte")}${topo("dormindo", true)}<div class="corpo"><h1>Ajuda e suporte</h1><p class="sub">Escreva o que aconteceu. Respondo por e-mail, em geral em até 1 dia útil.</p>
+        <div class="chips-c">${chip("acesso", "Não consigo entrar")}${chip("codigo", "Código não chega")}${chip("cobranca", "Cobrança")}${chip("outro", "Outro assunto")}</div>
+        <div><label for="inSupEmail">Seu e-mail</label><input id="inSupEmail" type="email" inputmode="email" autocapitalize="none" autocomplete="email" placeholder="voce@email.com" value="${esc(ctx.email || c.email)}"></div>
+        ${a === "acesso" ? `<div><label for="inSupNome">Nome completo (como no cadastro)</label><input id="inSupNome" autocomplete="name" value="${esc(c.nome)}"></div><div><label for="inSupTel">Celular do cadastro</label><input id="inSupTel" type="tel" inputmode="tel" placeholder="(11) 91234-5678" value="${esc(mascara((c.telefone || "").replace(/^\+55/, "")))}"></div>` : ""}
+        <div><label for="inSupMsg">O que aconteceu?</label><textarea id="inSupMsg" rows="4" maxlength="2000" placeholder="${a === "acesso" ? "Ex.: não tenho mais acesso ao e-mail antigo, o novo é ..." : "Conte com detalhes para eu ajudar mais rápido."}"></textarea></div>${erro}
+        <button class="cta" data-a="suporteEnviar" id="btnSup">Enviar</button>${SUPORTE_CONTATO()}</div></div>`;
+    },
+    suporteOk() {
+      return `<div class="tela">${topo("festa", false)}<div class="corpo"><h1>Recebi seu pedido!</h1><p class="sub">Protocolo <b>${esc(ctx.protocolo)}</b>. Vou responder em <b>${esc(ctx.email)}</b>, em geral em até 1 dia útil. Olhe o spam se não aparecer.</p>
+        <button class="cta" data-a="fechar" style="margin-top:auto">Voltar ao Bizu</button></div></div>`;
     },
   };
   function mascara(v) {
@@ -90,6 +115,22 @@
   }
 
   const acoes = {
+    ajuda() { ctx.de = ctx.tela; abrir("ajuda"); },
+    voltarAjuda() { abrir(ctx.de && ctx.de !== "ajuda" && T[ctx.de] ? ctx.de : "entrar"); },
+    suporteAcesso() { ctx.assunto = "acesso"; ctx.de2 = "ajuda"; abrir("suporte"); },
+    voltarSuporte() { if (ctx.de2 === "ajuda") abrir("ajuda"); else fechar(); },
+    assunto(b) { const e = document.getElementById("inSupEmail"), m = document.getElementById("inSupMsg"); ctx.email = e ? e.value.trim() : ctx.email; ctx.msg = m ? m.value : ""; ctx.assunto = b.dataset.v; abrir("suporte"); const mm = document.getElementById("inSupMsg"); if (mm) mm.value = ctx.msg || ""; },
+    async suporteEnviar() {
+      const email = document.getElementById("inSupEmail").value.trim(), mensagem = document.getElementById("inSupMsg").value.trim();
+      const get = id => { const x = document.getElementById(id); return x ? x.value.trim() : ""; };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return msg("Digite um e-mail válido para eu poder responder.");
+      if (mensagem.length < 10) return msg("Conte um pouco mais para eu conseguir ajudar.");
+      ocupar("btnSup", true, "Enviando…");
+      try {
+        const j = await api("/v1/suporte", { email, assunto: ctx.assunto || "outro", mensagem, nome: get("inSupNome"), telefone: get("inSupTel") });
+        if (j._s === 200) { ctx.email = email; ctx.protocolo = j.protocolo; abrir("suporteOk"); } else { msg(j.erro || "Não consegui enviar agora."); ocupar("btnSup", false, "Enviar"); }
+      } catch { offline(); ocupar("btnSup", false, "Enviar"); }
+    },
     fechar, entrar: () => abrir("entrar"), email: () => abrir("email"),
     google: () => { msg(""); B.entrarComGoogle(); },
     async enviar() {
@@ -122,7 +163,7 @@
       } catch { offline(); ocupar("btnSalvar", false, "Salvar e começar o teste"); }
     },
   };
-  el.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && acoes[b.dataset.a]) acoes[b.dataset.a](); });
+  el.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && acoes[b.dataset.a]) acoes[b.dataset.a](b); });
   el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { const p = { email: "enviar", codigo: "confirmar", perfil: "salvar" }[ctx.tela]; p && acoes[p](); } });
 
   // Resposta do Android ao "Continuar com Google"
@@ -151,6 +192,9 @@
   const crit = document.getElementById("crit");
   const card = document.createElement("div"); card.className = "card"; card.id = "contaCard";
   if (SERVIDOR && crit) crit.prepend(card);
+  const ajudaCard = document.createElement("div"); ajudaCard.className = "card"; ajudaCard.id = "ajudaCard";
+  ajudaCard.innerHTML = '<h3>Ajuda e suporte</h3><p class="desc">Dúvida, cobrança ou problema para entrar? Fale comigo.</p><button class="btn sec" id="cAjuda">Falar com o suporte</button>';
+  if (SERVIDOR && crit) { crit.appendChild(ajudaCard); ajudaCard.querySelector("#cAjuda").onclick = () => abrirSuporte("outro"); }
   function renderCard() {
     if (!SERVIDOR) return;
     const c = lerConta();
@@ -168,5 +212,6 @@
   document.querySelectorAll("nav a").forEach(a => a.addEventListener("click", () => { if (a.getAttribute("href") === "#crit") renderCard(); }));
   renderCard();
 
-  window.Bizu = { servidor: SERVIDOR, api, garantirConta: garantir, logado: () => !!sessao() };
+  function abrirSuporte(assunto) { ctx.assunto = assunto || "outro"; ctx.de2 = "fora"; ctx.msg = ""; abrir("suporte"); }
+  window.Bizu = { abrirSuporte, servidor: SERVIDOR, api, garantirConta: garantir, logado: () => !!sessao() };
 })();
