@@ -450,7 +450,7 @@ function renderConexao() {
   if (!Android) {
     el.innerHTML = `<div class="hero web"><div class="linha"><h2>Modo calculadora</h2></div>
       <p><b>O palpite certo antes de aceitar a corrida.</b> Calcule em segundos se a chamada dá lucro ou é furada.</p>
-      <p>No navegador o app não lê as ofertas. Para ler a Uber e o 99 sozinho, use o app Android.</p></div>`;
+      <p>No navegador o app não lê as ofertas. Para ler a Uber e o 99 sozinho, use o app Android.</p><img class="masc" src="img/ativo.webp" alt=""></div>`;
     return;
   }
   const estado = Android.estadoServico();
@@ -458,7 +458,7 @@ function renderConexao() {
     .map(([n, on]) => `<span class="chip${on ? "" : " des"}">${on ? "✓" : "✕"} ${n}</span>`).join("");
   if (estado === "on") {
     el.innerHTML = `<div class="hero on"><div class="linha"><span class="pulso"></span><h2>Tudo pronto</h2></div>
-      <p>Fique online na Uber ou no 99: as ofertas aparecem aqui sozinhas.</p><div class="chips">${apps}</div></div>` +
+      <p>Fique online na Uber ou no 99: as ofertas aparecem aqui sozinhas.</p><div class="chips">${apps}</div><img class="masc" src="img/ativo.webp" alt=""></div>` +
       (Android.bateriaLiberada() ? "" : `<button class="dica" id="dicaBateria">🔋 <span><b>Dica:</b> libere a bateria para o celular não desligar o leitor no meio do dia.</span></button>`);
   } else {
     const travado = estado === "travado";
@@ -466,7 +466,7 @@ function renderConexao() {
       <p>${travado ? "Isso acontece às vezes depois de atualizar. Desligue e ligue o Bizu." :
         "Ligue o Bizu em Acessibilidade para ler as ofertas."}</p>
       <button class="acao" id="btnLigar">${travado ? "Religar leitura" : "Ligar agora"}</button>
-      <button class="link" id="btnChecklist">Ver tudo o que falta configurar</button></div>`;
+      <button class="link" id="btnChecklist">Ver tudo o que falta configurar</button><img class="masc" src="img/${travado ? "susto" : "dormindo"}.webp" alt=""></div>`;
   }
   $("btnLigar") && ($("btnLigar").onclick = () => mostrarGuia(estado === "travado"));
   $("btnChecklist") && ($("btnChecklist").onclick = () => abrir("setup"));
@@ -651,6 +651,7 @@ atualizarStatus();
 carregarCriterios();
 // Não abre mais a lista de permissões sozinho: o cartão de conexão do Início mostra o que falta.
 renderInicio();
+$("status").style.visibility = "hidden"; // o Início já tem o cartão de conexão
 
 // ===== PWA (só quando aberto pelo navegador via https) =====
 if (!Android && "serviceWorker" in navigator && location.protocol === "https:") {

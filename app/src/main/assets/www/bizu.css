@@ -1,0 +1,49 @@
+/* Bizu — tema do redesign (carrega depois do estilo base e sobrescreve as cores e formas) */
+:root {
+  --bg:#F4F1FB; --card:#FFFFFF; --txt:#1F1833; --sub:#655F78; --line:#E6E0F3; --campo:#F8F6FD;
+  --roxo:#6F2DCD; --roxo2:#EFE7FB; --roxo3:#4B1F9A;
+  --verde:#12A150; --amarelo:#FFC21A; --vermelho:#E5484D; --ouro:#FFC21A;
+}
+body { font-family:"Plus Jakarta Sans", system-ui, -apple-system, Roboto, sans-serif; }
+header { padding:calc(16px + env(safe-area-inset-top)) 16px 8px; }
+header .marca { display:flex; align-items:center; gap:10px; min-width:0; }
+header .marca img { width:40px; height:40px; border-radius:12px; flex:none; }
+header h1 { font-size:22px; font-weight:800; letter-spacing:-.5px; line-height:1; }
+header .slogan { font-size:12px; color:var(--sub); font-weight:600; margin-top:3px; }
+#status.on { background:#DDF3E7; color:#0B7A3C; }
+
+.card, .corrida, .kpi { border-radius:22px; border-color:var(--line); box-shadow:0 1px 0 rgba(75,31,154,.04); }
+.card h3 { font-size:17px; font-weight:800; letter-spacing:-.2px; }
+.btn { border-radius:28px; padding:16px; font-weight:800; }
+.btn.sec { background:var(--roxo2); color:var(--roxo3); }
+.campo { border-radius:14px; } .campo:focus-within { border-color:var(--roxo); box-shadow:0 0 0 3px rgba(111,45,205,.14); }
+.tile.dest { border-color:var(--roxo); }
+.abas { background:#E9E3F6; } .abas button.sel { color:var(--roxo3); }
+.periodos button.sel, .icones button.sel { background:var(--roxo); border-color:var(--roxo); }
+.msg .copiar { border-radius:20px; }
+.barra-meta { background:#E9E3F6; height:16px; }
+.barra-meta i { background:linear-gradient(90deg, var(--roxo), #9B6BF0); }
+.meta-topo b { color:var(--roxo3); }
+
+/* Cartão de status do Início, agora com o mascote */
+.hero { border-radius:28px; padding:22px 20px; min-height:200px; }
+.hero.on { background:linear-gradient(150deg, #6F2DCD 0%, #4B1F9A 100%); }
+.hero.off { background:linear-gradient(150deg, #5A2AB0 0%, #3E1A82 100%); }
+.hero.travado { background:linear-gradient(150deg, #6F2DCD 0%, #4B1F9A 100%); }
+.hero.web { background:linear-gradient(150deg, #4B1F9A 0%, #2F1366 100%); }
+.hero::after { background:radial-gradient(circle, rgba(139,75,230,.55) 0%, rgba(139,75,230,0) 70%); width:260px; height:260px; right:-60px; top:-30px; border-radius:50%; }
+.hero > :not(img) { position:relative; z-index:2; }
+.hero > p, .hero .linha, .hero .chips { max-width:62%; }
+.hero .masc { position:absolute; right:-8px; bottom:0; width:42%; max-width:170px; height:auto; z-index:1; pointer-events:none; -webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent 99%); mask-image:linear-gradient(to bottom,#000 70%,transparent 99%); }
+.hero h2 { font-size:24px; font-weight:800; }
+.hero .acao { background:var(--ouro); color:#2B2000; border-radius:28px; width:62%; max-width:none; }
+.hero .link { max-width:62%; text-align:left; }
+.hero .chip { background:rgba(255,255,255,.16); }
+.dica { background:#FFF1C7; color:#6A4D00; border-radius:18px; }
+
+/* Barra de navegação */
+nav { border-top:1px solid var(--line); background:rgba(255,255,255,.96); }
+nav a { gap:2px; padding-top:8px; font-weight:700; }
+nav a.ativo { color:var(--roxo3); }
+nav a.ativo svg { background:var(--roxo2); border-radius:14px; width:52px; height:30px; padding:3px 14px; box-sizing:border-box; }
+nav a svg { transition:background .15s; }
