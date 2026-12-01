@@ -42,6 +42,8 @@ object Prefs {
         .put("mostrarKm", c.mostrarKm).put("mostrarHora", c.mostrarHora)
         .put("mostrarLucro", c.mostrarLucro).put("mostrarLucroPct", c.mostrarLucroPct)
         .put("mostrarEnderecos", c.mostrarEnderecos).put("mostrarMotivos", c.mostrarMotivos)
+        .put("mostrarFrase", c.mostrarFrase).put("mostrarDinheiro", c.mostrarDinheiro)
+        .put("mostrarLucroHoje", c.mostrarLucroHoje).put("tamanhoCartao", c.tamanhoCartao)
         .put("tamanhoFonte", c.tamanhoFonte).put("mapaPadrao", c.mapaPadrao).put("temaCartao", c.temaCartao)
         .put("avisoNotificacao", c.avisoNotificacao)
         .put("tempoCartao", c.tempoCartao).put("fecharAoAceitar", c.fecharAoAceitar).put("fecharAoRecusar", c.fecharAoRecusar)
@@ -88,6 +90,10 @@ object Prefs {
             mostrarLucroPct = j.optBoolean("mostrarLucroPct", d.mostrarLucroPct),
             mostrarEnderecos = j.optBoolean("mostrarEnderecos", d.mostrarEnderecos),
             mostrarMotivos = j.optBoolean("mostrarMotivos", d.mostrarMotivos),
+            mostrarFrase = j.optBoolean("mostrarFrase", d.mostrarFrase),
+            mostrarDinheiro = j.optBoolean("mostrarDinheiro", d.mostrarDinheiro),
+            mostrarLucroHoje = j.optBoolean("mostrarLucroHoje", d.mostrarLucroHoje),
+            tamanhoCartao = j.optString("tamanhoCartao", d.tamanhoCartao),
             tamanhoFonte = j.optString("tamanhoFonte", d.tamanhoFonte),
             mapaPadrao = j.optString("mapaPadrao", d.mapaPadrao),
             temaCartao = j.optString("temaCartao", d.temaCartao),
@@ -106,6 +112,24 @@ object Prefs {
             somAtivo = j.optBoolean("somAtivo", d.somAtivo),
             capturaAutomatica = j.optBoolean("capturaAutomatica", d.capturaAutomatica),
         )
+    }
+}
+
+/**
+ * "Pausar" do Início: o leitor continua ligado em Acessibilidade, mas não mostra cartão nem fala.
+ * Vale até a pessoa tocar em "Continuar" ou até o fim do dia (para ninguém esquecer pausado).
+ */
+object Pausa {
+    private const val NOME = "pausa"
+    fun ativa(ctx: Context): Boolean {
+        val ate = ctx.getSharedPreferences(NOME, Context.MODE_PRIVATE).getLong("ate", 0L)
+        return System.currentTimeMillis() < ate
+    }
+    fun definir(ctx: Context, pausar: Boolean) {
+        val fimDoDia = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 23); set(java.util.Calendar.MINUTE, 59); set(java.util.Calendar.SECOND, 59)
+        }.timeInMillis
+        ctx.getSharedPreferences(NOME, Context.MODE_PRIVATE).edit().putLong("ate", if (pausar) fimDoDia else 0L).apply()
     }
 }
 

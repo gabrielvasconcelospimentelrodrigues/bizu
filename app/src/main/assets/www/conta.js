@@ -40,7 +40,7 @@
         <p class="sub">É rápido e o Bizu fica guardado na sua conta: se trocar de celular, é só entrar de novo.</p>
         ${g ? `<button class="btn-g" data-a="google">${G}Continuar com Google</button><div class="ou">ou</div>` : ""}
         <button class="${g ? "sec" : "cta"}" data-a="email">Entrar com e-mail</button>${erro}
-        <button class="link" data-a="ajuda" style="margin-top:auto">Não consigo entrar</button><button class="link" data-a="fechar">Agora não</button>${LEGAL}</div></div>`;
+        <button class="link" data-a="ajuda" style="margin-top:auto">Não consigo entrar</button>${LEGAL}</div></div>`;
     },
     email() {
       return `<div class="tela">${voltar("entrar")}${topo("ativo", true)}<div class="corpo"><h1>Qual é o seu e-mail?</h1><p class="sub">Vou te mandar um código de 6 números. Não precisa criar senha.</p>
@@ -189,7 +189,7 @@
   }
 
   // Cartão "Minha conta" em Ajustes
-  const crit = document.getElementById("crit");
+  const crit = document.getElementById("ajConta") || document.getElementById("crit"); // dentro do menu de Ajustes
   const card = document.createElement("div"); card.className = "card"; card.id = "contaCard";
   if (SERVIDOR && crit) crit.prepend(card);
   const ajudaCard = document.createElement("div"); ajudaCard.className = "card"; ajudaCard.id = "ajudaCard";

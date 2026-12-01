@@ -13,6 +13,7 @@ const PADRAO = {
   precoCombustivel: 3.82, consumoKmL: 9, manutencaoPorKm: 0, custosFixos: 798, fixosPeriodo: "semana",
   kmPorDia: 150, horasPorDia: 10, diasPorMes: 26,
   mostrarKm: true, mostrarHora: true, mostrarLucro: true, mostrarLucroPct: true, mostrarEnderecos: true, mostrarMotivos: true,
+  mostrarFrase: true, mostrarDinheiro: true, mostrarLucroHoje: true, tamanhoCartao: "completo",
   tamanhoFonte: "M", mapaPadrao: "google", temaCartao: "auto", avisoNotificacao: false,
   tempoCartao: "10", fecharAoAceitar: true, fecharAoRecusar: true,
   vozAtiva: true, vozValor: false, vozKm: true, vozHora: true, vozLucro: false, vozAlertas: true,
@@ -22,7 +23,7 @@ const PADRAO = {
 const CAMPOS_NUM = ["valorMinimo", "notaMinima", "maxKmBusca", "maxMinBusca", "maxKmTotal", "maxMinTotal",
   "precoCombustivel", "consumoKmL", "manutencaoPorKm", "custosFixos", "kmPorDia", "horasPorDia", "diasPorMes"];
 const CAMPOS_BOOL = ["appUber", "app99", "alertaParadas", "alertaPassageiroNovo", "mostrarKm", "mostrarHora", "mostrarLucro",
-  "mostrarLucroPct", "mostrarEnderecos", "mostrarMotivos", "avisoNotificacao", "fecharAoAceitar", "fecharAoRecusar", "vozAtiva", "vozValor", "vozKm", "vozHora", "vozLucro", "vozAlertas", "somAtivo", "capturaAutomatica"];
+  "mostrarLucroPct", "mostrarEnderecos", "mostrarMotivos", "mostrarFrase", "mostrarDinheiro", "mostrarLucroHoje", "avisoNotificacao", "fecharAoAceitar", "fecharAoRecusar", "vozAtiva", "vozValor", "vozKm", "vozHora", "vozLucro", "vozAlertas", "somAtivo", "capturaAutomatica"];
 const LUCRO_PCT_RUIM = 0.30, LUCRO_PCT_BOM = 0.50;
 
 const Store = {
@@ -99,10 +100,13 @@ function avaliar(o, c) {
   const alerta = t => { veredito = pior(veredito, "MEDIA"); motivos.push(t); };
   if (c.valorMinimo > 0 && o.valor < c.valorMinimo) ruim(`valor abaixo de ${brl(c.valorMinimo)}`);
   if (lucro <= 0) ruim("dá prejuízo");
+  if (o.nota != null && o.nota < c.notaMinima) alerta(`nota do passageiro ${o.nota.toFixed(2)}`);
   if (c.maxKmBusca > 0 && o.kmBusca > c.maxKmBusca) alerta(`embarque longe (${o.kmBusca.toFixed(1)} km)`);
   if (c.maxMinBusca > 0 && o.minBusca > c.maxMinBusca) alerta(`embarque demorado (${o.minBusca} min)`);
   if (c.maxKmTotal > 0 && kmTotal > c.maxKmTotal) alerta(`corrida longa (${kmTotal.toFixed(1)} km)`);
   if (c.maxMinTotal > 0 && minTotal > c.maxMinTotal) alerta(`corrida demorada (${minTotal} min)`);
+  if (c.alertaParadas && o.paradas > 0) alerta(o.paradas === 1 ? "tem 1 parada" : `tem ${o.paradas} paradas`);
+  if (c.alertaPassageiroNovo && o.passageiroNovo) alerta("passageiro novo");
   return { veredito, porKm, porHora, lucro, lucroPorHora, lucroPct, kmTotal, minTotal, motivos, corKm, corHora, corLucro };
 }
 
@@ -117,7 +121,13 @@ const COR = { BOA: "var(--verde)", MEDIA: "var(--amarelo)", RUIM: "var(--vermelh
 function aviso(t) { const a = $("aviso"); a.textContent = t; a.classList.add("ver"); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove("ver"), Math.max(1200, t.length * 60)); }
 
 // ===== Navegação por abas =====
-function abrir(aba) {
+const TITULOS = { hist: "Histórico", msg: "Mensagens", crit: "Ajustes" };
+function abrir(aba, semHistorico) {
+  const antes = abaAtiva();
+  if (!semHistorico && (aba === "calc" || aba === "setup") && antes !== aba) history.pushState({ tela: aba, volta: antes }, "");
+  document.body.dataset.tela = aba;
+  $("marca").hidden = !!TITULOS[aba]; $("tituloAba").hidden = !TITULOS[aba]; $("tituloAba").textContent = TITULOS[aba] || "";
+  if (aba === "crit") mostrarSub(null, true);
   document.querySelectorAll("section").forEach(s => s.classList.toggle("ativo", s.id === aba));
   document.querySelectorAll("nav a").forEach(a => a.classList.toggle("ativo", a.getAttribute("href") === "#" + aba));
   if (aba === "hist") renderHistorico();
@@ -125,7 +135,6 @@ function abrir(aba) {
   if (aba === "setup") renderSetup();
   if (aba === "msg") renderMensagens();
   if (aba === "inicio") renderInicio();
-  $("status").style.visibility = aba === "inicio" ? "hidden" : ""; // o Início já tem o cartão de conexão
   window.scrollTo(0, 0);
 }
 document.querySelectorAll("nav a").forEach(a => a.addEventListener("click", e => {
@@ -185,31 +194,43 @@ function cartaoResultado(a, o, c, app = "manual") {
     ? seg(d.combustivel, "comb") + seg(d.outros, "fixo") + seg(d.lucro, "lucro " + a.corLucro)
     : seg(d.combustivel, "comb") + seg(Math.max(0, o.valor - d.combustivel), "fixo") + seg(-d.lucro, "prej");
   const leg = (cls, rot, v, cor) => `<div><span><i class="${cls}"></i>${rot}</span><b${cor ? ` class="t-${cor}"` : ""}>${v}</b></div>`;
-  const hoje = Android ? lucroHoje(c) : null;
-  return `<div class="cartao-bizu">
+  const hoje = Android && c.mostrarLucroHoje !== false ? lucroHoje(c) : null;
+  const compacto = c.tamanhoCartao === "compacto", ver = k => c[k] !== false && !compacto;
+  const nums = (c.mostrarKm !== false ? n("R$ por km", dec(a.porKm), a.corKm) : "") + (c.mostrarHora !== false ? n("R$ por hora", dec(a.porHora, 0), a.corHora) : "") +
+    (c.mostrarLucroPct !== false ? n("Lucro", pct, a.corLucro) : "");
+  const lucroTopo = c.mostrarLucro === false ? "" : `<span class="t-${a.corLucro}">Lucro ${sinal(d.lucro)}${c.mostrarLucroPct !== false ? " · " + pct : ""}</span>`;
+  return `<div class="cartao-bizu${c.mostrarFrase === false ? " sem-masc" : ""}">
     <div class="faixa-bizu ${a.veredito}">${selo(app)}<div><b>${ROTULO[a.veredito]}</b><small>${SUBTITULO[a.veredito]}</small></div>
       <img src="img/${MASCOTE[a.veredito]}.webp" alt=""></div>
     <div class="corpo">
-      <div class="linha-valor"><b>${brl(o.valor)}</b><span class="t-${a.corLucro}">Lucro ${sinal(d.lucro)} · ${pct}</span></div>
+      <div class="linha-valor"><b>${brl(o.valor)}</b>${lucroTopo}</div>
       <div class="sub">${dec(a.kmTotal, 1)} km · ${tempo} no total${o.nota != null ? ` · ★ ${dec(o.nota)}` : ""}</div>
-      <div class="diz"><b>Bizu diz:</b> ${bizuDiz(o, a, c)}</div>
-      <div class="nums">${n("R$ por km", dec(a.porKm), a.corKm)}${n("R$ por hora", dec(a.porHora, 0), a.corHora)}${n("Lucro", pct, a.corLucro)}</div>
-      <div class="rot">Para onde vai o dinheiro</div>
+      ${ver("mostrarFrase") ? `<div class="diz"><b>Bizu diz:</b> ${bizuDiz(o, a, c)}</div>` : ""}
+      ${ver("mostrarMotivos") && a.motivos.length ? `<div class="motivos-c">${a.motivos.join(" · ").replace(/^./, m => m.toUpperCase())}</div>` : ""}
+      ${nums && !compacto ? `<div class="nums">${nums}</div>` : ""}
+      ${c.mostrarLucro !== false && ver("mostrarDinheiro") ? `<div class="rot">Para onde vai o dinheiro</div>
       <div class="barra-din">${barra}</div>
       <div class="legenda">${leg("comb", "Combustível", brl(d.combustivel))}${leg("fixo", "Manut. + fixos", brl(d.outros))}${
-        d.lucro >= 0 ? leg("lucro " + a.corLucro, "Lucro", brl(d.lucro), a.corLucro) : leg("prej", "Prejuízo", menos(d.lucro), "RUIM")}</div>
-      ${hoje == null ? "" : `<div class="hoje"><span>Seu lucro hoje</span><b>${reaisInt(hoje)} → ${reaisInt(hoje + d.lucro)}</b>
+        d.lucro >= 0 ? leg("lucro " + a.corLucro, "Lucro", brl(d.lucro), a.corLucro) : leg("prej", "Prejuízo", menos(d.lucro), "RUIM")}</div>` : ""}
+      ${hoje == null || compacto || c.mostrarLucro === false ? "" : `<div class="hoje"><span>Seu lucro hoje</span><b>${reaisInt(hoje)} → ${reaisInt(hoje + d.lucro)}</b>
         <em class="p-${a.corLucro}">${sinal(d.lucro)}</em></div>`}
     </div></div>`;
 }
 
 // ===== Calculadora =====
+let appSim = "uber";
+$("c_app").querySelectorAll("button").forEach(b => b.onclick = () => {
+  appSim = b.dataset.v;
+  $("c_app").querySelectorAll("button").forEach(x => { x.classList.toggle("sel", x === b); x.setAttribute("aria-checked", x === b); });
+});
 $("btnCalc").onclick = () => {
-  const o = { valor: num("c_valor"), kmBusca: num("c_kmb"), minBusca: num("c_minb"), kmViagem: num("c_kmv"), minViagem: num("c_minv") };
+  const o = { valor: num("c_valor"), kmBusca: num("c_kmb"), minBusca: Math.round(num("c_minb")), kmViagem: num("c_kmv"), minViagem: Math.round(num("c_minv")),
+    nota: $("c_nota").value.trim() ? num("c_nota") : null, paradas: $("c_parada").checked ? 1 : 0, passageiroNovo: $("c_novo").checked };
   if (!o.valor || !(o.kmBusca + o.kmViagem)) { aviso("Preencha pelo menos o valor e os km"); return; }
   const c = Store.getCriterios();
   const a = avaliar(o, c);
-  $("resultado").innerHTML = cartaoResultado(a, o, c);
+  $("resultado").innerHTML = `<div class="rot-res">Resultado da simulação</div>` + cartaoResultado(a, o, c, appSim);
+  $("resultado").scrollIntoView({ behavior: "smooth", block: "start" });
   Store.registrar({ ts: Date.now(), valor: o.valor, km: a.kmTotal, min: a.minTotal, veredito: a.veredito, app: "manual" });
   if (deveFalar(a, c)) falar(fraseVoz(a, o.valor, c), c);
 };
@@ -252,7 +273,7 @@ let crit = Store.getCriterios();
 let salvarDepois;
 /** Salva sozinho. Chaves e ícones salvam na hora; campos de texto esperam a pessoa parar de digitar. */
 function mudou(naHora = false) {
-  renderResumoMes();
+  renderResumoMes(); renderPrevCrit(); renderComoSoa(); renderAjustes();
   clearTimeout(salvarDepois);
   const salvar = () => { Store.setCriterios(crit); aviso("Salvo ✓"); };
   if (naHora) salvar(); else salvarDepois = setTimeout(salvar, 500);
@@ -273,6 +294,9 @@ function criarFaixa(el, { min, max, passo, chaveRuim, chaveBom, fmt }) {
     const br = el.querySelector(".bolha.ruim"), bb = el.querySelector(".bolha.bom");
     br.style.left = pos(vr); br.textContent = fmt(vr);
     bb.style.left = pos(vb); bb.textContent = fmt(vb);
+    const leg = $(el.id + "_leg");
+    if (leg) leg.innerHTML = `<div class="r"><b>Ruim</b>abaixo de ${fmt(vr)}</div><div class="m"><b>Média</b>${fmt(vr)} a ${fmt(vb)}</div><div class="b"><b>Boa</b>a partir de ${fmt(vb)}</div>`;
+    r.setAttribute("aria-label", "Ruim abaixo de " + fmt(vr)); b.setAttribute("aria-label", "Boa a partir de " + fmt(vb));
   }
   function aoMexer(e) {
     // O "ruim" nunca passa do "bom"
@@ -301,7 +325,7 @@ document.querySelectorAll(".icones").forEach(g => {
 });
 function marcarIcones() {
   document.querySelectorAll(".icones").forEach(g =>
-    g.querySelectorAll("button").forEach(b => b.classList.toggle("sel", b.dataset.v === crit[g.dataset.campo])));
+    g.querySelectorAll("button").forEach(b => { const sel = b.dataset.v === String(crit[g.dataset.campo]); b.classList.toggle("sel", sel); b.setAttribute("aria-pressed", sel); }));
   $("custosComb").style.display = crit.veiculo === "bicicleta" ? "none" : "";
   $("vozOpcoes").style.display = crit.vozAtiva ? "" : "none";
 }
@@ -329,35 +353,40 @@ function carregarCriterios() {
   CAMPOS_NUM.forEach(k => $(k).value = String(Math.round((+crit[k] || 0) * 100) / 100).replace(".", ","));
   CAMPOS_BOOL.forEach(k => $(k).checked = crit[k] !== false);
   $("f_km").carregar(); $("f_hora").carregar();
-  marcarIcones(); renderResumoMes();
+  marcarIcones(); renderResumoMes(); renderPrevCrit(); renderComoSoa(); renderAjustes();
 }
 
-/** O mês em números: quanto precisa para pagar o carro e quanto sobra se bater a meta "bom". */
+/** Custos e rotina: quanto cada km custa e quanto precisa faturar por dia. */
 function renderResumoMes() {
-  const c = crit, ck = custoKm(c);
-  const kmH = c.horasPorDia > 0 ? c.kmPorDia / c.horasPorDia : 0;
-  const kmMes = c.kmPorDia * c.diasPorMes;
-  const fixos = fixosMes(c), comb = kmMes * (combKm(c) + c.manutencaoPorKm);
-  const pagarCarro = fixos + comb, fat = c.kmBom * kmMes, sobra = fat - pagarCarro;
-  const r0 = v => brl(v).replace(/,\d\d$/, "");
-  const nomeFixos = c.fixosPeriodo === "semana" ? `Aluguel (${brl(c.custosFixos)}/semana)` : "Custos fixos";
-  $("resumoMes").innerHTML = `
-    <h3>Seu mês</h3>
-    <p class="desc">${dec(c.kmPorDia, 0)} km por dia × ${c.diasPorMes} dias = ${dec(kmMes, 0)} km.</p>
-    <div class="tile dest" style="margin-top:12px"><span>Para pagar o carro (aluguel + combustível)</span>
-      <b>${r0(pagarCarro)}</b> <span style="display:inline">/mês · ${brl(metaDiaria(c))}/dia</span></div>
-    <div class="conta">
-      <div><span>Faturamento fazendo ${brl(c.kmBom)}/km</span><b>${r0(fat)}</b></div>
-      <div><span>− ${nomeFixos}</span><b>− ${r0(fixos)}</b></div>
-      <div><span>− Combustível${c.manutencaoPorKm ? " e manutenção" : ""}</span><b>− ${r0(comb)}</b></div>
-      <div class="total"><span>= Sobra no bolso</span><b style="color:${sobra >= 0 ? "var(--verde)" : "var(--vermelho)"}">${r0(sobra)}</b></div>
+  const c = crit, kmMes = c.kmPorDia * c.diasPorMes;
+  const fixosKm = kmMes > 0 ? fixosMes(c) / kmMes : 0;
+  const linha = (rot, v) => `<div class="l"><span>${rot}</span><b>${v}</b></div>`;
+  $("resumoMes").innerHTML = `<h3>A conta do Bizu</h3>
+    <div class="tiles t2">
+      <div class="tile"><span>Custo por km</span><b>${brl(custoKm(c))}</b><small>o que cada km custa</small></div>
+      <div class="tile"><span>Meta do dia</span><b>${brl(metaDiaria(c))}</b><small>pra cobrir os custos</small></div>
     </div>
-    <div class="tiles">
-      <div class="tile dest"><span>Ganho/km</span><b>${brl(c.kmBom)}</b></div>
-      <div class="tile"><span>Custo/km</span><b>${brl(ck)}</b></div>
-      <div class="tile"><span>Ganho/hora</span><b>${brl(c.kmBom * kmH)}</b></div>
-      <div class="tile"><span>Custo/hora</span><b>${brl(ck * kmH)}</b></div>
-    </div>`;
+    <div class="linhas">${linha("Combustível por km", brl(combKm(c)))}${linha("Custos fixos por km", brl(fixosKm))}${linha("Manutenção por km", brl(c.manutencaoPorKm))}${
+      linha("Combustível do dia", brl(c.kmPorDia * combKm(c)))}${linha("Custos fixos do dia", brl(fixosDia(c)))}</div>
+    <p class="desc">Esse custo por km entra no lucro de cada corrida e na meta do Início.</p>`;
+}
+
+/** Critérios: como uma oferta típica fica com as faixas atuais. */
+const OFERTA_PREVIA = { valor: 14.9, kmBusca: 2.6, minBusca: 8, kmViagem: 7.4, minViagem: 16 };
+function renderPrevCrit() {
+  const o = OFERTA_PREVIA, a = avaliar(o, crit);
+  const cor = { BOA: "verde", MEDIA: "amarela", RUIM: "vermelha" }[a.veredito];
+  $("prevCrit").innerHTML = `<h3>Pré-visualização</h3>
+    <div class="oferta-linha">${selo("uber")}<div class="meio"><b>${brl(o.valor)}</b> · ${dec(a.kmTotal, 1)} km · ${a.minTotal} min
+      <small>${brl(a.porKm)}/km · ${brl(a.porHora).replace(/,\d\d$/, "")}/h</small></div><span class="pilula ${a.veredito}">${ROTULO[a.veredito]}</span></div>
+    <p class="desc">Com esses critérios, uma oferta de ${brl(o.valor)} em ${dec(a.kmTotal, 0)} km fica ${cor}.</p>`;
+}
+
+/** Áudio: a frase que o Bizu falaria numa corrida boa de exemplo. */
+function renderComoSoa() {
+  const o = { valor: 22.4, kmBusca: 1.2, minBusca: 4, kmViagem: 8.9, minViagem: 19 };
+  const a = avaliar(o, crit);
+  $("comoSoa").textContent = crit.vozAtiva ? fraseVoz(a, o.valor, crit) : "A voz está desligada. Só toca o bipe" + (crit.somAtivo ? "." : ", e ele também está desligado.");
 }
 
 $("btnExemplo").onclick = () => {
@@ -386,6 +415,69 @@ $("btnDiagLimpar").onclick = () => {
   Android.limparDiagnostico(); renderDiag(); aviso("Diagnóstico apagado");
 };
 
+// ===== Ajustes: menu com resumo de cada grupo =====
+const ICONE = {
+  ass: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>',
+  crit: '<path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>',
+  custos: '<path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3S7.5 5.8 7.5 7.5c0 4.5 9 2.3 9 7 0 1.7-2 3-4.5 3s-4.5-1.3-4.5-3"/>',
+  cartao: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  audio: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+  dados: '<path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/>',
+  recibos: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  perm: '<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+};
+function mostrarSub(nome, semHistorico) {
+  if (nome && !semHistorico) history.pushState({ tela: "crit", sub: nome }, "");
+  $("ajHub").hidden = !!nome;
+  document.querySelectorAll("#crit .sub").forEach(d => d.hidden = d.dataset.sub !== nome);
+  document.body.dataset.sub = nome || "";
+  if (nome === "dados") renderDiag();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".voltar-sub").forEach(b => b.onclick = () => history.state && history.state.sub ? history.back() : mostrarSub(null, true));
+document.querySelectorAll(".voltar").forEach(b => b.onclick = () => history.state && history.state.tela === abaAtiva() ? history.back() : abrir(b.dataset.ir));
+addEventListener("popstate", e => {
+  const st = e.state || {};
+  if (abaAtiva() === "crit") mostrarSub(st.sub || null, true);
+  else if (abaAtiva() === "calc" || abaAtiva() === "setup") abrir(st.tela && st.tela !== abaAtiva() ? st.tela : "inicio", true);
+});
+
+function renderAjustes() {
+  const c = crit, A = window.bizuAssinatura;
+  const veic = { carro: "Carro", moto: "Moto", bicicleta: "Bicicleta" }[c.veiculo] || "Veículo";
+  $("ajHero").innerHTML = `<div class="hero on aj"><span class="eyebrow">Seu ${c.veiculo === "carro" ? "carro" : "veículo"} e suas contas</span>
+    <h2>${veic}${c.veiculo !== "bicicleta" ? ` · ${brl(c.precoCombustivel)}/L` : ""}</h2>
+    <div class="par"><div><span>Custo por km</span><b>${brl(custoKm(c))}</b></div><div><span>Meta do dia</span><b>≈ ${r0(metaDiaria(c))}</b></div></div>
+    <img class="masc" src="img/lupa.webp" alt=""></div>`;
+  const itens = [];
+  if (A) {
+    const st = A.ler(), d = st.fim ? Math.max(0, Math.ceil((st.fim - Date.now()) / DIA_MS)) : 0;
+    const resumo = { teste: `<em class="destaque">Teste grátis</em> · faltam ${d} ${d === 1 ? "dia" : "dias"}`, ativa: `<em class="destaque">Ativa</em> · ${st.plano === "anual" ? "Bizu anual" : "Bizu mensal"}`,
+      cancelada: `Cancelada · acesso até ${new Date(st.fim).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "")}`, falha: `<em class="alerta">Cobrança recusada</em> · atualize o pagamento` }[st.estado] || "Teste grátis de 7 dias";
+    itens.push(["ass", "Minha assinatura", resumo, () => A.abrir(st.estado === "nenhuma" || !st.estado ? "oferta" : "minha")]);
+  }
+  itens.push(
+    ["crit", "Critérios", `R$/km ${dec(c.kmRuim)}–${dec(c.kmBom)} · R$/h ${dec(c.horaRuim, 0)}–${dec(c.horaBom, 0)} · nota ${dec(c.notaMinima)}`, () => mostrarSub("criterios")],
+    ["custos", "Custos e rotina", c.veiculo === "bicicleta" ? `fixos ${brl(c.custosFixos)}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}` :
+      `${brl(c.precoCombustivel)}/L · ${dec(c.consumoKmL, 0)} km/l · fixos ${brl(c.custosFixos).replace(/,00$/, "")}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}`, () => mostrarSub("custos")],
+    ["cartao", "Cartão da corrida", `${c.tamanhoCartao === "compacto" ? "Compacto" : "Completo"} · some em ${c.tempoCartao} segundos`, () => mostrarSub("cartao")],
+    ["audio", "Áudio", c.vozAtiva ? `${c.somAtivo ? "Som e voz ligados" : "Voz ligada"} · ${{ todas: "fala todas", boasMedias: "fala boas e médias", boas: "fala só as boas" }[c.vozFiltro]}` : c.somAtivo ? "Só o bipe" : "Desligado", () => mostrarSub("audio")],
+    ["dados", "Prints e diagnóstico", `${c.capturaAutomatica ? "Salvar print de cada oferta" : "Prints desligados"} · enviar diagnóstico`, () => mostrarSub("dados")],
+  );
+  if (A) {
+    const st = A.ler(), prox = st.fim && (st.estado === "teste" || st.estado === "ativa") ? new Date(st.fim).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "") : null;
+    itens.push(["recibos", "Pagamentos e recibos", prox ? `Próxima cobrança em ${prox}` : "Nenhum pagamento ainda", () => A.abrir("recibos")]);
+  }
+  if (Android) {
+    const p = passosSetup(), ok = p.filter(x => x.ok()).length, falta = p.find(x => !x.ok());
+    itens.push(["perm", "Permissões", `<em class="${falta ? "alerta" : "destaque"}">${ok} de ${p.length} prontas</em>${falta ? ` · falta ${falta.titulo.toLowerCase().replace(/ \(xiaomi\)/, "")}` : ""}`, () => abrir("setup")]);
+  }
+  $("ajMenu").innerHTML = itens.map(([ic, t, r], i) => `<button class="item" data-i="${i}">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONE[ic]}</svg></span>
+    <span class="txt"><b>${t}</b><small>${r}</small></span><em aria-hidden="true">›</em></button>`).join("");
+  $("ajMenu").querySelectorAll(".item").forEach(b => b.onclick = () => itens[+b.dataset.i][3]());
+}
+
 $("btnAcess").onclick = () => Android ? abrir("setup")
   : alert("Isso só funciona dentro do app Android instalado.");
 
@@ -394,7 +486,7 @@ let abaHist = "todas", periodoHist = "hoje";
 function selecionar(grupo, aoMudar) {
   $(grupo).querySelectorAll("button").forEach(b => b.onclick = () => {
     $(grupo).querySelectorAll("button").forEach(x => x.classList.toggle("sel", x === b));
-    aoMudar(b.dataset.v); renderHistorico();
+    aoMudar(b.dataset.v); limiteHist = 10; renderHistorico();
   });
 }
 selecionar("abasHist", v => abaHist = v);
@@ -406,33 +498,40 @@ function noPeriodo(ts) {
   return ts >= Date.now() - (+periodoHist) * 86400000;
 }
 
-/** Resumo da aba: quantidade, faturamento, médias e lucro estimado. */
+/** Resumo do período: quantas ofertas, quantas aceitou e a cor delas. */
 function renderResumoHist(lista, doPeriodo) {
-  const soma = k => lista.reduce((s, x) => s + x[k], 0);
-  const valor = soma("valor"), km = soma("km"), min = soma("min");
-  const lucro = valor - km * custoKm(crit);
-  const aceitas = doPeriodo.filter(x => x.status === "aceita").length;
-  const ofertas = doPeriodo.filter(x => x.app !== "manual").length;
-  const titulo = { todas: "Ofertas mostradas", aceita: "Corridas aceitas", recusada: "Ofertas recusadas" }[abaHist];
-  const rotValor = abaHist === "aceita" ? "Faturamento" : abaHist === "recusada" ? "Valor deixado" : "Valor oferecido";
-  const tile = (rot, v, dest) => `<div class="tile${dest ? " dest" : ""}"><span>${rot}</span><b>${v}</b></div>`;
+  const ofertas = doPeriodo.filter(x => x.app !== "manual");
+  const aceitas = ofertas.filter(x => x.status === "aceita");
+  const conta = (l, v) => l.filter(x => x.veredito === v).length;
+  const boas = conta(ofertas, "BOA"), medias = conta(ofertas, "MEDIA"), ruins = conta(ofertas, "RUIM");
+  const boasA = conta(aceitas, "BOA"), ruinsA = conta(aceitas, "RUIM");
+  const pct = ofertas.length ? Math.round(aceitas.length / ofertas.length * 100) : 0;
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+  let fala;
+  if (!ofertas.length) fala = "Nenhuma oferta lida nesse período ainda.";
+  else if (!aceitas.length) fala = "Você ainda não aceitou nenhuma corrida nesse período.";
+  else if (ruinsA) fala = `Você aceitou ${plural(ruinsA, "corrida ruim", "corridas ruins")}. Confira o cartão antes de aceitar.`;
+  else if (boasA === boas) fala = `Você aceitou ${boas === 1 ? "a corrida boa" : `as ${boas} corridas boas`} e nenhuma ruim. Ótimo!`;
+  else if (boasA) fala = `Você aceitou ${boasA} de ${plural(boas, "corrida boa", "corridas boas")} e nenhuma ruim.`;
+  else fala = `Você aceitou ${plural(aceitas.length, "corrida média", "corridas médias")} e nenhuma ruim.`;
+  const soma = k => aceitas.reduce((s, x) => s + x[k], 0);
+  const fat = soma("valor"), lucro = fat - soma("km") * custoKm(crit);
+  const largura = n => ofertas.length ? n / ofertas.length * 100 : 0;
   $("resumoHist").innerHTML = `
-    <div class="mes"><h3>${titulo}</h3><b>${lista.length}</b></div>
-    <div class="tiles">
-      ${tile(rotValor, brl(valor), true)}
-      ${abaHist === "aceita" ? tile("Lucro estimado", brl(lucro)) : tile("Taxa de aceite", ofertas ? Math.round(aceitas / ofertas * 100) + "%" : "—")}
-      ${tile("Média R$/km", km ? brl(valor / km) : "—")}
-      ${tile("Média R$/hora", min ? brl(valor / min * 60) : "—")}
-      ${tile("Km", dec(km, 1))}
-      ${tile("Tempo", `${Math.floor(min / 60)}h${String(Math.round(min % 60)).padStart(2, "0")}`)}
-    </div>`;
+    <div class="res-topo"><div><span>Ofertas lidas</span><b>${ofertas.length}</b></div>
+      <div class="dir"><span>Aceitou</span><b>${aceitas.length} <small>(${pct}%)</small></b></div></div>
+    <div class="dist">${[["BOA", boas], ["MEDIA", medias], ["RUIM", ruins]].map(([v, n]) => n ? `<i class="${v}" style="flex:${largura(n)}"></i>` : "").join("") || '<i class="vazia"></i>'}</div>
+    <div class="dist-leg"><span><i class="BOA"></i>${plural(boas, "boa", "boas")}</span><span><i class="MEDIA"></i>${plural(medias, "média", "médias")}</span><span><i class="RUIM"></i>${plural(ruins, "ruim", "ruins")}</span></div>
+    ${aceitas.length ? `<div class="fat"><span>Faturou <b>${brl(fat)}</b></span><span>Lucro estimado <b class="${lucro >= 0 ? "t-BOA" : "t-RUIM"}">${brl(lucro)}</b></span></div>` : ""}
+    <div class="fala ${ruinsA ? "alerta" : ""}"><img src="img/${ruinsA ? "susto" : "festa"}.webp" alt="" width="52" height="52"><p>${fala}</p></div>`;
 }
 
-/** Aceita / Recusada; "Aguardando" só nos primeiros segundos. Ofertas antigas (sem essa informação) ficam sem selo. */
+/** Aceita / não aceita; "Aguardando" só nos primeiros segundos. Ofertas antigas (sem essa informação) ficam sem nada. */
 function chipStatus(x) {
-  if (x.app === "manual") return "";
-  if (x.status) return `<span class="status ${x.status}">${x.status === "aceita" ? "Aceita" : "Recusada"}</span>`;
-  return Date.now() - x.ts < 60000 ? `<span class="status aguardando">Aguardando</span>` : "";
+  if (x.app === "manual") return `<span class="st">simulada</span>`;
+  if (x.status === "aceita") return `<span class="st ok">✓ aceita</span>`;
+  if (x.status === "recusada") return `<span class="st">não aceita</span>`;
+  return Date.now() - x.ts < 60000 ? `<span class="st">aguardando</span>` : "";
 }
 
 function renderHistorico() {
@@ -444,91 +543,168 @@ function renderHistorico() {
     recusada: "Nenhuma oferta recusada nesse período." }[abaHist];
   $("btnExportar").style.display = h.length ? "" : "none";
   const comPrint = capturas();
-  $("listaHist").innerHTML = h.slice(0, 100).map(x => cartaoHist(x, comPrint)).join("");
+  $("listaHist").innerHTML = h.slice(0, limiteHist).map(x => cartaoHist(x, comPrint)).join("");
+  const resto = h.length - limiteHist;
+  $("btnMaisHist").hidden = resto <= 0;
+  $("btnMaisHist").textContent = `Ver mais ${Math.min(resto, 20)} ${resto === 1 ? "oferta" : "ofertas"}`;
 }
+let limiteHist = 10;
+$("btnMaisHist").onclick = () => { limiteHist += 20; renderHistorico(); };
 
 const capturas = () => new Set(Android ? Android.listaCapturas().split(",").filter(Boolean) : []);
 
-/** Cartão de uma oferta (histórico e "Última oferta" do Início). */
+/** Linha de uma oferta no histórico: faixa da cor, app, valor, números, hora e situação. */
 function cartaoHist(x, comPrint) {
-  const d = new Date(x.ts);
-  const quando = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) + " • " +
-    d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  const porKm = x.km ? x.valor / x.km : 0, porHora = x.min ? x.valor / x.min * 60 : 0;
-  return `<div class="corrida">
-    <div class="topo">${selo(x.app)}<span class="quando">${quando}</span>
-      ${chipStatus(x)}</div>
-    ${comPrint.has(String(x.ts)) ? `<button class="print" data-ts="${x.ts}" style="margin-top:10px">📷 Ver print</button>` : ""}
-    <div class="linha1"><span class="valor">${brl(x.valor)}</span>
-      <div class="met"><div><span>R$/km</span><b>${dec(porKm)}</b></div><div><span>R$/hr</span><b>${dec(porHora)}</b></div></div></div>
-    <div class="barra" style="background:${COR[x.veredito] || "var(--line)"}"></div>
-    <div class="rodape"><span>${dec(x.km, 1)} km</span><span>${x.min} min</span></div>
+  const d = new Date(x.ts), hoje = d.toDateString() === new Date().toDateString();
+  const hora = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const quando = hoje ? hora : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "") + " · " + hora;
+  const porKm = x.km ? x.valor / x.km : 0;
+  const print = comPrint.has(String(x.ts)) ? `<button class="print" data-ts="${x.ts}" aria-label="Ver o print desta oferta">📷 print</button>` : "";
+  return `<div class="oferta ${x.veredito || ""}">
+    ${selo(x.app)}
+    <div class="meio"><b>${brl(x.valor)}</b><small>${dec(x.km, 1)} km · ${x.min} min · ${brl(porKm)}/km</small><small>${quando}</small></div>
+    <div class="fim">${x.veredito ? `<span class="pilula ${x.veredito}">${ROTULO[x.veredito]}</span>` : ""}${chipStatus(x)}${print}</div>
   </div>`;
 }
 
 // ===== Início =====
+const lucroDe = (l, c) => l.reduce((s, x) => s + x.valor - x.km * custoKm(c), 0);
+const r0 = v => (v < 0 ? "−" : "") + brl(Math.abs(v)).replace(/,\d\d$/, "");
+const DIA_MS = 86400000;
+function haQuanto(ts) {
+  const m = Math.round((Date.now() - ts) / 60000);
+  if (m < 1) return "agora"; if (m < 60) return `há ${m} min`;
+  const h = Math.floor(m / 60); return h < 24 ? `há ${h} h` : new Date(ts).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "");
+}
 function renderInicio() {
   renderConexao();
-  const c = crit;
-  const hoje = Store.getHistorico().filter(x => new Date(x.ts).toDateString() === new Date().toDateString());
-  const ofertas = hoje.filter(x => x.app !== "manual");
+  const c = crit, web = !Android;
+  const historico = Store.getHistorico();
+  const deHoje = x => new Date(x.ts).toDateString() === new Date().toDateString();
+  const ofertas = historico.filter(x => x.app !== "manual" && deHoje(x));
   const aceitas = ofertas.filter(x => x.status === "aceita");
   const soma = (l, k) => l.reduce((s, x) => s + x[k], 0);
   const fat = soma(aceitas, "valor"), kmA = soma(aceitas, "km"), minA = soma(aceitas, "min");
-  // Médias: das aceitas; se ainda não aceitou nenhuma, das ofertas que apareceram
-  const base = aceitas.length ? aceitas : ofertas;
+  const custos = kmA * custoKm(c), lucro = fat - custos;
+  const base = aceitas.length ? aceitas : ofertas; // médias: das aceitas; sem aceitas, das ofertas
   const vB = soma(base, "valor"), kmB = soma(base, "km"), minB = soma(base, "min");
+  ["metaDia", "semana", "porApp", "melhor", "ultimaOferta"].forEach(id => $(id).hidden = web);
+  if (web) return;
 
-  // Meta do dia: pagar o veículo e o combustível
+  // Última oferta (linha curta; toque mostra o print, se tiver)
+  const ultima = ofertas[ofertas.length - 1] || historico.filter(x => x.app !== "manual").pop();
+  if (ultima) {
+    const lu = ultima.valor - ultima.km * custoKm(c), temPrint = capturas().has(String(ultima.ts));
+    const tag = temPrint ? "button" : "div";
+    $("ultimaOferta").innerHTML = `<${tag} class="ultima card${temPrint ? " print" : ""}" ${temPrint ? `data-ts="${ultima.ts}" aria-label="Ver o print da última oferta"` : ""}>
+      ${selo(ultima.app)}<div class="meio"><b>${brl(ultima.valor)}</b> · ${dec(ultima.km, 1)} km · ${ultima.min} min
+      <small>Última oferta, ${haQuanto(ultima.ts)} · lucro <span class="nw">${menos(lu)}</span></small></div>
+      ${ultima.veredito ? `<span class="pilula ${ultima.veredito}">${ROTULO[ultima.veredito]}</span>` : ""}</${tag}>`;
+  } else $("ultimaOferta").innerHTML = "";
+
+  // Hoje: lucro, meta e números
   const meta = metaDiaria(c), pct = meta > 0 ? Math.min(100, fat / meta * 100) : 0, falta = meta - fat;
+  const dataHoje = new Date().toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
+  const tile = (rot, v, sub) => `<div class="tile"><span>${rot}</span><b>${v}</b><small>${sub}</small></div>`;
   $("metaDia").innerHTML = `
-    <div class="meta-topo"><h3>Meta do dia</h3><b>${brl(meta).replace(/,\d\d$/, "")}</b></div>
-    <p class="desc">Para pagar ${c.fixosPeriodo === "semana" ? "o aluguel" : "os custos fixos"} (${brl(fixosDia(c))}) e o combustível do dia (${brl(rodagemDia(c))}).</p>
-    <div class="barra-meta${falta <= 0 ? " ok" : ""}"><i style="width:${pct}%"></i></div>
-    <div class="meta-rod"><span><b>${brl(fat)}</b> faturados</span>
-      <span>${falta <= 0 ? `<b style="color:var(--verde)">Meta batida! +${brl(-falta)}</b>` : `faltam <b>${brl(falta)}</b>`}</span></div>`;
+    <div class="cab-card"><h3>Hoje</h3><span class="data">${dataHoje}</span></div>
+    <div class="lucro-hoje"><div><span>Lucro de hoje</span><b class="${lucro < 0 ? "t-RUIM" : "t-BOA"}">${r0(lucro)}</b></div>
+      <div class="par"><div><span>Ganho bruto</span><b>${r0(fat)}</b></div><div><span>Custos</span><b>${r0(custos)}</b></div></div></div>
+    <div class="meta-l"><span>Meta do dia</span><b>${r0(fat)} de ${r0(meta)}</b></div>
+    <div class="barra-meta${falta <= 0 ? " ok" : ""}" role="progressbar" aria-label="Meta do dia" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+    <p class="desc">${falta <= 0 ? `<b class="t-BOA">Meta batida!</b> Passou ${r0(-falta)} dos custos de hoje.` : `Faltam ${r0(falta)} pra cobrir os custos de hoje.`}</p>
+    <div class="tiles t2">
+      ${tile("Aceitas", `${aceitas.length} de ${ofertas.length}`, `${ofertas.length ? Math.round(aceitas.length / ofertas.length * 100) : 0}% das ofertas`)}
+      ${tile("R$ por km", kmB ? dec(vB / kmB) : "—", aceitas.length ? "média das aceitas" : "média das ofertas")}
+      ${tile("R$ por hora", minB ? dec(vB / minB * 60, 0) : "—", `${Math.floor(minA / 60)}h${String(minA % 60).padStart(2, "0")} em corridas`)}
+      ${tile("km rodados", `${dec(kmA, 0)} km`, `custo de ${r0(custos)}`)}
+    </div>`;
 
-  $("hojeData").textContent = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "short" });
-  const tile = (rot, v) => `<div class="tile"><span>${rot}</span><b>${v}</b></div>`;
-  $("hojeTiles").innerHTML =
-    tile("Ofertas", ofertas.length) + tile("Aceitas", aceitas.length) + tile("Faturado", brl(fat).replace(/,\d\d$/, "")) +
-    tile("Lucro", brl(fat - kmA * custoKm(c)).replace(/,\d\d$/, "")) +
-    tile("R$/km", kmB ? dec(vB / kmB) : "—") + tile("R$/hora", minB ? dec(vB / minB * 60, 0) : "—");
+  // Lucro dos últimos 7 dias (corridas aceitas)
+  const dias = [...Array(7)].map((_, i) => {
+    const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (6 - i));
+    const doDia = historico.filter(x => x.status === "aceita" && x.ts >= d.getTime() && x.ts < d.getTime() + DIA_MS);
+    return { rot: i === 6 ? "hoje" : d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", ""), v: lucroDe(doDia, c), n: doDia.length };
+  });
+  const total = dias.reduce((s, d) => s + d.v, 0), media = total / 7, max = Math.max(1, ...dias.map(d => d.v));
+  const melhorDia = dias.reduce((m, d, i) => d.v > dias[m].v ? i : m, 0);
+  $("semana").innerHTML = `<div class="cab-card"><h3>Lucro nos últimos 7 dias</h3><b class="roxo">${r0(total)}</b></div>` + (dias.some(d => d.n)
+    ? `<div class="grafico" role="img" aria-label="Lucro por dia: ${dias.map(d => `${d.rot} ${r0(d.v)}`).join(", ")}">
+        <i class="media" style="bottom:calc(22px + ${Math.max(0, media) / max} * (100% - 44px))"></i>
+        ${dias.map((d, i) => `<div class="col"><span>${Math.round(d.v)}</span><i class="${i === 6 ? "hoje" : i === melhorDia && d.v > 0 ? "melhor" : ""}" style="height:${Math.max(0, d.v) / max * 100}%"></i><small>${d.rot}</small></div>`).join("")}
+      </div>
+      <div class="graf-leg"><span><i class="tracejado"></i>média de ${r0(media)} por dia</span>${dias[melhorDia].v > 0 ? `<span><i class="amarelo"></i>melhor dia: ${dias[melhorDia].rot}</span>` : ""}</div>`
+    : `<p class="desc">Quando você aceitar corridas, o lucro de cada dia aparece aqui.</p>`);
 
-  const ultima = ofertas[ofertas.length - 1] || Store.getHistorico().filter(x => x.app !== "manual").pop();
-  $("ultimaOferta").innerHTML = ultima ? `<div class="secao">Última oferta</div>${cartaoHist(ultima, capturas())}` : "";
+  // Uber e 99 hoje
+  const apps = [["uber", c.appUber], ["99", c.app99]].filter(([, on]) => on).map(([app]) => {
+    const of = ofertas.filter(x => x.app === app), ac = of.filter(x => x.status === "aceita"), b = ac.length ? ac : of;
+    const km = soma(b, "km");
+    return { app, of: of.length, ac: ac.length, porKm: km ? soma(b, "valor") / km : 0 };
+  });
+  const ambos = apps.length === 2 && apps.every(a => a.porKm > 0) && apps[0].porKm !== apps[1].porKm;
+  const lider = ambos ? apps.reduce((m, a) => a.porKm > m.porKm ? a : m).app : null;
+  $("porApp").hidden = !ofertas.length;
+  $("porApp").innerHTML = `<div class="cab-card"><h3>Uber e 99 hoje</h3><span class="sub-cab">barra = ofertas aceitas</span></div>` + apps.map(a => `
+    <div class="app-l">${selo(a.app)}<span class="info">${a.of} ${a.of === 1 ? "oferta" : "ofertas"} · ${a.ac} ${a.ac === 1 ? "aceita" : "aceitas"}${a.app === lider ? ' <em class="rende">rende mais</em>' : ""}</span>
+      <b>${a.porKm ? brl(a.porKm) : "—"}<small>/km</small></b></div>
+    <div class="barra-app"><i style="width:${a.of ? a.ac / a.of * 100 : 0}%"></i></div>`).join("");
+
+  // Melhor corrida de hoje (das aceitas, a de maior lucro)
+  const melhor = aceitas.reduce((m, x) => !m || x.valor - x.km * custoKm(c) > m.valor - m.km * custoKm(c) ? x : m, null);
+  if (melhor) {
+    const lm = melhor.valor - melhor.km * custoKm(c);
+    $("melhor").innerHTML = `<div class="card melhor"><img src="img/festa.webp" alt="" width="72" height="72">
+      <div class="meio"><span class="eyebrow">Melhor corrida de hoje</span><b>${brl(melhor.valor)} ${selo(melhor.app)}</b>
+        <small>${brl(melhor.km ? melhor.valor / melhor.km : 0)}/km · lucro <span class="nw">${menos(lm)}</span> (${melhor.valor ? Math.round(lm / melhor.valor * 100) : 0}%)</small></div>
+      ${melhor.veredito ? `<span class="pilula ${melhor.veredito}">${ROTULO[melhor.veredito]}</span>` : ""}</div>`;
+  } else $("melhor").innerHTML = "";
 }
 
-/** Cartão de conexão: mostra se está tudo certo e, se não, o botão que resolve. */
+/** Cartão de conexão: lendo, pausado, desligado ou travado, e o botão que resolve. */
 function renderConexao() {
   const el = $("conexao");
+  $("soLeInicio").hidden = false; $("checkHome").innerHTML = "";
   if (!Android) {
-    el.innerHTML = `<div class="hero web"><div class="linha"><h2>Modo calculadora</h2></div>
-      <p><b>O palpite certo antes de aceitar a corrida.</b> Calcule em segundos se a chamada dá lucro ou é furada.</p>
-      <p>No navegador o app não lê as ofertas. Para ler a Uber e o 99 sozinho, use o app Android.</p><img class="masc" src="img/ativo.webp" alt=""></div>`;
+    el.innerHTML = `<div class="hero web"><span class="eyebrow">Modo calculadora</span><h2>O palpite certo antes de aceitar</h2>
+      <p>Calcule em segundos se a chamada dá lucro ou é furada. No navegador o app não lê as ofertas: para ler a Uber e o 99 sozinho, use o app Android.</p>
+      <img class="masc" src="img/ativo.webp" alt=""></div>`;
     return;
   }
-  const estado = Android.estadoServico();
-  const apps = [["Uber", crit.appUber], ["99", crit.app99]]
-    .map(([n, on]) => `<span class="chip${on ? "" : " des"}">${on ? "✓" : "✕"} ${n}</span>`).join("");
+  const estado = Android.estadoServico(), pausado = estado === "on" && Android.pausado && Android.pausado();
+  const apps = [["uber", crit.appUber], ["99", crit.app99]].filter(([, on]) => on).map(([a]) => selo(a)).join("");
   if (estado === "on") {
-    el.innerHTML = `<div class="hero on"><div class="linha"><span class="pulso"></span><h2>Tudo pronto</h2></div>
-      <p>Fique online na Uber ou no 99: as ofertas aparecem aqui sozinhas.</p><div class="chips">${apps}</div><img class="masc" src="img/ativo.webp" alt=""></div>` +
-      (Android.bateriaLiberada() ? "" : `<button class="dica" id="dicaBateria">🔋 <span><b>Dica:</b> libere a bateria para o celular não desligar o leitor no meio do dia.</span></button>`);
+    $("soLeInicio").hidden = true;
+    el.innerHTML = pausado
+      ? `<div class="hero pausa"><span class="eyebrow">Leitura pausada</span><h2>Tô de folga</h2>
+          <p>Não mostro cartão nem falo até você continuar (ou até amanhã).</p>
+          <div class="hero-acoes"><button class="acao" id="btnPausa">Continuar</button></div><img class="masc" src="img/dormindo.webp" alt=""></div>`
+      : `<div class="hero on"><span class="eyebrow">Leitura ligada</span><h2>O Bizu está de olho</h2>
+          <div class="hero-acoes">${apps}<button class="pausar" id="btnPausa">Pausar</button></div><img class="masc" src="img/lupa.webp" alt=""></div>` +
+        (Android.bateriaLiberada() ? "" : `<button class="dica" id="dicaBateria">🔋 <span><b>Dica:</b> libere a bateria para o celular não desligar o leitor no meio do dia.</span></button>`);
+    $("btnPausa").onclick = () => { Android.pausar(!pausado); aviso(pausado ? "Voltei a ler as ofertas" : "Pausado até você continuar"); renderConexao(); atualizarStatus(); };
   } else {
     const travado = estado === "travado";
-    el.innerHTML = `<div class="hero ${travado ? "travado" : "off"}"><div class="linha"><h2>${travado ? "A leitura travou" : "Leitura desligada"}</h2></div>
-      <p>${travado ? "Isso acontece às vezes depois de atualizar. Desligue e ligue o Bizu." :
-        "Ligue o Bizu em Acessibilidade para ler as ofertas."}</p>
-      <button class="acao" id="btnLigar">${travado ? "Religar leitura" : "Ligar agora"}</button>
-      <button class="link" id="btnChecklist">Ver tudo o que falta configurar</button><img class="masc" src="img/${travado ? "susto" : "dormindo"}.webp" alt=""></div>`;
+    el.innerHTML = `<div class="hero escuro"><span class="eyebrow">${travado ? "A leitura travou" : "Preciso da sua ajuda"}</span>
+      <h2>${travado ? "Levei um susto! Me religa?" : "Estou dormindo. Ligue a leitura!"}</h2>
+      <p>${travado ? "Isso acontece às vezes depois de atualizar. Desligue e ligue o Bizu em Acessibilidade." : "Sem ela eu não vejo as ofertas da Uber e do 99."}</p>
+      <div class="hero-acoes"><button class="acao" id="btnLigar">${travado ? "Religar leitura" : "Ligar leitura"}</button></div>
+      <img class="masc" src="img/${travado ? "susto" : "dormindo"}.webp" alt=""></div>`;
+    $("btnLigar").onclick = () => mostrarGuia(travado);
+    renderCheckHome();
   }
-  $("btnLigar") && ($("btnLigar").onclick = () => mostrarGuia(estado === "travado"));
-  $("btnChecklist") && ($("btnChecklist").onclick = () => abrir("setup"));
   $("dicaBateria") && ($("dicaBateria").onclick = () => Android.liberarBateria());
 }
+/** "Vamos deixar tudo pronto": o que falta configurar, direto no Início. */
+function renderCheckHome() {
+  const passos = passosSetup(); if (!passos.length) return;
+  const oks = passos.map(p => p.ok()), feitosN = oks.filter(Boolean).length, prox = oks.indexOf(false);
+  $("checkHome").innerHTML = `<div class="card check"><div class="cab-card"><h3>Vamos deixar tudo pronto</h3><span class="sub-cab">${feitosN} de ${passos.length}</span></div>
+    ${passos.map((p, i) => `<button class="passo-h${oks[i] ? " ok" : i === prox ? " prox" : ""}" data-i="${i}">
+      <span class="ic">${oks[i] ? "✓" : i + 1}</span><span><b>${p.titulo}</b><small>${oks[i] ? "Pronto" : p.dica}</small></span>${oks[i] ? "" : "<em>›</em>"}</button>`).join("")}</div>`;
+  $("checkHome").querySelectorAll(".passo-h").forEach(b => b.onclick = () => { const p = passos[+b.dataset.i]; marcarFeito(p.id); p.abrir(); });
+}
 $("btnSimular").onclick = () => abrir("calc");
-document.querySelectorAll(".voltar").forEach(b => b.onclick = () => abrir(b.dataset.ir));
 $("btnLimpar").onclick = () => { if (confirm("Apagar todo o histórico e os prints?")) { Store.limpar(); renderHistorico(); } };
 
 // Ver o print de uma oferta
@@ -602,14 +778,22 @@ const Msgs = {
   salvar(l) { if (Android) Android.salvarMensagens(JSON.stringify(l)); else try { localStorage.setItem("mensagens", JSON.stringify(l)); } catch {} },
 };
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+/** Mesmo texto curto dos botões da notificação (Mensagens.kt: resumo). */
+const resumoMsg = t => t.split("!")[0].split(",")[0].slice(0, 22);
 function renderMensagens() {
   const l = Msgs.ler();
+  const ligada = Android ? Android.notificacaoMensagensLigada() : false;
   $("listaMsg").innerHTML = l.map((t, i) => `<div class="msg">
-    <button class="txt" data-i="${i}">${esc(t)}</button>
+    <button class="txt" data-i="${i}" aria-label="Copiar: ${esc(t)}">${esc(t)}${i < 3 && ligada ? '<span class="na-notif">Na notificação</span>' : ""}</button>
     <button class="copiar" data-i="${i}">Copiar</button>
-    <button class="del" data-i="${i}" aria-label="Apagar">✕</button></div>`).join("");
+    <button class="del" data-i="${i}" aria-label="Apagar esta mensagem">✕</button></div>`).join("") || '<p class="desc">Nenhuma mensagem ainda. Adicione abaixo.</p>';
   $("cardNotif").style.display = Android ? "" : "none";
-  if (Android) $("notifMsg").checked = Android.notificacaoMensagensLigada();
+  $("cardNotifPrev").hidden = !Android || !ligada;
+  $("cardNotifPrev").innerHTML = `<h3>Como aparece na notificação</h3>
+    <div class="notif-prev"><div class="np-topo"><img src="img/logo.webp" alt="" width="28" height="28"><div><b>Bizu · Mensagens rápidas</b><small>Toque para copiar e colar no chat</small></div></div>
+      <div class="np-botoes">${l.slice(0, 3).map(t => `<span>${esc(resumoMsg(t))}</span>`).join("")}</div></div>
+    <p class="desc">Assim as 3 primeiras aparecem na notificação, mesmo com o app do passageiro aberto.</p>`;
+  if (Android) $("notifMsg").checked = ligada;
 }
 async function copiar(t) {
   if (Android) { Android.copiarTexto(t); aviso("Copiado ✓ cole no chat"); return; }
@@ -621,26 +805,27 @@ $("listaMsg").addEventListener("click", e => {
   if (b.classList.contains("del")) {
     if (!confirm("Apagar esta mensagem?")) return;
     l.splice(i, 1); Msgs.salvar(l); renderMensagens();
-  } else copiar(l[i]);
+  } else {
+    copiar(l[i]);
+    const bt = $("listaMsg").querySelector(`.copiar[data-i="${i}"]`);
+    if (bt) { bt.textContent = "✓ Copiada"; bt.classList.add("copiada"); setTimeout(() => { bt.textContent = "Copiar"; bt.classList.remove("copiada"); }, 2000); }
+  }
 });
 $("btnAddMsg").onclick = () => {
   const t = $("novaMsg").value.trim(); if (!t) return;
   const l = Msgs.ler(); l.push(t); Msgs.salvar(l);
   $("novaMsg").value = ""; renderMensagens(); aviso("Mensagem adicionada");
 };
-$("notifMsg").onchange = () => Android.ligarNotificacaoMensagens($("notifMsg").checked);
+$("notifMsg").onchange = () => { Android.ligarNotificacaoMensagens($("notifMsg").checked); renderMensagens(); };
 
 // ===== Status do serviço =====
 function atualizarStatus() {
   const s = $("status");
-  if (!Android) { s.textContent = "Calculadora"; s.className = ""; return; }
-  const estado = Android.estadoServico();
-  s.textContent = {
-    on: "● Lendo Uber/99",
-    travado: "● Leitura parada: em Acessibilidade, desligue e ligue o Bizu",
-    off: "● Leitura desligada",
-  }[estado];
-  s.className = estado === "on" ? "on" : "off";
+  if (!Android) { s.textContent = "Calculadora"; s.className = "web"; return; }
+  let estado = Android.estadoServico();
+  if (estado === "on" && Android.pausado && Android.pausado()) estado = "pausa";
+  s.textContent = { on: "Lendo ofertas", pausa: "Pausado", travado: "Leitura travada", off: "Leitura desligada" }[estado];
+  s.className = estado;
 }
 
 // ===== Configuração inicial (checklist) =====
@@ -678,7 +863,7 @@ function renderSetup() {
   });
   return passos.every(p => p.ok());
 }
-$("btnSetupOk").onclick = () => abrir("inicio");
+$("btnSetupOk").onclick = () => history.state && history.state.tela === "setup" ? history.back() : abrir("inicio");
 
 const abaAtiva = () => document.querySelector("section.ativo")?.id;
 // Cópia automática do Android só existe no app instalado (no navegador/iPhone, não).
@@ -699,6 +884,7 @@ document.addEventListener("visibilitychange", () => {
   atualizarStatus(); renderHistorico();
   if (abaAtiva() === "setup") renderSetup();
   if (abaAtiva() === "inicio") renderInicio();
+  if (abaAtiva() === "crit") renderAjustes();
 });
 // Início se atualiza sozinho enquanto estiver aberto (novas ofertas, aceites)
 setInterval(() => { if (!document.hidden && abaAtiva() === "inicio") renderInicio(); }, 5000);
@@ -706,7 +892,7 @@ atualizarStatus();
 carregarCriterios();
 // Não abre mais a lista de permissões sozinho: o cartão de conexão do Início mostra o que falta.
 renderInicio();
-$("status").style.visibility = "hidden"; // o Início já tem o cartão de conexão
+abrir("inicio", true);
 
 // ===== PWA (só quando aberto pelo navegador via https) =====
 if (!Android && "serviceWorker" in navigator && location.protocol === "https:") {

@@ -139,6 +139,13 @@ class Ponte(private val ctx: Context) {
         return if (ativos.split(':').any { it.equals(alvo, ignoreCase = true) }) "travado" else "off"
     }
 
+    /** "Pausar" do Início: não mostra cartão nem fala até continuar (ou até o fim do dia). */
+    @JavascriptInterface
+    fun pausado(): Boolean = Pausa.ativa(ctx)
+
+    @JavascriptInterface
+    fun pausar(sim: Boolean) = Pausa.definir(ctx, sim)
+
     @JavascriptInterface
     fun abrirAcessibilidade() {
         // Marca a hora: quando a leitura ligar, o serviço traz o app de volta sozinho.

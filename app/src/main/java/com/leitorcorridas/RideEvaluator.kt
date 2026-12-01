@@ -61,6 +61,10 @@ data class Criterios(
     val mostrarLucroPct: Boolean = true,
     val mostrarEnderecos: Boolean = true, // endereços + botões de mapa
     val mostrarMotivos: Boolean = true,   // linha "R$/km baixo · tem 1 parada"
+    val mostrarFrase: Boolean = true,     // mascote na faixa + "Bizu diz"
+    val mostrarDinheiro: Boolean = true,  // "Para onde vai o dinheiro"
+    val mostrarLucroHoje: Boolean = true, // "Seu lucro hoje: antes → depois"
+    val tamanhoCartao: String = "completo", // completo | compacto (só veredito, valor e lucro)
     val tamanhoFonte: String = "M",      // P | M | G
     val temaCartao: String = "auto",     // claro | escuro | auto (segue o modo escuro do celular)
     val avisoNotificacao: Boolean = false, // resumo da oferta também na barra de notificações

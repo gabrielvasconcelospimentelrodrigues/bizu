@@ -212,6 +212,7 @@ class RideReaderService : AccessibilityService() {
     /** Nunca derruba o serviço por causa de uma leitura estranha: registra no diário e segue. */
     private fun processar(pacote: String, texto: String) {
         if (destruido) return
+        if (Pausa.ativa(this)) return // "Pausar" no Início: não mostra cartão nem fala
         runCatching { processarOferta(pacote, texto) }
             .onFailure { Diagnostico.log(this, "ERRO ao processar [$pacote]: $it | $texto") }
     }

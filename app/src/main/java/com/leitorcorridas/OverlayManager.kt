@@ -59,6 +59,8 @@ class OverlayManager(private val ctx: Context) {
         handler.removeCallbacksAndMessages(null)
         tempoMs = (c.tempoCartao.toLongOrNull() ?: 10L).coerceIn(3L, 60L) * 1000
         val escala = when (c.tamanhoFonte) { "P" -> 0.85f; "G" -> 1.2f; else -> 1f }
+        // Compacto: só a faixa, o valor e o lucro (para não cobrir os botões de aceitar da Uber/99).
+        val compacto = c.tamanhoCartao == "compacto"
 
         // Tema: claro, escuro (dirigir à noite) ou automático (segue o modo escuro do celular)
         val escuro = when (c.temaCartao) {
@@ -126,7 +128,7 @@ class OverlayManager(private val ctx: Context) {
         faixa.addView(espaco(), LinearLayout.LayoutParams(dp(92 * escala), 1))
         cartao.addView(faixa, LinearLayout.LayoutParams(-1, altFaixa))
 
-        mascote(a.veredito)?.let { bmp ->
+        (if (c.mostrarFrase) mascote(a.veredito) else null)?.let { bmp ->
             raiz.addView(ImageView(ctx).apply {
                 setImageBitmap(bmp); scaleType = ImageView.ScaleType.FIT_END
                 elevation = dp(11).toFloat(); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -151,7 +153,7 @@ class OverlayManager(private val ctx: Context) {
         corpo.addView(texto(resumo, 12f, corSub), mt(2))
 
         // ===== Bizu diz =====
-        if (c.mostrarMotivos) {
+        if (c.mostrarFrase && !compacto) {
             val frase = SpannableStringBuilder("Bizu diz: ").apply {
                 setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 setSpan(ForegroundColorSpan(corRoxoTxt), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -162,6 +164,9 @@ class OverlayManager(private val ctx: Context) {
                 setLineSpacing(0f, 1.15f)
             }, mt(12))
         }
+        // Motivos do alerta, curtos (ex.: "R$/km baixo · tem 1 parada")
+        if (c.mostrarMotivos && !compacto && a.motivos.isNotEmpty())
+            corpo.addView(texto(a.motivos.joinToString(" · ").replaceFirstChar { it.uppercase() }, 12f, corSub), mt(8))
 
         // ===== Números, cada um com a sua cor =====
         val numeros = linha().apply { gravity = Gravity.TOP }
@@ -178,11 +183,12 @@ class OverlayManager(private val ctx: Context) {
         if (c.mostrarKm) numero("R$ por km", dec(a.porKm, 2), a.corKm)
         if (c.mostrarHora) numero("R$ por hora", "%.0f".format(a.porHora), a.corHora)
         if (c.mostrarLucroPct) numero("Lucro", "${"%.0f".format(a.lucroPct * 100)}%".replace("-", "−"), a.corLucro)
-        if (numeros.childCount > 0) corpo.addView(numeros, mt(12))
+        if (numeros.childCount > 0 && !compacto) corpo.addView(numeros, mt(12))
 
         // ===== Para onde vai o dinheiro + lucro do dia =====
-        if (c.mostrarLucro) {
+        if (c.mostrarLucro && !compacto) {
             val d = BizuDiz.dinheiro(o, a, c)
+            if (c.mostrarDinheiro) {
             corpo.addView(texto("Para onde vai o dinheiro", 11f, corSub), mt(12))
             val barra = linha()
             val custo = d.combustivel + d.outros
@@ -212,7 +218,9 @@ class OverlayManager(private val ctx: Context) {
             if (d.lucro >= 0) item("Lucro", reais(d.lucro), fundo(cor(a.corLucro), 4), corNum(a.corLucro))
             else item("Prejuízo", reais(-d.prejuizo), Listras(VERMELHO, dp(4).toFloat()), corNum(Veredito.RUIM))
             corpo.addView(legenda, mt(8))
+            }
 
+            if (c.mostrarLucroHoje) {
             val hoje = BizuDiz.lucroHoje(Historico.ler(ctx), c)
             val linhaHoje = linha()
             linhaHoje.addView(texto("Seu lucro hoje", 13f, corSub), LinearLayout.LayoutParams(0, -2, 1f))
@@ -221,10 +229,11 @@ class OverlayManager(private val ctx: Context) {
                 background = fundo(corPilula(a.corLucro), 10); setPadding(dp(8), dp(2), dp(8), dp(2))
             }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
             corpo.addView(linhaHoje, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+            }
         }
 
         // ===== Endereços (toque = mapa no cartão) + botões Google Maps / Waze =====
-        if (c.mostrarEnderecos && (o.embarque != null || o.destino != null)) {
+        if (c.mostrarEnderecos && !compacto && (o.embarque != null || o.destino != null)) {
             val areaMapa = coluna().apply { visibility = View.GONE }
             var aberto: String? = null
             fun endereco(seta: String, end: String?, kmTrecho: Double, minTrecho: Int, topo: Int) {

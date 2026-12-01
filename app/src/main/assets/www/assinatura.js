@@ -6,6 +6,9 @@
   const ENFORCAR = false;
   // Endereço do servidor (pasta servidor/). Vazio = tudo local, sem validar a compra nem os cupons de verdade.
   const SERVIDOR = ((window.BIZU_CONFIG || {}).servidor || "").replace(/\/$/, "");
+  // Com servidor no ar, o cadastro é obrigatório: a oferta abre sozinha e não tem "Agora não".
+  // Sem servidor não há como se cadastrar, então o app continua livre (senão ninguém entra).
+  const OBRIGATORIO = !!SERVIDOR;
   const DIAS_TESTE = 7, CARENCIA = 3;
   const PRECO = { mensal: 10.90, anual: 118.80 };
   const CUPONS = { BIZU30: 30 };
@@ -76,7 +79,7 @@
         <button class="cta" data-a="pagar">Começar ${d} dias grátis</button>
         <p class="mini">Cobrança pelo Google Play. Cancele quando quiser em Assinaturas.</p>
         <div class="linhas"><button class="link" data-a="cupom">${ctx.cupom ? "Trocar cupom" : "Tem um cupom?"}</button><button class="link" data-a="restaurar">Restaurar compra</button>
-        ${ENFORCAR ? "" : '<button class="link" data-a="fechar">Agora não</button>'}</div></div></div>`;
+        ${ENFORCAR || OBRIGATORIO ? "" : '<button class="link" data-a="fechar">Agora não</button>'}</div></div></div>`;
     },
     pagamento() {
       const op = (id, t, s, off) => `<button class="opcao" role="radio" aria-checked="${ctx.forma === id}" ${off ? "disabled" : `data-a="forma:${id}"`}><span><b>${t}</b><small>${s}</small></span>${off ? '<span class="breve-as">Em breve</span>' : '<span class="r"></span>'}</button>`;
@@ -202,7 +205,7 @@
     if (!b) { b = document.createElement("button"); b.id = "bannerAss"; b.onclick = () => abrir("minha"); ini.prepend(b); }
     b.className = s.estado === "falha" ? "alerta" : ""; b.innerHTML = `<span>${texto}</span><span class="ver">${s.estado === "nenhuma" ? "Começar" : "Ver plano"}</span>`;
   }
-  const crit = document.getElementById("crit");
+  const crit = null; // "Minha assinatura" agora é um item do menu de Ajustes (app.js)
   if (crit) {
     const c = document.createElement("div"); c.className = "card";
     c.innerHTML = '<h3>Minha assinatura</h3><p class="desc">Plano, teste grátis, pagamentos e recibos.</p><button class="btn sec" id="btnMinhaAss">Abrir minha assinatura</button>';
@@ -222,7 +225,7 @@
 
   // Primeira oferta: logo depois do onboarding (ou, se ele já foi visto, na primeira abertura com esta versão)
   const jaVista = () => { try { return localStorage.getItem(VISTA) === "1"; } catch { return true; } };
-  const ofertar = () => { if (ler().estado === "nenhuma" && !jaVista()) abrir("oferta"); };
+  const ofertar = () => { if (ler().estado === "nenhuma" && (OBRIGATORIO || !jaVista())) abrir("oferta"); };
   document.addEventListener("bizu-intro-fim", ofertar);
   window.bizuAssinatura = { abrir, ler };
   verificar();
