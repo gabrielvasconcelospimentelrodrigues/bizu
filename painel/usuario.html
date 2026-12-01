@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Minha conta · Bizu</title><link rel="stylesheet" href="painel.css"></head>
+<body><div class="shell">
+<aside><div class="marca"><img src="img/logo.webp" alt="">Bizu</div><a href="#assinatura" class="on" data-p="assinatura">Minha assinatura</a><a href="#recibos" data-p="recibos">Pagamentos e recibos</a><a href="#dados" data-p="dados">Meus dados</a></aside>
+<main>
+<div class="aviso">Protótipo com dados de exemplo: ainda não está ligado ao servidor nem ao Google Play.</div>
+<section id="assinatura"><h1>Minha assinatura</h1><p class="sub">Seu plano, o teste grátis e a data da próxima cobrança.</p>
+ <div class="card"><h2>Teste grátis: faltam 5 dias</h2><div class="l"><span>Plano</span><b>Bizu mensal</b></div><div class="l"><span>Depois do teste</span><b>R$ 10,90 por mês</b></div><div class="l"><span>Primeira cobrança</span><b>8 dez 2026</b></div><div class="l"><span>Pagamento</span><b>Google Play</b></div></div>
+ <div class="card"><h2>Plano anual</h2><p class="sub" style="margin:0 0 12px">R$ 9,90 por mês, pagos uma vez por ano (R$ 118,80). Você economiza R$ 12,00 por ano.</p><button class="btn p" id="trocar">Trocar para o anual</button> <button class="btn perigo" id="cancelar">Cancelar assinatura</button></div></section>
+<section id="recibos" hidden><h1>Pagamentos e recibos</h1><p class="sub">Durante o teste grátis nada é cobrado.</p>
+ <div class="card"><table><thead><tr><th>Data</th><th>Descrição</th><th>Valor</th><th>Recibo</th></tr></thead><tbody><tr><td colspan="4" style="color:var(--sub)">Nenhum pagamento ainda.</td></tr></tbody></table></div></section>
+<section id="dados" hidden><h1>Meus dados</h1><p class="sub">Você manda no que o Bizu guarda sobre você.</p>
+ <div class="card"><div class="l"><span>E-mail</span><b>voce@email.com</b></div><div class="l"><span>Aparelho</span><b>Android 14</b></div><div class="l"><span>Versão do app</span><b>1.0</b></div></div>
+ <div class="card"><h2>Seus direitos</h2><p class="sub" style="margin:0 0 12px">Baixe uma cópia dos seus dados ou apague a conta. Apagar a conta cancela a assinatura e remove o histórico do servidor.</p><button class="btn" id="exportar">Baixar meus dados</button> <button class="btn perigo" id="apagar">Apagar minha conta</button></div></section>
+</main></div>
+<script>
+const abas=[...document.querySelectorAll("aside a")], secs=[...document.querySelectorAll("main section")];
+function ir(){ const id=(location.hash||"#assinatura").slice(1); secs.forEach(s=>s.hidden=s.id!==id); abas.forEach(a=>a.classList.toggle("on",a.dataset.p===id)); }
+addEventListener("hashchange",ir); ir();
+const demo=t=>alert(t+"\n\n(Protótipo: a ação real depende do servidor.)");
+trocar.onclick=()=>demo("Plano anual escolhido: vale a partir da próxima cobrança.");
+cancelar.onclick=()=>confirm("Quer mesmo cancelar? Você continua com acesso até 8 dez.")&&demo("Assinatura cancelada.");
+exportar.onclick=()=>{ const b=new Blob([JSON.stringify({email:"voce@email.com",plano:"mensal",exemplo:true},null,2)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="meus-dados-bizu.json"; a.click(); };
+apagar.onclick=()=>confirm("Apagar a conta é definitivo. Continuar?")&&demo("Pedido de exclusão registrado.");
+</script></body></html>
