@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mesmas regras para Android 12 ou mais novo (backup na nuvem e troca de celular). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="capturas/" />
+        <exclude domain="file" path="diagnostico.txt" />
+        <exclude domain="file" path="phenotype_storage_info/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="diagnostico.txt" />
+        <exclude domain="file" path="phenotype_storage_info/" />
+    </device-transfer>
+</data-extraction-rules>

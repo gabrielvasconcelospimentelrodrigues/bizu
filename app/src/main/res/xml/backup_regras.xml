@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup automático do Android (Google Drive da conta do celular), Android 11 ou anterior.
+     Vai: histórico, ajustes e mensagens. Não vai: prints (pesados) e o diário de diagnóstico. -->
+<full-backup-content>
+    <exclude domain="file" path="capturas/" />
+    <exclude domain="file" path="diagnostico.txt" />
+    <exclude domain="file" path="phenotype_storage_info/" />
+</full-backup-content>

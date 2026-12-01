@@ -54,7 +54,7 @@ object OfferParser {
 
     // Só marca passageiro novo quando o app diz isso com todas as letras.
     private val reNovo = Regex(
-        """novo\s+(usu[aá]rio|passageiro)|sem\s+avalia|primeira\s+(viagem|corrida)""", RegexOption.IGNORE_CASE
+        """novo\s+(usu[aá]rio|passageiro)|passageiro\s+(é\s+)?novo|novo\s+n[oa]\s+(app|99|uber)|sem\s+avalia|nenhuma\s+avalia|primeira\s+(viagem|corrida)|1[ªa]\s+(viagem|corrida)""", RegexOption.IGNORE_CASE
     )
 
     fun parse(texto: String): RideOffer? {

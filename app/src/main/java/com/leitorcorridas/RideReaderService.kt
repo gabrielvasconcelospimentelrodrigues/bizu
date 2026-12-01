@@ -121,7 +121,25 @@ class RideReaderService : AccessibilityService() {
                     ultimoTextoLog["99-depois"] = texto
                     Diagnostico.log(this, "[99 depois da oferta] $texto")
                 }
-                if (RE_EM_ANDAMENTO.containsMatchIn(texto)) concluir("aceita", decidiu = true)
+                when {
+                    RE_EM_ANDAMENTO.containsMatchIn(texto) -> concluir("aceita", decidiu = true)
+                    // A oferta sumiu da tela sem virar viagem: recusou (ou deixou passar).
+                    // Duas leituras seguidas (~3 s) para não confundir com a troca de tela do aceite.
+                    !texto.contains("R$") -> if (++semOferta99 >= 2) {
+                        recusa99 = pendente; recusa99Em = System.currentTimeMillis()
+                        concluir("recusada", decidiu = true)
+                    }
+                    else -> semOferta99 = 0
+                }
+            } else recusa99?.let { r ->
+                // Marcou "recusada" mas a tela da viagem apareceu logo depois: era aceite (tela de transição).
+                if (System.currentTimeMillis() - recusa99Em > CORRIGE_ACEITE_MS) recusa99 = null
+                else if (RE_EM_ANDAMENTO.containsMatchIn(texto)) {
+                    recusa99 = null
+                    Historico.marcar(this, r.momento, "aceita")
+                    aceitasRecentes[r.assinatura] = System.currentTimeMillis()
+                    Diagnostico.log(this, "-> oferta ${r.momento}: corrigida para aceita (viagem apareceu)")
+                }
             }
             processar(PACOTE_99, texto)
         }
@@ -132,6 +150,10 @@ class RideReaderService : AccessibilityService() {
     private data class Pendente(val momento: Long, val pacote: String, val assinatura: String)
     private var pendente: Pendente? = null
     private val tempoEsgotado = Runnable { if (!destruido) concluir("recusada") }
+    /** 99: leituras seguidas sem a oferta na tela; e a última "recusada" que ainda pode virar aceite. */
+    private var semOferta99 = 0
+    private var recusa99: Pendente? = null
+    private var recusa99Em = 0L
 
     /** Ofertas aceitas: a tela da viagem pode repetir o mesmo valor/km e não deve virar "nova oferta". */
     private val aceitasRecentes = mutableMapOf<String, Long>()
@@ -139,6 +161,7 @@ class RideReaderService : AccessibilityService() {
     private fun aguardarDecisao(momento: Long, pacote: String, assinatura: String) {
         pendente?.let { concluir("recusada") } // chegou outra oferta: a anterior não foi aceita
         pendente = Pendente(momento, pacote, assinatura)
+        semOferta99 = 0
         handler.removeCallbacks(tempoEsgotado)
         handler.postDelayed(tempoEsgotado, PRAZO_DECISAO_MS)
     }
@@ -282,6 +305,7 @@ class RideReaderService : AccessibilityService() {
         private const val PACOTE_UBER = "com.ubercab.driver"
         private const val PRAZO_DECISAO_MS = 30_000L
         private const val REPETIDA_MS = 60_000L             // mesma oferta na tela: não avisa de novo
+        private const val CORRIGE_ACEITE_MS = 20_000L // 99: "recusada" vira "aceita" se a viagem aparecer até 20 s depois
         private const val ACEITA_SILENCIO_MS = 30 * 60_000L // viagem aceita: não vira "nova oferta"
 
         private val RE_ACEITAR = Regex("""aceitar|tenho interesse|confirmar corrida""", RegexOption.IGNORE_CASE)

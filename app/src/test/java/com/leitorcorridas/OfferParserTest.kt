@@ -111,6 +111,15 @@ class OfferParserTest {
         assertEquals(Veredito.BOA, RideEvaluator.avaliar(o, Criterios()).veredito)
     }
 
+    @Test fun passageiroNovoEmVariasFormas() {
+        val base = "UberX R$ 14,90 4 min (1,3 km) de distância Viagem: 18 min (9,7 km) "
+        for (frase in listOf("Novo usuário", "Passageiro novo", "Passageiro é novo", "Novo no app",
+                "Sem avaliações", "Nenhuma avaliação", "Primeira viagem", "1ª corrida"))
+            assertTrue(frase, OfferParser.parse(base + frase)!!.passageiroNovo)
+        // "Renovou" ou "novo destino" não são passageiro novo
+        assertFalse(OfferParser.parse(base + "Destino novo")!!.passageiroNovo)
+    }
+
     @Test fun semValorRetornaNull() {
         assertNull(OfferParser.parse("Procurando viagens..."))
     }

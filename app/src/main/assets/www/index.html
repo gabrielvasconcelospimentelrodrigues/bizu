@@ -174,7 +174,7 @@
   #visor img { flex:1; min-height:0; object-fit:contain; border-radius:12px; }
   #visor .btn { margin:0; }
   #guia { position:fixed; inset:0; background:rgba(20,20,24,.55); z-index:11; display:flex; align-items:flex-end; }
-  #guia[hidden] { display:none; }
+  #guia[hidden], [hidden] { display:none !important; }
   #guia .folha { background:var(--card); color:var(--txt); width:100%; border-radius:24px 24px 0 0; padding:22px 20px calc(18px + env(safe-area-inset-bottom)); animation:subir .22s ease-out; }
   @keyframes subir { from { transform:translateY(40px); opacity:0; } to { transform:none; opacity:1; } }
   #guia h3 { margin:0 0 14px; font-size:20px; }
@@ -189,6 +189,7 @@
   #guia .chave::after { content:""; position:absolute; right:3px; top:3px; width:14px; height:14px; border-radius:50%; background:#fff; }
   #guia .acao { width:100%; margin-top:8px; padding:14px; border:0; border-radius:14px; background:var(--roxo); color:#fff; font-size:16px; font-weight:800; }
   #guia .link { width:100%; margin-top:6px; padding:10px; background:none; border:0; color:var(--sub); font-size:14px; font-weight:600; }
+  .ok-auto { color:var(--verde); font-weight:700; font-size:14px; }
   #aviso { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:var(--txt); color:#fff; padding:10px 16px; border-radius:20px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; }
   #aviso.ver { opacity:1; }
 
@@ -447,7 +448,8 @@
     <p class="desc">Guarda critérios, histórico e mensagens num arquivo. Os prints não entram.</p>
     <button id="btnBackup" class="btn">Salvar backup (Google Drive…)</button>
     <button id="btnRestaurar" class="btn sec">Restaurar backup</button>
-    <div class="sw" style="margin-top:8px">Sincronizar sozinho com o Google Drive <span class="breve">Em breve</span></div>
+    <div class="sw" id="backupAuto" style="margin-top:8px">Cópia automática na conta Google <span class="ok-auto">Ligada ✓</span></div>
+    <p class="desc" id="backupAutoDica">O Android guarda sozinho, 1 vez por dia (com Wi-Fi e carregando), o histórico, os ajustes e as mensagens. Se trocar de celular ou reinstalar, volta tudo. Confira em Configurações → Google → Backup.</p>
     <div class="sw">iCloud <span class="breve">Em breve</span></div>
     <p class="desc" id="dicaBackup">Ao salvar, escolha <b>Drive</b> na lista. No iPhone, abra o app pelo navegador e salve o backup em Arquivos → iCloud Drive.</p>
     <input type="file" id="arqBackup" accept=".json,application/json" hidden>

@@ -625,6 +625,9 @@ function renderSetup() {
 $("btnSetupOk").onclick = () => abrir("inicio");
 
 const abaAtiva = () => document.querySelector("section.ativo")?.id;
+// Cópia automática do Android só existe no app instalado (no navegador/iPhone, não).
+if (!Android) { $("backupAuto").hidden = true; $("backupAutoDica").hidden = true; }
+
 /** Guia de 3 passos antes de abrir a Acessibilidade (o Android não deixa o app ligar sozinho). */
 function mostrarGuia(travado) {
   $("guiaTitulo").textContent = travado ? "Religar em 3 toques" : "Ligar em 3 toques";
