@@ -19,3 +19,7 @@ Thumbs.db
 
 # Sobra de um 'npm i' (o projeto não usa Node)
 package-lock.json
+
+# Token do Supabase (só neste PC, nunca no Git)
+.supabase-token*
+.smtp*

@@ -1,5 +1,5 @@
 // Bizu — conta: entrar com Google (ou e-mail com código) e completar o cadastro (nome e celular).
-// Obrigatório ao começar o teste grátis. Sem servidor configurado (config.js), tudo isso é pulado (modo local).
+// Obrigatório para usar o app quando há servidor ou Supabase em config.js. Sem nenhum dos dois, tudo isso é pulado (modo local).
 (function () {
   const SERVIDOR = ((window.BIZU_CONFIG || {}).servidor || "").replace(/\/$/, "");
   const B = window.Android, SES = "bizuSessao", CONTA = "bizuConta";
@@ -10,8 +10,98 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const aviso = t => (window.aviso ? window.aviso(t) : 0);
 
+  // ===== Supabase (contas, código por e-mail e cadastro), sem servidor próprio =====
+  // config.js: supabaseUrl + supabaseChave (a chave "anon public": pode ficar no app, quem protege é o RLS).
+  // As tabelas e funções estão em supabase/schema.sql.
+  const CFG = window.BIZU_CONFIG || {};
+  const SUPA = (CFG.supabaseUrl || "").replace(/\/$/, ""), SUPA_CHAVE = CFG.supabaseChave || "";
+  const ATIVO = !!(SERVIDOR || (SUPA && SUPA_CHAVE));
+  // E-mail e senha (padrão no Supabase): não depende de enviar e-mail. loginPorCodigo: true volta ao código de 6 números
+  // (precisa de SMTP próprio no Supabase, senão o e-mail não traz o código).
+  const SENHA = !!(SUPA && SUPA_CHAVE) && CFG.loginPorCodigo !== true;
+  const lerSes = () => { try { return JSON.parse(sessao()); } catch { return null; } };
+  function guardarSes(j) {
+    guardar(JSON.stringify({ access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000,
+      uid: j.user && j.user.id, email: j.user && j.user.email }));
+  }
+  async function supa(caminho, corpo, metodo, extra) {
+    const s = lerSes();
+    const h = Object.assign({ apikey: SUPA_CHAVE, "content-type": "application/json", authorization: "Bearer " + ((s && s.access) || SUPA_CHAVE) }, extra || {});
+    const r = await fetch(SUPA + caminho, { method: metodo || (corpo !== undefined ? "POST" : "GET"), headers: h, body: corpo !== undefined ? JSON.stringify(corpo) : undefined });
+    return { s: r.status, j: await r.json().catch(() => null) };
+  }
+  /** O acesso do Supabase vence em 1 hora: renova sozinho com o refresh token. */
+  async function renovar() {
+    const s = lerSes(); if (!s || !s.refresh) return false;
+    if (Date.now() < s.exp - 60000) return true;
+    const r = await supa("/auth/v1/token?grant_type=refresh_token", { refresh_token: s.refresh });
+    if (r.s !== 200 || !r.j || !r.j.access_token) { guardar(""); guardarConta(null); return false; }
+    guardarSes(r.j); return true;
+  }
+  const celular = t => { const d = String(t || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, ""); return d ? "+55" + d : ""; };
+  async function contaSupa() {
+    const s = lerSes();
+    const r = await supa(`/rest/v1/perfis?id=eq.${encodeURIComponent(s.uid)}&select=nome,telefone`);
+    if (r.s === 401) { guardar(""); guardarConta(null); return { _s: 401, codigo: "login" }; }
+    if (r.s !== 200) return { _s: r.s, erro: "Não consegui falar com o servidor." };
+    const p = (r.j || [])[0] || {};
+    return { _s: 200, email: s.email, nome: p.nome || "", telefone: p.telefone || "", perfilCompleto: !!(p.nome && p.telefone) };
+  }
+  async function entrouSupa(r, erro) {
+    if (r.s !== 200 || !r.j || !r.j.access_token) return { _s: r.s, erro };
+    guardarSes(r.j);
+    return { _s: 200, sessao: sessao(), conta: await contaSupa() };
+  }
+  /** Mesmas rotas do servidor/ (assim o resto do app não muda), feitas direto no Supabase. */
+  async function apiSupa(caminho, corpo, metodo) {
+    if (caminho === "/v1/login/email") {
+      const r = await supa("/auth/v1/otp", { email: corpo.email, create_user: true });
+      return r.s === 200 ? { _s: 200 } : { _s: r.s, erro: r.s === 429 ? "Muitos pedidos seguidos. Espere 1 minuto e tente de novo." : "Não consegui enviar o código." };
+    }
+    if (caminho === "/v1/login/senha") {
+      if (corpo.criar) {
+        const r = await supa("/auth/v1/signup", { email: corpo.email, password: corpo.senha });
+        if (r.s === 200 && r.j && r.j.access_token) return entrouSupa(r, "");
+        const m = JSON.stringify(r.j || "");
+        if (/already|registered|exists/i.test(m)) return { _s: 409, erro: "Esse e-mail já tem conta. Toque em \"Já tenho conta\" e entre com a senha." };
+        if (r.s === 200) return { _s: 403, erro: "Conta criada, mas o Supabase pediu confirmação por e-mail. Desligue \"Confirm email\" no painel do Supabase." };
+        if (/password/i.test(m)) return { _s: 422, erro: "A senha precisa ter pelo menos 6 letras ou números." };
+        return { _s: r.s, erro: r.s === 429 ? "Muitas tentativas. Espere 1 minuto." : "Não consegui criar a conta agora." };
+      }
+      const r = await supa("/auth/v1/token?grant_type=password", { email: corpo.email, password: corpo.senha });
+      if (r.s === 400 && /confirm/i.test(JSON.stringify(r.j || ""))) return { _s: 403, erro: "Essa conta ainda não foi confirmada por e-mail." };
+      return entrouSupa(r, r.s === 400 ? "E-mail ou senha errados." : r.s === 429 ? "Muitas tentativas. Espere 1 minuto." : "Não consegui entrar agora.");
+    }
+    if (caminho === "/v1/login/codigo")
+      return entrouSupa(await supa("/auth/v1/verify", { type: "email", email: corpo.email, token: corpo.codigo }), "Código errado ou vencido. Peça outro.");
+    if (caminho === "/v1/login/google")
+      return entrouSupa(await supa("/auth/v1/token?grant_type=id_token", { provider: "google", id_token: corpo.idToken }), "Não consegui entrar com o Google.");
+    if (caminho === "/v1/suporte") {
+      const r = await supa("/rest/v1/rpc/abrir_suporte", { p_email: corpo.email, p_assunto: corpo.assunto, p_mensagem: corpo.mensagem,
+        p_nome: corpo.nome || null, p_telefone: corpo.telefone || null });
+      return r.s === 200 ? { _s: 200, protocolo: r.j } : { _s: r.s, erro: "Não consegui enviar agora." };
+    }
+    // Daqui para baixo precisa estar logado
+    if (!(await renovar())) return { _s: 401, codigo: "login" };
+    const s = lerSes();
+    if (caminho === "/v1/conta" && metodo === "PUT") {
+      const r = await supa("/rest/v1/perfis", { id: s.uid, email: s.email, nome: corpo.nome, telefone: celular(corpo.telefone) }, "POST",
+        { prefer: "resolution=merge-duplicates,return=minimal" });
+      if (r.s >= 200 && r.s < 300) return contaSupa();
+      return { _s: r.s, erro: r.s === 409 ? "Esse celular já está em outra conta. Use outro ou fale com o suporte." : "Não consegui salvar." };
+    }
+    if (caminho === "/v1/conta" && metodo === "DELETE") {
+      const r = await supa("/rest/v1/rpc/apagar_minha_conta", {});
+      return r.s >= 200 && r.s < 300 ? { _s: 200 } : { _s: r.s, erro: "Não consegui apagar agora." };
+    }
+    if (caminho === "/v1/conta") return contaSupa();
+    if (caminho === "/v1/sair") { await supa("/auth/v1/logout", {}); return { _s: 200 }; }
+    return { _s: 404 };
+  }
+
   /** Chama o servidor já com a sessão. Sempre devolve um objeto; `_s` é o status HTTP. Lança erro se não houver internet. */
   async function api(caminho, corpo, metodo) {
+    if (SUPA && SUPA_CHAVE) return apiSupa(caminho, corpo, metodo);
     const h = { "content-type": "application/json" }, t = sessao(); if (t) h.authorization = "Bearer " + t;
     const r = await fetch(SERVIDOR + caminho, { method: metodo || (corpo !== undefined ? "POST" : "GET"), headers: h, body: corpo !== undefined ? JSON.stringify(corpo) : undefined });
     const j = await r.json().catch(() => ({})); j._s = r.status;
@@ -29,7 +119,6 @@
   const topo = (img, curto) => `<div class="topo${curto ? " curto" : ""}"><img src="img/${img}.webp" alt=""></div>`;
   const voltar = a => `<button class="voltar-c" data-a="${a}">‹ Voltar</button>`;
   const LEGAL = '<p class="mini">Usamos seu e-mail e celular só para identificar sua conta e avisar sobre o teste e a cobrança. Ao continuar você aceita os Termos de uso e a Política de privacidade.</p>';
-  const CFG = window.BIZU_CONFIG || {};
   const SUPORTE_CONTATO = () => (CFG.suporteWhatsapp ? `<a class="sec" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://wa.me/${esc(CFG.suporteWhatsapp)}" target="_blank" rel="noopener">Prefere WhatsApp? Chamar agora</a>` : "") + (CFG.suporteEmail ? `<p class="mini">Ou escreva para <a href="mailto:${esc(CFG.suporteEmail)}">${esc(CFG.suporteEmail)}</a></p>` : "");
   const erro = '<p class="erro-c" id="erroC" role="alert" aria-live="polite"></p>';
 
@@ -43,6 +132,17 @@
         <button class="link" data-a="ajuda" style="margin-top:auto">Não consigo entrar</button>${LEGAL}</div></div>`;
     },
     email() {
+      if (SENHA) {
+        const criar = ctx.criar !== false;
+        return `<div class="tela">${voltar("entrar")}${topo("ativo", true)}<div class="corpo"><h1>${criar ? "Crie sua conta" : "Entre na sua conta"}</h1>
+          <p class="sub">${criar ? "Use seu e-mail e crie uma senha. Com eles você entra no Bizu em qualquer celular." : "Use o e-mail e a senha que você cadastrou."}</p>
+          <div><label for="inEmail">E-mail</label><input id="inEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="voce@email.com" value="${esc(ctx.email)}"></div>
+          <div><label for="inSenha">${criar ? "Crie uma senha" : "Senha"}</label><input id="inSenha" type="password" autocomplete="${criar ? "new-password" : "current-password"}" placeholder="${criar ? "Pelo menos 6 letras ou números" : "Sua senha"}"></div>
+          <button class="link" data-a="verSenha" id="btnVerSenha" style="align-self:flex-start;margin-top:-6px">Mostrar senha</button>${erro}
+          <button class="cta" data-a="enviar" id="btnEnviar">${criar ? "Criar conta" : "Entrar"}</button>
+          <button class="link" data-a="trocarModo">${criar ? "Já tenho conta" : "Ainda não tenho conta"}</button>
+          <button class="link" data-a="ajuda">${criar ? "Precisa de ajuda?" : "Esqueci minha senha"}</button></div></div>`;
+      }
       return `<div class="tela">${voltar("entrar")}${topo("ativo", true)}<div class="corpo"><h1>Qual é o seu e-mail?</h1><p class="sub">Vou te mandar um código de 6 números. Não precisa criar senha.</p>
         <div><label for="inEmail">E-mail</label><input id="inEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="voce@email.com" value="${esc(ctx.email)}"></div>${erro}
         <button class="cta" data-a="enviar" id="btnEnviar">Enviar código</button><button class="link" data-a="ajuda">Não consigo entrar</button></div></div>`;
@@ -62,7 +162,8 @@
     ajuda() {
       const item = (t, d) => `<div class="card-c"><h3>${t}</h3><p>${d}</p></div>`;
       return `<div class="tela">${voltar("voltarAjuda")}${topo("susto", true)}<div class="corpo"><h1>Não consegue entrar?</h1><p class="sub">Quase sempre se resolve em um minuto. Veja o que combina com o seu caso.</p>
-        ${item("O código não chegou", "Confira se o e-mail está certo e olhe o spam e a aba Promoções. Espere 1 minuto e peça outro código. Cada código vale por 10 minutos.")}
+        ${SENHA ? item("Esqueci minha senha", "Fale com o suporte abaixo com o e-mail da conta, seu nome e o celular cadastrado. Eu confiro e libero uma senha nova.") +
+        item("Diz que o e-mail já tem conta", "Toque em <b>Já tenho conta</b> e entre com a senha que você criou.") : item("O código não chegou", "Confira se o e-mail está certo e olhe o spam e a aba Promoções. Espere 1 minuto e peça outro código. Cada código vale por 10 minutos.")}
         ${item("Troquei de celular", "Instale o Bizu, entre com o mesmo e-mail ou a mesma conta Google e toque em <b>Restaurar compra</b>. Sua assinatura volta sozinha.")}
         ${item("Entrei com o Google e não lembro qual conta", "Use a conta Google que recebe os e-mails do Google Play. Se tiver dúvida, tente com o seu e-mail principal.")}
         ${item("Perdi o acesso ao e-mail ou à conta Google", "Sem problema. Conte para mim e eu confiro seus dados e passo seu acesso para um e-mail novo.")}
@@ -92,7 +193,7 @@
 
   function abrir(tela) {
     ctx.tela = tela; el.innerHTML = T[tela](); el.hidden = false; document.body.style.overflow = "hidden"; el.scrollTop = 0;
-    const foco = { email: "inEmail", codigo: "inCod", perfil: ctx.conta && (ctx.conta.nome || ctx.conta.nomeSugerido) ? "inTel" : "inNome" }[tela];
+    const foco = { email: ctx.email && SENHA ? "inSenha" : "inEmail", codigo: "inCod", perfil: ctx.conta && (ctx.conta.nome || ctx.conta.nomeSugerido) ? "inTel" : "inNome" }[tela];
     foco && setTimeout(() => { const i = document.getElementById(foco); i && i.focus(); }, 60);
     const tel = document.getElementById("inTel"); tel && tel.addEventListener("input", () => { tel.value = mascara(tel.value); });
     if (tela === "codigo") esperar();
@@ -133,9 +234,19 @@
     },
     fechar, entrar: () => abrir("entrar"), email: () => abrir("email"),
     google: () => { msg(""); B.entrarComGoogle(); },
+    verSenha() { const i = document.getElementById("inSenha"), b = document.getElementById("btnVerSenha"); const ver = i.type === "password"; i.type = ver ? "text" : "password"; b.textContent = ver ? "Esconder senha" : "Mostrar senha"; },
+    trocarModo() { const e = document.getElementById("inEmail"); ctx.email = e ? e.value.trim() : ctx.email; ctx.criar = ctx.criar === false; abrir("email"); },
     async enviar() {
       const email = document.getElementById("inEmail").value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return msg("Digite um e-mail válido.");
+      if (SENHA) {
+        const senha = document.getElementById("inSenha").value, criar = ctx.criar !== false, rotulo = criar ? "Criar conta" : "Entrar";
+        if (senha.length < 6) return msg("A senha precisa ter pelo menos 6 letras ou números.");
+        ctx.email = email; ocupar("btnEnviar", true, criar ? "Criando…" : "Entrando…");
+        try { const j = await api("/v1/login/senha", { email, senha, criar }); if (j.sessao) entrou(j); else { msg(j.erro || "Não consegui entrar."); ocupar("btnEnviar", false, rotulo); } }
+        catch { offline(); ocupar("btnEnviar", false, rotulo); }
+        return;
+      }
       ctx.email = email; ocupar("btnEnviar", true, "Enviando…");
       try { const j = await api("/v1/login/email", { email }); if (j._s === 200) abrir("codigo"); else { msg(j.erro || "Não consegui enviar o código."); ocupar("btnEnviar", false, "Enviar código"); } }
       catch { offline(); ocupar("btnEnviar", false, "Enviar código"); }
@@ -175,7 +286,7 @@
 
   /** Garante conta logada e com cadastro completo; só então roda `depois`. Sem servidor, roda direto (modo local). */
   async function garantir(depois) {
-    if (!SERVIDOR) { depois(); return; }
+    if (!ATIVO) { depois(); return; }
     ctx.depois = depois;
     if (!sessao()) { abrir("entrar"); return; }
     try {
@@ -191,12 +302,12 @@
   // Cartão "Minha conta" em Ajustes
   const crit = document.getElementById("ajConta") || document.getElementById("crit"); // dentro do menu de Ajustes
   const card = document.createElement("div"); card.className = "card"; card.id = "contaCard";
-  if (SERVIDOR && crit) crit.prepend(card);
+  if (ATIVO && crit) crit.prepend(card);
   const ajudaCard = document.createElement("div"); ajudaCard.className = "card"; ajudaCard.id = "ajudaCard";
   ajudaCard.innerHTML = '<h3>Ajuda e suporte</h3><p class="desc">Dúvida, cobrança ou problema para entrar? Fale comigo.</p><button class="btn sec" id="cAjuda">Falar com o suporte</button>';
-  if (SERVIDOR && crit) { crit.appendChild(ajudaCard); ajudaCard.querySelector("#cAjuda").onclick = () => abrirSuporte("outro"); }
+  if (ATIVO && crit) { crit.appendChild(ajudaCard); ajudaCard.querySelector("#cAjuda").onclick = () => abrirSuporte("outro"); }
   function renderCard() {
-    if (!SERVIDOR) return;
+    if (!ATIVO) return;
     const c = lerConta();
     if (!sessao() || !c) { card.innerHTML = '<h3>Minha conta</h3><p class="desc">Entre para guardar sua assinatura e usar o Bizu em outro celular.</p><button class="btn sec" id="cEntrar">Entrar</button>'; card.querySelector("#cEntrar").onclick = () => garantir(() => {}); return; }
     card.innerHTML = `<h3>Minha conta</h3><div class="l"><span>Nome</span><b>${esc(c.nome || "—")}</b></div><div class="l"><span>E-mail</span><b>${esc(c.email)}</b></div><div class="l"><span>Celular</span><b>${esc(mascara((c.telefone || "").replace(/^\+55/, "")) || "—")}</b></div>
@@ -213,5 +324,5 @@
   renderCard();
 
   function abrirSuporte(assunto) { ctx.assunto = assunto || "outro"; ctx.de2 = "fora"; ctx.msg = ""; abrir("suporte"); }
-  window.Bizu = { abrirSuporte, servidor: SERVIDOR, api, garantirConta: garantir, logado: () => !!sessao() };
+  window.Bizu = { abrirSuporte, servidor: ATIVO ? (SERVIDOR || SUPA) : "", api, garantirConta: garantir, logado: () => !!sessao() };
 })();

@@ -8,7 +8,8 @@
   const SERVIDOR = ((window.BIZU_CONFIG || {}).servidor || "").replace(/\/$/, "");
   // Com servidor no ar, o cadastro é obrigatório: a oferta abre sozinha e não tem "Agora não".
   // Sem servidor não há como se cadastrar, então o app continua livre (senão ninguém entra).
-  const OBRIGATORIO = !!SERVIDOR;
+  const CFGA = window.BIZU_CONFIG || {};
+  const OBRIGATORIO = !!(SERVIDOR || (CFGA.supabaseUrl && CFGA.supabaseChave));
   const DIAS_TESTE = 7, CARENCIA = 3;
   const PRECO = { mensal: 10.90, anual: 118.80 };
   const CUPONS = { BIZU30: 30 };
@@ -172,7 +173,11 @@
 
   const acoes = {
     fechar, oferta: () => abrir("oferta", { cupomAberto: false }), minha: () => abrir("minha"), recibos: () => abrir("recibos"), trocar: () => abrir("trocar"), cancelar: () => abrir("cancelar"),
-    pagar: () => { const ir = () => abrir("pagamento"); if (window.Bizu && Bizu.servidor) Bizu.garantirConta(ir); else ir(); }, confirmar: iniciar,
+    pagar: () => {
+      // Cobrança ainda desligada (ENFORCAR = false): com o cadastro feito, o teste grátis começa direto.
+      const ir = () => (OBRIGATORIO && !ENFORCAR ? gravarTeste() : abrir("pagamento"));
+      if (window.Bizu && Bizu.servidor) Bizu.garantirConta(ir); else ir();
+    }, confirmar: iniciar,
     cupom: () => { ctx.cupomAberto = !ctx.cupomAberto; ctx.erro = ""; desenhar(); const i = $i(); i && i.focus(); },
     "cupom-ok": async () => {
       const c = ($i().value || "").trim().toUpperCase();
@@ -225,7 +230,11 @@
 
   // Primeira oferta: logo depois do onboarding (ou, se ele já foi visto, na primeira abertura com esta versão)
   const jaVista = () => { try { return localStorage.getItem(VISTA) === "1"; } catch { return true; } };
-  const ofertar = () => { if (ler().estado === "nenhuma" && (OBRIGATORIO || !jaVista())) abrir("oferta"); };
+  const ofertar = () => {
+    // Cadastro obrigatório: sem conta, ninguém usa o app (com teste salvo no aparelho, só pede para entrar de novo).
+    if (OBRIGATORIO && window.Bizu && !Bizu.logado()) { if (ler().estado === "nenhuma") abrir("oferta"); else Bizu.garantirConta(() => {}); return; }
+    if (ler().estado === "nenhuma" && (OBRIGATORIO || !jaVista())) abrir("oferta");
+  };
   document.addEventListener("bizu-intro-fim", ofertar);
   window.bizuAssinatura = { abrir, ler };
   verificar();
