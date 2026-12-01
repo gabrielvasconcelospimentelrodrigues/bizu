@@ -121,7 +121,7 @@ class RideReaderService : AccessibilityService() {
                     ultimoTextoLog["99-depois"] = texto
                     Diagnostico.log(this, "[99 depois da oferta] $texto")
                 }
-                if (RE_EM_ANDAMENTO.containsMatchIn(texto)) concluir("aceita")
+                if (RE_EM_ANDAMENTO.containsMatchIn(texto)) concluir("aceita", decidiu = true)
             }
             processar(PACOTE_99, texto)
         }
@@ -143,14 +143,19 @@ class RideReaderService : AccessibilityService() {
         handler.postDelayed(tempoEsgotado, PRAZO_DECISAO_MS)
     }
 
-    private fun concluir(status: String) {
+    /**
+     * [decidiu] = o motorista tocou em aceitar/recusar (ou o 99 mostrou a viagem).
+     * Sem isso (oferta nova chegou, prazo acabou) o cartão fica: pode já ser o da oferta nova.
+     */
+    private fun concluir(status: String, decidiu: Boolean = false) {
         val p = pendente ?: return
         pendente = null
         handler.removeCallbacks(tempoEsgotado)
         Historico.marcar(this, p.momento, status)
-        if (status == "aceita") {
-            overlay.esconder()
-            aceitasRecentes[p.assinatura] = System.currentTimeMillis()
+        if (status == "aceita") aceitasRecentes[p.assinatura] = System.currentTimeMillis()
+        if (decidiu) {
+            val c = criterios()
+            if ((status == "aceita" && c.fecharAoAceitar) || (status == "recusada" && c.fecharAoRecusar)) overlay.esconder()
         }
         Diagnostico.log(this, "-> oferta ${p.momento}: $status")
     }
@@ -166,8 +171,8 @@ class RideReaderService : AccessibilityService() {
         }
         Diagnostico.log(this, "toque [${p.pacote}]: $txt")
         when { // recusar primeiro: "Não tenho interesse" contém "tenho interesse"
-            RE_RECUSAR.containsMatchIn(txt) -> concluir("recusada")
-            RE_ACEITAR.containsMatchIn(txt) -> concluir("aceita")
+            RE_RECUSAR.containsMatchIn(txt) -> concluir("recusada", decidiu = true)
+            RE_ACEITAR.containsMatchIn(txt) -> concluir("aceita", decidiu = true)
         }
     }
 

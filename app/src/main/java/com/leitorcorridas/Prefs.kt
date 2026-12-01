@@ -44,6 +44,7 @@ object Prefs {
         .put("mostrarEnderecos", c.mostrarEnderecos).put("mostrarMotivos", c.mostrarMotivos)
         .put("tamanhoFonte", c.tamanhoFonte).put("mapaPadrao", c.mapaPadrao).put("temaCartao", c.temaCartao)
         .put("avisoNotificacao", c.avisoNotificacao)
+        .put("tempoCartao", c.tempoCartao).put("fecharAoAceitar", c.fecharAoAceitar).put("fecharAoRecusar", c.fecharAoRecusar)
         .put("vozAtiva", c.vozAtiva).put("vozValor", c.vozValor).put("vozKm", c.vozKm)
         .put("vozHora", c.vozHora).put("vozLucro", c.vozLucro).put("vozAlertas", c.vozAlertas)
         .put("vozFiltro", c.vozFiltro).put("vozVelocidade", c.vozVelocidade).put("somAtivo", c.somAtivo)
@@ -91,6 +92,9 @@ object Prefs {
             mapaPadrao = j.optString("mapaPadrao", d.mapaPadrao),
             temaCartao = j.optString("temaCartao", d.temaCartao),
             avisoNotificacao = j.optBoolean("avisoNotificacao", d.avisoNotificacao),
+            tempoCartao = j.optString("tempoCartao", d.tempoCartao),
+            fecharAoAceitar = j.optBoolean("fecharAoAceitar", d.fecharAoAceitar),
+            fecharAoRecusar = j.optBoolean("fecharAoRecusar", d.fecharAoRecusar),
             vozAtiva = j.optBoolean("vozAtiva", d.vozAtiva),
             vozValor = j.optBoolean("vozValor", d.vozValor),
             vozKm = j.optBoolean("vozKm", d.vozKm),

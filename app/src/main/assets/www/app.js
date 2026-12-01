@@ -14,6 +14,7 @@ const PADRAO = {
   kmPorDia: 150, horasPorDia: 10, diasPorMes: 26,
   mostrarKm: true, mostrarHora: true, mostrarLucro: true, mostrarLucroPct: true, mostrarEnderecos: true, mostrarMotivos: true,
   tamanhoFonte: "M", mapaPadrao: "google", temaCartao: "auto", avisoNotificacao: false,
+  tempoCartao: "10", fecharAoAceitar: true, fecharAoRecusar: true,
   vozAtiva: true, vozValor: false, vozKm: true, vozHora: true, vozLucro: false, vozAlertas: true,
   vozFiltro: "todas", vozVelocidade: "normal", somAtivo: true,
   capturaAutomatica: true,
@@ -21,7 +22,7 @@ const PADRAO = {
 const CAMPOS_NUM = ["valorMinimo", "notaMinima", "maxKmBusca", "maxMinBusca", "maxKmTotal", "maxMinTotal",
   "precoCombustivel", "consumoKmL", "manutencaoPorKm", "custosFixos", "kmPorDia", "horasPorDia", "diasPorMes"];
 const CAMPOS_BOOL = ["appUber", "app99", "alertaParadas", "alertaPassageiroNovo", "mostrarKm", "mostrarHora", "mostrarLucro",
-  "mostrarLucroPct", "mostrarEnderecos", "mostrarMotivos", "avisoNotificacao", "vozAtiva", "vozValor", "vozKm", "vozHora", "vozLucro", "vozAlertas", "somAtivo", "capturaAutomatica"];
+  "mostrarLucroPct", "mostrarEnderecos", "mostrarMotivos", "avisoNotificacao", "fecharAoAceitar", "fecharAoRecusar", "vozAtiva", "vozValor", "vozKm", "vozHora", "vozLucro", "vozAlertas", "somAtivo", "capturaAutomatica"];
 const LUCRO_PCT_RUIM = 0.30, LUCRO_PCT_BOM = 0.50;
 
 const Store = {

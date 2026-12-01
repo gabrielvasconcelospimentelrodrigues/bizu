@@ -65,6 +65,9 @@ data class Criterios(
     val temaCartao: String = "auto",     // claro | escuro | auto (segue o modo escuro do celular)
     val avisoNotificacao: Boolean = false, // resumo da oferta também na barra de notificações
     val mapaPadrao: String = "google",   // google | waze
+    val tempoCartao: String = "10",      // segundos que o cartão fica na tela (5..30)
+    val fecharAoAceitar: Boolean = true, // some na hora em que a corrida é aceita
+    val fecharAoRecusar: Boolean = true, // some na hora em que a corrida é recusada
 
     // Áudio
     val vozAtiva: Boolean = true,

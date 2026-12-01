@@ -37,9 +37,13 @@ class OverlayManager(private val ctx: Context) {
         else handler.post { desenhar(o, a, app, c) }
     }
 
+    /** Quanto tempo o cartão fica na tela (Ajustes → Cartão da corrida). */
+    private var tempoMs = 10_000L
+
     private fun desenhar(o: RideOffer, a: Avaliacao, app: String, c: Criterios) {
         esconder()
         handler.removeCallbacksAndMessages(null)
+        tempoMs = (c.tempoCartao.toLongOrNull() ?: 10L).coerceIn(3L, 60L) * 1000
         val escala = when (c.tamanhoFonte) { "P" -> 0.85f; "G" -> 1.2f; else -> 1f }
 
         // Tema: claro, escuro (dirigir à noite) ou automático (segue o modo escuro do celular)
@@ -140,7 +144,7 @@ class OverlayManager(private val ctx: Context) {
                     } else {
                         aberto = endereco; abrirMapa(areaMapa, endereco, c.mapaPadrao, escala); pintarBotoes(v)
                     }
-                    adiarFechamento(if (aberto != null) 30_000 else 15_000)
+                    adiarFechamento(if (aberto != null) maxOf(tempoMs, 30_000) else tempoMs)
                 }
                 visoes += v to principal
                 botoes.addView(v, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
@@ -164,7 +168,7 @@ class OverlayManager(private val ctx: Context) {
         // Se o serviço acabou de ser desligado, o Android recusa a janela: não derruba o app.
         if (runCatching { wm.addView(cartao, params) }.isFailure) return
         view = cartao
-        adiarFechamento(15_000)
+        adiarFechamento(tempoMs)
     }
 
     private val fechar = Runnable { esconder() }
