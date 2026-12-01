@@ -61,5 +61,7 @@ dependencies {
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // FileProvider (compartilhar o backup). Mesma versão que o ML Kit já traz.
     implementation("androidx.core:core:1.9.0")
+    // Assinatura pelo Google Play (teste grátis, plano mensal e anual).
+    implementation("com.android.billingclient:billing:7.1.1")
     testImplementation("junit:junit:4.13.2")
 }

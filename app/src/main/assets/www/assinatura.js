@@ -82,6 +82,7 @@
     minha() {
       const s = ler(), e = s.estado;
       if (e === "nenhuma") return T.oferta();
+      if (e === "vencida") return T.acabou();
       const total = s.plano && s.inicio ? Math.max(1, Math.round((s.fim - s.inicio) / DIA)) : DIAS_TESTE, falta = dias(s.fim);
       const pct = Math.min(100, Math.max(4, (1 - falta / total) * 100));
       const box = e === "teste" ? `<div class="status-box"><small>TESTE GRÁTIS</small><h2>Faltam ${plural(falta)}</h2><div class="bar"><i style="width:${pct}%"></i></div><div class="ext"><span>Começou em ${fmt(s.inicio)}</span><span>Termina em ${fmt(s.fim)}</span></div></div>`
@@ -122,12 +123,30 @@
 
   function desenhar() { el.innerHTML = (T[ctx.tela] || T.oferta)(); }
 
-  function iniciar() {
+  function gravarTeste() {
     const s = { estado: "teste", plano: ctx.plano, inicio: Date.now(), fim: Date.now() + ctx.dias * DIA, cupom: ctx.cupom, pagamentos: [] };
-    if (B && B.iniciarAssinatura) { B.iniciarAssinatura(ctx.plano, ctx.dias, ctx.cupom || ""); }   // a ponte chama window.bizuAssinaturaOk()
     gravar(s); abrir("aprovado");
   }
-  window.bizuAssinaturaOk = () => { const s = ler(); if (s.estado === "nenhuma") iniciar(); else abrir("aprovado"); };
+  function iniciar() {
+    if (B && B.iniciarAssinatura) { aviso("Abrindo o Google Play…"); B.iniciarAssinatura(ctx.plano, ctx.dias, ctx.cupom || ""); return; }  // a resposta volta em bizuAssinaturaResultado
+    gravarTeste();   // sem ponte (navegador): simulado
+  }
+  // Resposta do Google Play (chamada pelo Android): "ok" | "cancelado" | "erro" | "restaurada" | "nenhuma"
+  window.bizuAssinaturaResultado = (estado, plano) => {
+    const s = ler();
+    if (estado === "ok") { if (plano) ctx.plano = plano; gravarTeste(); }
+    else if (estado === "cancelado") aviso("Assinatura não concluída");
+    else if (estado === "erro") aviso("Não consegui falar com o Google Play. Tente de novo.");
+    else if (estado === "restaurada") {
+      if (s.estado === "nenhuma" || s.estado === "vencida") { s.estado = "ativa"; s.plano = s.plano || "mensal"; s.inicio = Date.now(); s.fim = Date.now() + (s.plano === "anual" ? 365 : 30) * DIA; gravar(s); }
+      else if (Date.now() >= s.fim) { s.estado = "ativa"; s.fim = Date.now() + (s.plano === "anual" ? 365 : 30) * DIA; gravar(s); }
+      aviso("Assinatura encontrada"); atualizarBanner(); if (!el.hidden) abrir("minha");
+    } else if (estado === "nenhuma") {
+      if (s.estado !== "nenhuma" && Date.now() >= s.fim) { s.estado = "vencida"; gravar(s); if (ENFORCAR) abrir("acabou"); }
+      else if (!el.hidden) aviso("Nenhuma assinatura nesta conta Google");
+      atualizarBanner();
+    }
+  };
 
   const acoes = {
     fechar, oferta: () => abrir("oferta", { cupomAberto: false }), minha: () => abrir("minha"), recibos: () => abrir("recibos"), trocar: () => abrir("trocar"), cancelar: () => abrir("cancelar"),
@@ -172,6 +191,7 @@
   function verificar() {
     const s = ler();
     if (s.estado === "teste" && Date.now() >= s.fim && !(B && B.iniciarAssinatura)) { s.estado = "ativa"; s.fim += s.plano === "anual" ? 365 * DIA : 30 * DIA; (s.pagamentos = s.pagamentos || []).push({ ts: Date.now(), valor: PRECO[s.plano], plano: s.plano }); gravar(s); }
+    if (B && B.restaurarCompra && s.estado !== "nenhuma" && Date.now() >= s.fim) B.restaurarCompra();   // confere no Google Play
     atualizarBanner();
     if (ENFORCAR && !acesso(s) && el.hidden) abrir("acabou");
   }

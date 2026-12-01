@@ -43,6 +43,9 @@ class MainActivity : Activity() {
         setContentView(web)
     }
 
+    /** Roda um trecho de JavaScript na interface (precisa ser na thread principal). */
+    fun js(codigo: String) = runOnUiThread { web.evaluateJavascript(codigo, null) }
+
     override fun onResume() {
         super.onResume()
         web.evaluateJavascript("typeof atualizarStatus==='function'&&atualizarStatus()", null)
@@ -68,6 +71,30 @@ class MainActivity : Activity() {
 
 /** Métodos que o PWA pode chamar via window.Android.* */
 class Ponte(private val ctx: Context) {
+
+    private fun avisarAssinatura(estado: String, plano: String) {
+        (ctx as? MainActivity)?.js("typeof bizuAssinaturaResultado==='function'&&bizuAssinaturaResultado(${JSONObject.quote(estado)},${JSONObject.quote(plano)})")
+    }
+
+    /** Abre o pagamento do Google Play. A resposta volta em window.bizuAssinaturaResultado. */
+    @JavascriptInterface
+    fun iniciarAssinatura(plano: String, dias: Int, cupom: String) {
+        val act = ctx as? Activity ?: return
+        Assinaturas.iniciar(act, plano, dias, this::avisarAssinatura)
+    }
+
+    @JavascriptInterface
+    fun restaurarCompra() {
+        val act = ctx as? Activity ?: return
+        Assinaturas.restaurar(act, this::avisarAssinatura)
+    }
+
+    @JavascriptInterface
+    fun abrirAssinaturasPlay() {
+        ctx.startActivity(Intent(Intent.ACTION_VIEW,
+            Uri.parse("https://play.google.com/store/account/subscriptions?sku=${Assinaturas.PRODUTO}&package=${ctx.packageName}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
 
     @JavascriptInterface
     fun getCriterios(): String = Prefs.paraJson(Prefs.carregar(ctx)).toString()
