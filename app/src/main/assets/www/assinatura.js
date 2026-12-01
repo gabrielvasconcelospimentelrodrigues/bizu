@@ -1,0 +1,188 @@
+// Bizu — assinatura: 7 dias grátis, depois R$ 10,90/mês ou R$ 118,80/ano (R$ 9,90/mês).
+// ATENÇÃO: a cobrança real (Google Play Billing) ainda não está ligada. Enquanto não existir a ponte
+// Android.iniciarAssinatura(plano, dias, cupom), tudo é SIMULADO no aparelho (localStorage) e o app
+// NÃO bloqueia ninguém (ENFORCAR = false). Os cupons abaixo também são só de teste: o certo é validar no servidor.
+(function () {
+  const ENFORCAR = false;
+  const DIAS_TESTE = 7, CARENCIA = 3;
+  const PRECO = { mensal: 10.90, anual: 118.80 };
+  const CUPONS = { BIZU30: 30 };
+  const DIA = 864e5, KEY = "bizuAssinatura", VISTA = "bizuOfertaVista";
+  const B = window.Android;
+  const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const fmt = ts => new Date(ts).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "");
+  const ler = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { estado: "nenhuma" }; } catch { return { estado: "nenhuma" }; } };
+  const gravar = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+  const dias = ts => Math.max(0, Math.ceil((ts - Date.now()) / DIA));
+  const plural = n => n + (n === 1 ? " dia" : " dias");
+  const nomePlano = p => p === "anual" ? "Bizu anual" : "Bizu mensal";
+  const precoTxt = p => p === "anual" ? `${brl(PRECO.anual)} por ano` : `${brl(PRECO.mensal)} por mês`;
+
+  const el = document.createElement("div");
+  el.id = "ass"; el.hidden = true;
+  el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Assinatura do Bizu");
+  document.body.appendChild(el);
+  let ctx = { plano: "mensal", cupom: null, dias: DIAS_TESTE, cupomAberto: false, erro: "", forma: "play", tela: "" };
+
+  const CHECK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const topo = (img, etq, escuro) => `<div class="topo${escuro ? " escuro" : ""}">${etq ? `<span class="etq">${etq}</span>` : ""}<img src="img/${img}.webp" alt=""></div>`;
+  const voltar = a => `<button class="voltar-as" data-a="${a}">‹ Voltar</button>`;
+  const L = (k, v) => `<div class="l"><span>${k}</span><b>${v}</b></div>`;
+  const acesso = s => {
+    const agora = Date.now();
+    if (s.estado === "teste" || s.estado === "ativa" || s.estado === "cancelada") return agora < s.fim;
+    if (s.estado === "falha") return agora < s.fim + CARENCIA * DIA;
+    return false;
+  };
+
+  function abrir(tela, extra) { ctx.tela = tela; Object.assign(ctx, extra || {}); desenhar(); el.hidden = false; document.body.style.overflow = "hidden"; el.scrollTop = 0; }
+  function fechar() { el.hidden = true; document.body.style.overflow = ""; try { localStorage.setItem(VISTA, "1"); } catch {} atualizarBanner(); if (window.renderInicio) window.renderInicio(); }
+
+  const planosHTML = () => `<div class="planos" role="radiogroup" aria-label="Plano">
+    <button class="plano" role="radio" aria-checked="${ctx.plano === "mensal"}" data-a="plano:mensal"><span class="nome">Mensal</span><b>${brl(PRECO.mensal)}</b><small>por mês</small></button>
+    <button class="plano" role="radio" aria-checked="${ctx.plano === "anual"}" data-a="plano:anual"><span class="eco">Economize ${brl(PRECO.mensal * 12 - PRECO.anual).replace(",00", "")}</span><span class="nome">Anual</span><b>${brl(PRECO.anual / 12)}</b><small>por mês, ${brl(PRECO.anual)} por ano</small></button></div>`;
+
+  const T = {
+    oferta() {
+      const d = ctx.dias, fim = Date.now() + d * DIA, aviso = fim - 2 * DIA;
+      const cobra = `Começa a cobrança de ${precoTxt(ctx.plano)}. Se cancelar antes, não paga nada.`;
+      return `<div class="tela">${topo("festa", `${d} DIAS GRÁTIS`)}<div class="corpo">
+        <h1>Teste o Bizu por ${d} dias, sem pagar nada</h1>
+        ${ctx.cupom ? `<div class="ok-as">${CHECK}Cupom ${ctx.cupom} aplicado: ${d} dias grátis</div>` : ""}
+        ${planosHTML()}
+        <div class="linha-tempo">
+          <div class="passo-t"><i style="background:#12A150"></i><div><b>Hoje</b><span>Você libera o Bizu completo: cartão, lucro, histórico e backup.</span></div></div>
+          <div class="passo-t"><i style="background:#F5B100"></i><div><b>${fmt(aviso)}</b><span>Eu te aviso antes do teste acabar.</span></div></div>
+          <div class="passo-t"><i style="background:#6F2DCD"></i><div><b>${fmt(fim)}</b><span>${cobra}</span></div></div></div>
+        ${ctx.cupomAberto ? `<div class="campo-as"><input id="inCupom" aria-label="Código do cupom" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off"><button class="sec" style="padding:0 18px" data-a="cupom-ok">Aplicar</button></div>${ctx.erro ? `<p class="erro-as" role="alert">${ctx.erro}</p>` : ""}` : ""}
+        <button class="cta" data-a="pagar">Começar ${d} dias grátis</button>
+        <p class="mini">Cobrança pelo Google Play. Cancele quando quiser em Assinaturas.</p>
+        <div class="linhas"><button class="link" data-a="cupom">${ctx.cupom ? "Trocar cupom" : "Tem um cupom?"}</button><button class="link" data-a="restaurar">Restaurar compra</button>
+        ${ENFORCAR ? "" : '<button class="link" data-a="fechar">Agora não</button>'}</div></div></div>`;
+    },
+    pagamento() {
+      const op = (id, t, s, off) => `<button class="opcao" role="radio" aria-checked="${ctx.forma === id}" ${off ? "disabled" : `data-a="forma:${id}"`}><span><b>${t}</b><small>${s}</small></span>${off ? '<span class="breve-as">Em breve</span>' : '<span class="r"></span>'}</button>`;
+      return `<div class="tela">${voltar("oferta")}<div class="corpo" style="padding-top:8px"><h1>Forma de pagamento</h1><p class="sub">Escolha como pagar depois dos ${ctx.dias} dias grátis.</p>
+        <div class="quadro">${L(nomePlano(ctx.plano), precoTxt(ctx.plano))}${L("Teste grátis", plural(ctx.dias))}${L("Primeira cobrança", fmt(Date.now() + ctx.dias * DIA))}${L("Hoje você paga", "R$ 0,00")}</div>
+        <div role="radiogroup" aria-label="Forma de pagamento" style="display:flex;flex-direction:column;gap:10px">
+          ${op("play", "Google Play", "O jeito mais simples: usa o cartão da sua conta Google.")}
+          ${op("pix", "Pix Automático", "Você autoriza uma vez e eu cobro todo mês no Pix.", true)}
+          ${op("cartao", "Cartão de crédito", "Cobrado todo mês no mesmo cartão.", true)}</div>
+        <button class="cta" data-a="confirmar" style="margin-top:auto">Continuar</button>
+        <p class="mini">Ao continuar, você aceita os Termos de uso e a Política de privacidade.</p></div></div>`;
+    },
+    aprovado() {
+      const s = ler();
+      return `<div class="tela">${topo("festa", "", true)}<div class="corpo"><h1>Tudo certo, bem-vindo!</h1>
+        <p class="sub">Seu teste grátis começou. Você tem ${plural(dias(s.fim))} para usar o Bizu completo.</p>
+        <div class="quadro">${L("Plano", nomePlano(s.plano))}${L("Primeira cobrança", fmt(s.fim))}${L("Valor", precoTxt(s.plano))}</div>
+        ${B && B.iniciarAssinatura ? "" : '<p class="mini">Modo de teste: nenhuma cobrança real foi feita.</p>'}
+        <button class="cta roxo" data-a="fechar" style="margin-top:auto">Usar o Bizu</button></div></div>`;
+    },
+    minha() {
+      const s = ler(), e = s.estado;
+      if (e === "nenhuma") return T.oferta();
+      const total = s.plano && s.inicio ? Math.max(1, Math.round((s.fim - s.inicio) / DIA)) : DIAS_TESTE, falta = dias(s.fim);
+      const pct = Math.min(100, Math.max(4, (1 - falta / total) * 100));
+      const box = e === "teste" ? `<div class="status-box"><small>TESTE GRÁTIS</small><h2>Faltam ${plural(falta)}</h2><div class="bar"><i style="width:${pct}%"></i></div><div class="ext"><span>Começou em ${fmt(s.inicio)}</span><span>Termina em ${fmt(s.fim)}</span></div></div>`
+        : e === "ativa" ? `<div class="status-box ok"><small>ASSINATURA ATIVA</small><h2>${nomePlano(s.plano)}</h2><div class="ext"><span>Próxima cobrança em ${fmt(s.fim)}</span></div></div>`
+        : e === "falha" ? `<div class="status-box falha"><small>COBRANÇA RECUSADA</small><h2>Atualize o pagamento</h2><div class="ext"><span>Acesso liberado até ${fmt(s.fim + CARENCIA * DIA)}</span></div></div>`
+        : `<div class="status-box"><small>CANCELADA</small><h2>Acesso até ${fmt(s.fim)}</h2></div>`;
+      const linhas = e === "teste" ? L("Plano", nomePlano(s.plano)) + L("Depois do teste", precoTxt(s.plano)) + L("Primeira cobrança", fmt(s.fim)) + L("Pagamento", "Google Play")
+        : e === "cancelada" ? L("Plano", nomePlano(s.plano)) + L("Sem nova cobrança", "Cancelada")
+        : L("Plano", nomePlano(s.plano)) + L("Valor", precoTxt(s.plano)) + L(e === "falha" ? "Última tentativa" : "Próxima cobrança", fmt(s.fim)) + L("Pagamento", "Google Play");
+      const up = s.plano === "mensal" && e !== "cancelada" ? `<div class="quadro" style="display:flex;align-items:center;gap:12px;padding:14px 16px"><div style="flex:1"><b>Plano anual por ${brl(PRECO.anual / 12)} por mês</b><div class="sub" style="font-size:13px;margin-top:3px">Pague ${brl(PRECO.anual)} uma vez por ano e economize ${brl(PRECO.mensal * 12 - PRECO.anual)}.</div></div><button class="sec" style="height:44px;padding:0 18px" data-a="trocar">Ver</button></div>` : "";
+      return `<div class="tela">${voltar("fechar")}<div class="corpo" style="padding-top:8px"><h1>Minha assinatura</h1>${box}<div class="quadro">${linhas}</div>${up}
+        <button class="cta roxo" data-a="gerenciar">Gerenciar no Google Play</button>
+        <button class="sec" data-a="restaurar">Restaurar compra</button>
+        <button class="sec" data-a="recibos">Pagamentos e recibos</button>
+        ${e === "cancelada" ? '<button class="cta" data-a="oferta">Voltar a assinar</button>' : '<button class="perigo" data-a="cancelar">Cancelar assinatura</button>'}
+        <p class="mini">Para cancelar, abra Assinaturas no Google Play antes da cobrança para não ser cobrado.</p></div></div>`;
+    },
+    trocar() {
+      return `<div class="tela">${voltar("minha")}<div class="corpo" style="padding-top:8px"><h1>Trocar de plano</h1><p class="sub">A mudança vale na próxima cobrança.</p>${planosHTML()}
+        <button class="cta roxo" data-a="trocar-ok" style="margin-top:auto">Confirmar plano</button></div></div>`;
+    },
+    cancelar() {
+      return `<div class="tela">${topo("dormindo", "", true)}<div class="corpo"><h1>Quer mesmo cancelar?</h1><p class="sub">Você continua com acesso até ${fmt(ler().fim)}. Depois disso, deixa de ter:</p>
+        <ul class="perde"><li>O cartão do semáforo na Uber e no 99</li><li>O lucro de cada corrida</li><li>Os avisos por voz e som</li></ul>
+        <button class="cta" data-a="minha" style="margin-top:auto">Manter minha assinatura</button><button class="perigo" data-a="cancelar-ok">Cancelar assinatura</button></div></div>`;
+    },
+    recibos() {
+      const r = ler().pagamentos || [];
+      return `<div class="tela">${voltar("minha")}<div class="corpo" style="padding-top:8px"><h1>Pagamentos e recibos</h1>
+        ${r.length ? `<div class="quadro">${r.map(p => L(fmt(p.ts), `${brl(p.valor)} · ${p.plano}`)).join("")}</div>` : '<p class="sub">Nenhum pagamento ainda. Durante o teste grátis nada é cobrado.</p>'}
+        <p class="mini">Os recibos oficiais ficam no Google Play, em Pagamentos e assinaturas.</p></div></div>`;
+    },
+    acabou() {
+      return `<div class="tela">${topo("dormindo", "", true)}<div class="corpo"><h1>Seu teste acabou</h1><p class="sub">O Bizu foi dormir. Assine para ele voltar a ler as ofertas e dar o palpite certo.</p>${planosHTML()}
+        <button class="cta" data-a="pagar" style="margin-top:auto">Assinar agora</button><button class="link" data-a="restaurar">Restaurar compra</button></div></div>`;
+    },
+  };
+
+  function desenhar() { el.innerHTML = (T[ctx.tela] || T.oferta)(); }
+
+  function iniciar() {
+    const s = { estado: "teste", plano: ctx.plano, inicio: Date.now(), fim: Date.now() + ctx.dias * DIA, cupom: ctx.cupom, pagamentos: [] };
+    if (B && B.iniciarAssinatura) { B.iniciarAssinatura(ctx.plano, ctx.dias, ctx.cupom || ""); }   // a ponte chama window.bizuAssinaturaOk()
+    gravar(s); abrir("aprovado");
+  }
+  window.bizuAssinaturaOk = () => { const s = ler(); if (s.estado === "nenhuma") iniciar(); else abrir("aprovado"); };
+
+  const acoes = {
+    fechar, oferta: () => abrir("oferta", { cupomAberto: false }), minha: () => abrir("minha"), recibos: () => abrir("recibos"), trocar: () => abrir("trocar"), cancelar: () => abrir("cancelar"),
+    pagar: () => abrir("pagamento"), confirmar: iniciar,
+    cupom: () => { ctx.cupomAberto = !ctx.cupomAberto; ctx.erro = ""; desenhar(); const i = $i(); i && i.focus(); },
+    "cupom-ok": () => {
+      const c = ($i().value || "").trim().toUpperCase();
+      if (CUPONS[c]) { ctx.cupom = c; ctx.dias = CUPONS[c]; ctx.cupomAberto = false; ctx.erro = ""; } else ctx.erro = "Esse cupom não existe ou já venceu.";
+      desenhar();
+    },
+    "trocar-ok": () => { const s = ler(); s.plano = ctx.plano; gravar(s); abrir("minha"); },
+    "cancelar-ok": () => { const s = ler(); s.estado = "cancelada"; gravar(s); abrir("minha"); },
+    gerenciar: () => { if (B && B.abrirAssinaturasPlay) B.abrirAssinaturasPlay(); else window.open("https://play.google.com/store/account/subscriptions", "_blank"); },
+    restaurar: () => { if (B && B.restaurarCompra) B.restaurarCompra(); else aviso("Nenhuma compra encontrada nesta conta"); },
+  };
+  const $i = () => document.getElementById("inCupom");
+  const aviso = t => (window.aviso ? window.aviso(t) : 0);
+  el.addEventListener("click", e => {
+    const b = e.target.closest("[data-a]"); if (!b) return;
+    const [a, v] = b.dataset.a.split(":");
+    if (a === "plano") { ctx.plano = v; if (ctx.tela === "trocar") { desenhar(); } else desenhar(); }
+    else if (a === "forma") { ctx.forma = v; desenhar(); }
+    else if (acoes[a]) acoes[a]();
+  });
+
+  // Banner no Início e cartão em Ajustes
+  function atualizarBanner() {
+    const s = ler(), ini = document.getElementById("inicio"); if (!ini) return;
+    let b = document.getElementById("bannerAss");
+    const texto = s.estado === "teste" ? `Teste grátis: <b>faltam ${plural(dias(s.fim))}</b>` : s.estado === "falha" ? "<b>Cobrança recusada.</b> Atualize o pagamento" : s.estado === "nenhuma" ? "<b>Teste o Bizu por 7 dias grátis</b>" : "";
+    if (!texto) { b && b.remove(); return; }
+    if (!b) { b = document.createElement("button"); b.id = "bannerAss"; b.onclick = () => abrir("minha"); ini.prepend(b); }
+    b.className = s.estado === "falha" ? "alerta" : ""; b.innerHTML = `<span>${texto}</span><span class="ver">${s.estado === "nenhuma" ? "Começar" : "Ver plano"}</span>`;
+  }
+  const crit = document.getElementById("crit");
+  if (crit) {
+    const c = document.createElement("div"); c.className = "card";
+    c.innerHTML = '<h3>Minha assinatura</h3><p class="desc">Plano, teste grátis, pagamentos e recibos.</p><button class="btn sec" id="btnMinhaAss">Abrir minha assinatura</button>';
+    crit.prepend(c); c.querySelector("button").onclick = () => abrir("minha");
+  }
+
+  function verificar() {
+    const s = ler();
+    if (s.estado === "teste" && Date.now() >= s.fim && !(B && B.iniciarAssinatura)) { s.estado = "ativa"; s.fim += s.plano === "anual" ? 365 * DIA : 30 * DIA; (s.pagamentos = s.pagamentos || []).push({ ts: Date.now(), valor: PRECO[s.plano], plano: s.plano }); gravar(s); }
+    atualizarBanner();
+    if (ENFORCAR && !acesso(s) && el.hidden) abrir("acabou");
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) verificar(); });
+  setInterval(() => { if (!document.hidden) atualizarBanner(); }, 60000);
+
+  // Primeira oferta: logo depois do onboarding (ou, se ele já foi visto, na primeira abertura com esta versão)
+  const jaVista = () => { try { return localStorage.getItem(VISTA) === "1"; } catch { return true; } };
+  const ofertar = () => { if (ler().estado === "nenhuma" && !jaVista()) abrir("oferta"); };
+  document.addEventListener("bizu-intro-fim", ofertar);
+  window.bizuAssinatura = { abrir, ler };
+  verificar();
+  if (!document.getElementById("splash") && !document.getElementById("onb")) ofertar();
+})();

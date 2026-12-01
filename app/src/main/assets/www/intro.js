@@ -55,7 +55,7 @@
   onb.setAttribute("role", "dialog"); onb.setAttribute("aria-modal", "true"); onb.setAttribute("aria-label", "Como o Bizu funciona");
   document.body.appendChild(onb);
 
-  function fim() { marcar(); onb.hidden = true; document.body.style.overflow = ""; setTimeout(() => onb.remove(), 50); }
+  function fim() { marcar(); onb.hidden = true; document.body.style.overflow = ""; setTimeout(() => onb.remove(), 50); document.dispatchEvent(new Event("bizu-intro-fim")); }
   function desenhar() {
     const s = SLIDES[i], ultimo = i === SLIDES.length - 1;
     onb.innerHTML = `<div class="topo">

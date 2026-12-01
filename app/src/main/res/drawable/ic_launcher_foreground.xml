@@ -4,10 +4,10 @@
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <!-- corpo -->
-    <path android:fillColor="#26262B"
+    <path android:fillColor="#1F1833"
         android:pathData="M54,24 L54,24 A14,14 0 0 1 68,38 L68,70 A14,14 0 0 1 54,84 A14,14 0 0 1 40,70 L40,38 A14,14 0 0 1 54,24 Z" />
     <!-- luzes -->
     <path android:fillColor="#E5484D" android:pathData="M54,37 m-6,0 a6,6 0 1 1 12,0 a6,6 0 1 1 -12,0" />
-    <path android:fillColor="#F2B400" android:pathData="M54,54 m-6,0 a6,6 0 1 1 12,0 a6,6 0 1 1 -12,0" />
-    <path android:fillColor="#1E9E5A" android:pathData="M54,71 m-6,0 a6,6 0 1 1 12,0 a6,6 0 1 1 -12,0" />
+    <path android:fillColor="#FFC21A" android:pathData="M54,54 m-6,0 a6,6 0 1 1 12,0 a6,6 0 1 1 -12,0" />
+    <path android:fillColor="#12A150" android:pathData="M54,71 m-6,0 a6,6 0 1 1 12,0 a6,6 0 1 1 -12,0" />
 </vector>

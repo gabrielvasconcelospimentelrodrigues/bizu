@@ -52,10 +52,10 @@ class OverlayManager(private val ctx: Context) {
             "claro" -> false
             else -> (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         }
-        val corFundo = if (escuro) Color.parseColor("#1F1F24") else Color.WHITE
-        val corTexto = if (escuro) Color.parseColor("#F2F2F5") else CHUMBO
-        val corSub = if (escuro) Color.parseColor("#A0A0AA") else CINZA
-        val corBorda = if (escuro) Color.parseColor("#34343C") else LINHA
+        val corFundo = if (escuro) Color.parseColor("#1E1535") else Color.WHITE
+        val corTexto = if (escuro) Color.parseColor("#F5F2FC") else CHUMBO
+        val corSub = if (escuro) Color.parseColor("#B3AAC9") else CINZA
+        val corBorda = if (escuro) Color.parseColor("#3A2D5E") else LINHA
 
         fun texto(t: String, tam: Float, cor: Int = corTexto, negrito: Boolean = false) = TextView(ctx).apply {
             text = t; textSize = tam * escala; setTextColor(cor)
@@ -69,7 +69,7 @@ class OverlayManager(private val ctx: Context) {
         val cartao = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = fundo(corFundo, 20, corBorda)
+            background = fundo(corFundo, 24, corBorda)
             elevation = dp(10).toFloat()
             setOnClickListener { esconder() }
         }
@@ -85,7 +85,7 @@ class OverlayManager(private val ctx: Context) {
         topo.addView(texto("R$ %.2f • %dh%02d • %.1f km".format(o.valor, h, m, o.kmTotal).replace('.', ','), 16f, negrito = true).apply {
             maxLines = 1; ellipsize = TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        topo.addView(texto(ROTULO.getValue(a.veredito), 12f, Color.WHITE, true).apply {
+        topo.addView(texto(ROTULO.getValue(a.veredito), 12f, if (a.veredito == Veredito.MEDIA) Color.parseColor("#2B2000") else Color.WHITE, true).apply {
             setPadding(dp(10), dp(4), dp(10), dp(4)); background = fundo(cor(a.veredito), 12)
         })
         cartao.addView(topo)
@@ -249,13 +249,13 @@ class OverlayManager(private val ctx: Context) {
     }
 
     companion object {
-        val VERDE = Color.parseColor("#1E9E5A")
-        val AMARELO = Color.parseColor("#F2B400")
+        val VERDE = Color.parseColor("#12A150")
+        val AMARELO = Color.parseColor("#FFC21A")
         val VERMELHO = Color.parseColor("#E5484D")
-        val ROXO = Color.parseColor("#6D3FD8")
-        val CHUMBO = Color.parseColor("#26262B")
-        val CINZA = Color.parseColor("#6B6B76")
-        val LINHA = Color.parseColor("#E4E4EA")
+        val ROXO = Color.parseColor("#6F2DCD")
+        val CHUMBO = Color.parseColor("#1F1833")
+        val CINZA = Color.parseColor("#655F78")
+        val LINHA = Color.parseColor("#E6E0F3")
         val ROTULO = mapOf(Veredito.BOA to "BOA", Veredito.MEDIA to "MÉDIA", Veredito.RUIM to "RUIM")
         fun cor(v: Veredito) = when (v) { Veredito.BOA -> VERDE; Veredito.MEDIA -> AMARELO; Veredito.RUIM -> VERMELHO }
     }
