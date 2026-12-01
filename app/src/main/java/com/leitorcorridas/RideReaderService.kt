@@ -276,16 +276,18 @@ class RideReaderService : AccessibilityService() {
             narrador.falar(FraseVoz.montar(o, a, c), c.vozVelocidade, atrasoMs = if (c.somAtivo) 400 else 0)
     }
 
-    /** Mostra o cartão (e toca o áudio) com uma oferta de exemplo — botão "Ver exemplo" no app. */
+    /**
+     * Mostra o cartão (e toca o áudio) com uma oferta de exemplo — botão "Ver exemplo" no app.
+     * A cada toque mostra outra (boa, média, ruim, no padrão de custos). Endereços fictícios.
+     */
     fun mostrarExemplo() {
-        val o = OfferParser.parse(
-            "UberX R$ 26,25 4,95 (312) 5 min (1.8 km) Rua Rio Grande do Sul, Tibery, Uberlândia " +
-                "1 parada 30 minutos (18.6 km) Av. João Naves de Ávila, 2121, Santa Mônica, Uberlândia Aceitar"
-        ) ?: return
+        val (app, texto) = EXEMPLOS[exemplo++ % EXEMPLOS.size]
+        val o = OfferParser.parse(texto) ?: return
         val c = Prefs.carregar(this)
         val a = RideEvaluator.avaliar(o, c)
-        handler.post { overlay.mostrar(o, a, "uber", c); avisarComSom(o, a, c) }
+        handler.post { overlay.mostrar(o, a, app, c); avisarComSom(o, a, c) }
     }
+    private var exemplo = 0
 
     override fun onDestroy() {
         destruido = true
@@ -299,6 +301,15 @@ class RideReaderService : AccessibilityService() {
     }
 
     companion object {
+        /** Ofertas de exemplo (boa, média, ruim no padrão de custos), com endereços fictícios. */
+        private val EXEMPLOS = listOf(
+            "99" to "Pop R$ 22,40 4,92 • 68 corridas 4 min (1.2 km) Avenida das Flores, 400, Centro " +
+                "19 min (8.9 km) Rua dos Ipês, 100, Jardim América Aceitar",
+            "uber" to "UberX R$ 25,00 4,71 (88) Passageiro novo 8 min (4.6 km) Rua das Palmeiras, 500, Vila Nova " +
+                "16 min (7.4 km) R. das Acácias, 300, Bela Vista Aceitar",
+            "99" to "Pop R$ 8,90 4,85 • 120 corridas 11 min (3.4 km) Avenida Araguari, 1000, Centro " +
+                "12 min (4.1 km) Rua dos Ipês, 100, Jardim América Aceitar",
+        )
         private const val INTERVALO_MS = 150L
         private const val INTERVALO_IMAGEM_MS = 1_500L
         private const val PACOTE_99 = "com.app99.driver"

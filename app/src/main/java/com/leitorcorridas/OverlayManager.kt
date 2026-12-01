@@ -3,24 +3,38 @@ package com.leitorcorridas
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
-import android.net.Uri
-import android.webkit.WebView
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.WindowManager
+import android.webkit.WebView
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Cartão flutuante com a avaliação da oferta (tema claro: branco, cinza, chumbo e roxo).
- * Toque no cartão para fechar. Os botões de mapa abrem o Google Maps ou o Waze.
+ * Cartão flutuante com a avaliação da oferta: faixa colorida com o mascote, valor e lucro,
+ * "Bizu diz", números, para onde vai o dinheiro, lucro do dia, endereços e botões de mapa.
+ * Toque no cartão para fechar. Toque num endereço para ver o mapa sem sair da Uber/99.
  * Toques fora do cartão passam direto para a Uber/99 (FLAG_NOT_TOUCH_MODAL).
  */
 class OverlayManager(private val ctx: Context) {
@@ -56,103 +70,202 @@ class OverlayManager(private val ctx: Context) {
         val corTexto = if (escuro) Color.parseColor("#F5F2FC") else CHUMBO
         val corSub = if (escuro) Color.parseColor("#B3AAC9") else CINZA
         val corBorda = if (escuro) Color.parseColor("#3A2D5E") else LINHA
+        val corCaixa = if (escuro) Color.parseColor("#2E2150") else Color.parseColor("#F1ECFB")
+        val corRoxoTxt = if (escuro) Color.parseColor("#CDB8F7") else ROXO
+        fun corNum(v: Veredito) = when (v) {   // texto colorido legível no fundo do cartão
+            Veredito.BOA -> if (escuro) Color.parseColor("#4ADE80") else Color.parseColor("#0E7C3F")
+            Veredito.MEDIA -> if (escuro) Color.parseColor("#FFD666") else Color.parseColor("#8A5A00")
+            Veredito.RUIM -> if (escuro) Color.parseColor("#FF8A8E") else Color.parseColor("#C62828")
+        }
+        fun corPilula(v: Veredito) = when (v) {
+            Veredito.BOA -> if (escuro) Color.parseColor("#163D2A") else Color.parseColor("#E3F5EA")
+            Veredito.MEDIA -> if (escuro) Color.parseColor("#3D3214") else Color.parseColor("#FFF4D1")
+            Veredito.RUIM -> if (escuro) Color.parseColor("#4A1C24") else Color.parseColor("#FDE4E5")
+        }
 
-        fun texto(t: String, tam: Float, cor: Int = corTexto, negrito: Boolean = false) = TextView(ctx).apply {
+        fun texto(t: CharSequence, tam: Float, cor: Int = corTexto, negrito: Boolean = false) = TextView(ctx).apply {
             text = t; textSize = tam * escala; setTextColor(cor)
             if (negrito) typeface = Typeface.DEFAULT_BOLD
         }
         fun linha() = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        fun coluna() = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         fun fundo(cor: Int, raio: Number, borda: Int? = null) = GradientDrawable().apply {
             setColor(cor); cornerRadius = dp(raio).toFloat(); borda?.let { setStroke(dp(1), it) }
         }
+        fun espaco() = View(ctx)
+        fun reais(v: Double, sinal: Boolean = false) =
+            (if (sinal) (if (v < 0) "−" else "+") else (if (v < 0) "−" else "")) + "R$ %.2f".format(kotlin.math.abs(v)).replace('.', ',')
+        fun reaisInt(v: Double) = (if (v < 0) "−" else "") + "R$ %.0f".format(kotlin.math.abs(v))
+        fun dec(v: Double, casas: Int = 1) = "%.${casas}f".format(v).replace('.', ',')
+        val mt = { v: Number -> LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(v) } }
 
-        val cartao = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(14))
+        // ===== Estrutura: o mascote "sai" por cima da faixa, por isso o cartão começa um pouco abaixo =====
+        val sobra = dp(20 * escala)
+        val altFaixa = dp(66 * escala)
+        val raiz = FrameLayout(ctx).apply { clipChildren = false; clipToPadding = false }
+        val cartao = coluna().apply {
             background = fundo(corFundo, 24, corBorda)
             elevation = dp(10).toFloat()
+            outlineProvider = ViewOutlineProvider.BACKGROUND
+            clipToOutline = true
             setOnClickListener { esconder() }
         }
+        raiz.addView(cartao, FrameLayout.LayoutParams(-1, -2).apply { topMargin = sobra })
 
-        // Faixa do veredito
-        cartao.addView(View(ctx).apply { background = fundo(cor(a.veredito), 3) },
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(6)).apply { bottomMargin = dp(12) })
+        // ===== Faixa do veredito =====
+        val textoFaixa = if (a.veredito == Veredito.MEDIA) Color.parseColor("#2B2000") else Color.WHITE
+        val faixa = linha().apply {
+            setBackgroundColor(corFaixa(a.veredito))
+            setPadding(dp(16), 0, dp(16), 0)
+        }
+        faixa.addView(seloApp(app, escala), LinearLayout.LayoutParams(-2, dp(26 * escala)).apply { rightMargin = dp(10) })
+        val titulos = coluna()
+        titulos.addView(texto(ROTULO.getValue(a.veredito), 24f, textoFaixa, true).apply { includeFontPadding = false })
+        titulos.addView(texto(SUBTITULO.getValue(a.veredito), 12f, textoFaixa, true))
+        faixa.addView(titulos, LinearLayout.LayoutParams(0, -2, 1f))
+        faixa.addView(espaco(), LinearLayout.LayoutParams(dp(92 * escala), 1))
+        cartao.addView(faixa, LinearLayout.LayoutParams(-1, altFaixa))
 
-        // Cabeçalho: selo do app + resumo + veredito
-        val topo = linha()
-        topo.addView(seloApp(app, escala, if (escuro) corBorda else null),LinearLayout.LayoutParams(dp(38 * escala), dp(38 * escala)).apply { rightMargin = dp(10) })
-        val h = o.minTotal / 60; val m = o.minTotal % 60
-        topo.addView(texto("R$ %.2f • %dh%02d • %.1f km".format(o.valor, h, m, o.kmTotal).replace('.', ','), 16f, negrito = true).apply {
-            maxLines = 1; ellipsize = TextUtils.TruncateAt.END
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        topo.addView(texto(ROTULO.getValue(a.veredito), 12f, if (a.veredito == Veredito.MEDIA) Color.parseColor("#2B2000") else Color.WHITE, true).apply {
-            setPadding(dp(10), dp(4), dp(10), dp(4)); background = fundo(cor(a.veredito), 12)
-        })
-        cartao.addView(topo)
+        mascote(a.veredito)?.let { bmp ->
+            raiz.addView(ImageView(ctx).apply {
+                setImageBitmap(bmp); scaleType = ImageView.ScaleType.FIT_END
+                elevation = dp(11).toFloat(); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, FrameLayout.LayoutParams(dp(100 * escala), sobra + altFaixa).apply {
+                gravity = Gravity.TOP or Gravity.END; marginEnd = dp(8)
+            })
+        }
 
-        // Números, cada um com a sua cor
-        val numeros = linha().apply { setPadding(0, dp(12), 0, 0) }
+        val corpo = coluna().apply { setPadding(dp(16), dp(12), dp(16), dp(14)) }
+        cartao.addView(corpo)
+
+        // ===== Valor + lucro =====
+        val linhaValor = linha().apply { gravity = Gravity.BOTTOM }
+        linhaValor.addView(texto(reais(o.valor), 30f, negrito = true).apply { includeFontPadding = false })
+        linhaValor.addView(espaco(), LinearLayout.LayoutParams(0, 1, 1f))
+        if (c.mostrarLucro) {
+            val l = "Lucro ${reais(a.lucroEstimado, true)}" + if (c.mostrarLucroPct) " · ${"%.0f".format(a.lucroPct * 100).replace("-", "−")}%" else ""
+            linhaValor.addView(texto(l, 13f, corNum(a.corLucro), true).apply { setPadding(0, 0, 0, dp(3)) })
+        }
+        corpo.addView(linhaValor)
+        val resumo = "${dec(o.kmTotal)} km · ${tempo(o.minTotal)} no total" + (o.nota?.let { " · ★ ${dec(it, 2)}" } ?: "")
+        corpo.addView(texto(resumo, 12f, corSub), mt(2))
+
+        // ===== Bizu diz =====
+        if (c.mostrarMotivos) {
+            val frase = SpannableStringBuilder("Bizu diz: ").apply {
+                setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(ForegroundColorSpan(corRoxoTxt), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                append(BizuDiz.frase(o, a, c))
+            }
+            corpo.addView(texto(frase, 13f).apply {
+                background = fundo(corCaixa, 12); setPadding(dp(12), dp(10), dp(12), dp(10))
+                setLineSpacing(0f, 1.15f)
+            }, mt(12))
+        }
+
+        // ===== Números, cada um com a sua cor =====
+        val numeros = linha().apply { gravity = Gravity.TOP }
         fun numero(rotulo: String, valor: String, v: Veredito) {
-            val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-            col.addView(texto(rotulo, 12f, corSub))
+            val col = coluna()
+            col.addView(texto(rotulo, 11f, corSub))
             val l = linha()
-            l.addView(View(ctx).apply { background = fundo(cor(v), 4) },
-                LinearLayout.LayoutParams(dp(6), dp(18 * escala)).apply { rightMargin = dp(6) })
-            l.addView(texto(valor, 18f, negrito = true))
+            l.addView(View(ctx).apply { background = fundo(cor(v), 3) },
+                LinearLayout.LayoutParams(dp(4), dp(20 * escala)).apply { rightMargin = dp(6) })
+            l.addView(texto(valor, 20f, negrito = true))
             col.addView(l)
             numeros.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
         }
-        if (c.mostrarKm) numero("R$/km", "%.2f".format(a.porKm), a.corKm)
-        if (c.mostrarHora) numero("R$/hora", "%.0f".format(a.porHora), a.corHora)
-        if (c.mostrarLucro) numero("Lucro", "%.2f".format(a.lucroEstimado), a.corLucro)
-        if (c.mostrarLucroPct) numero("% Lucro", "%.0f%%".format(a.lucroPct * 100), a.corLucro)
-        if (numeros.childCount > 0) cartao.addView(numeros)
+        if (c.mostrarKm) numero("R$ por km", dec(a.porKm, 2), a.corKm)
+        if (c.mostrarHora) numero("R$ por hora", "%.0f".format(a.porHora), a.corHora)
+        if (c.mostrarLucroPct) numero("Lucro", "${"%.0f".format(a.lucroPct * 100)}%".replace("-", "−"), a.corLucro)
+        if (numeros.childCount > 0) corpo.addView(numeros, mt(12))
 
-        // Motivos (alertas)
-        if (c.mostrarMotivos && a.motivos.isNotEmpty()) cartao.addView(texto(a.motivos.joinToString(" · "), 13f, corSub).apply {
-            setPadding(0, dp(10), 0, 0)
-        })
-
-        // Endereços + botões de mapa
-        if (c.mostrarEnderecos) {
-            o.embarque?.let { cartao.addView(texto("↑ $it", 13f).apply { setPadding(0, dp(10), 0, 0); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }) }
-            o.destino?.let { cartao.addView(texto("↓ $it", 13f).apply { setPadding(0, dp(4), 0, 0); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }) }
-        }
-        if (c.mostrarEnderecos && (o.embarque != null || o.destino != null)) {
-            val botoes = linha().apply { setPadding(0, dp(12), 0, 0); gravity = Gravity.CENTER }
-            // Área do mapa (fica escondida até tocar num botão)
-            val areaMapa = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
-            var aberto: String? = null
-            val visoes = mutableListOf<Pair<TextView, Boolean>>()
-
-            fun pintarBotoes(ativo: TextView?) = visoes.forEach { (v, principal) ->
-                val sel = v == ativo
-                v.background = if (sel || (ativo == null && principal)) fundo(ROXO, 10) else fundo(corFundo, 10, corBorda)
-                v.setTextColor(if (sel || (ativo == null && principal)) Color.WHITE else corTexto)
+        // ===== Para onde vai o dinheiro + lucro do dia =====
+        if (c.mostrarLucro) {
+            val d = BizuDiz.dinheiro(o, a, c)
+            corpo.addView(texto("Para onde vai o dinheiro", 11f, corSub), mt(12))
+            val barra = linha()
+            val custo = d.combustivel + d.outros
+            val partes = if (d.lucro >= 0)
+                listOf(d.combustivel to fundo(ROXO_BARRA, 4), d.outros to fundo(LILAS, 4), d.lucro to fundo(cor(a.corLucro), 4))
+            else listOf(d.combustivel to fundo(ROXO_BARRA, 4), (o.valor - d.combustivel).coerceAtLeast(0.0) to fundo(LILAS, 4),
+                d.prejuizo to Listras(VERMELHO, dp(4).toFloat()))
+            val total = if (d.lucro >= 0) o.valor else custo
+            partes.filter { it.first > 0.005 }.forEachIndexed { i, (v, bg) ->
+                barra.addView(View(ctx).apply { background = bg },
+                    LinearLayout.LayoutParams(0, -1, (v / total).toFloat()).apply { if (i > 0) marginStart = dp(2) })
             }
+            corpo.addView(barra, LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(6) })
 
-            fun botao(t: String, endereco: String?, principal: Boolean) {
-                if (endereco == null) return
-                val v = texto(t, 14f, if (principal) Color.WHITE else corTexto, true).apply {
-                    gravity = Gravity.CENTER
-                    setPadding(dp(16), dp(10), dp(16), dp(10))
-                    background = if (principal) fundo(ROXO, 10) else fundo(corFundo, 10, corBorda)
-                }
-                v.setOnClickListener {
-                    if (aberto == endereco) { // segundo toque no mesmo botão: fecha o mapa
-                        aberto = null; fecharMapa(areaMapa); pintarBotoes(null)
-                    } else {
-                        aberto = endereco; abrirMapa(areaMapa, endereco, c.mapaPadrao, escala); pintarBotoes(v)
-                    }
+            val legenda = linha().apply { gravity = Gravity.TOP }
+            fun item(rotulo: String, valor: String, ponto: Drawable, corValor: Int = corTexto) {
+                val col = coluna()
+                val l = linha()
+                l.addView(View(ctx).apply { background = ponto }, LinearLayout.LayoutParams(dp(8), dp(8)).apply { rightMargin = dp(5) })
+                l.addView(texto(rotulo, 11f, corSub))
+                col.addView(l)
+                col.addView(texto(valor, 13f, corValor, true))
+                legenda.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
+            }
+            item("Combustível", reais(d.combustivel), fundo(ROXO_BARRA, 4))
+            item("Manut. + fixos", reais(d.outros), fundo(LILAS, 4))
+            if (d.lucro >= 0) item("Lucro", reais(d.lucro), fundo(cor(a.corLucro), 4), corNum(a.corLucro))
+            else item("Prejuízo", reais(-d.prejuizo), Listras(VERMELHO, dp(4).toFloat()), corNum(Veredito.RUIM))
+            corpo.addView(legenda, mt(8))
+
+            val hoje = BizuDiz.lucroHoje(Historico.ler(ctx), c)
+            val linhaHoje = linha()
+            linhaHoje.addView(texto("Seu lucro hoje", 13f, corSub), LinearLayout.LayoutParams(0, -2, 1f))
+            linhaHoje.addView(texto("${reaisInt(hoje)} → ${reaisInt(hoje + d.lucro)}", 13f, negrito = true))
+            linhaHoje.addView(texto(reais(d.lucro, true), 12f, corNum(a.corLucro), true).apply {
+                background = fundo(corPilula(a.corLucro), 10); setPadding(dp(8), dp(2), dp(8), dp(2))
+            }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+            corpo.addView(linhaHoje, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+        }
+
+        // ===== Endereços (toque = mapa no cartão) + botões Google Maps / Waze =====
+        if (c.mostrarEnderecos && (o.embarque != null || o.destino != null)) {
+            val areaMapa = coluna().apply { visibility = View.GONE }
+            var aberto: String? = null
+            fun endereco(seta: String, end: String?, kmTrecho: Double, minTrecho: Int, topo: Int) {
+                if (end == null) return
+                val l = linha().apply { setPadding(0, dp(6), 0, dp(6)) }
+                l.addView(texto(seta, 14f, corRoxoTxt, true), LinearLayout.LayoutParams(dp(20), -2))
+                l.addView(texto(end, 13f).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END },
+                    LinearLayout.LayoutParams(0, -2, 1f))
+                if (kmTrecho > 0 || minTrecho > 0)
+                    l.addView(texto("${dec(kmTrecho)} km · $minTrecho min", 12f, negrito = true),
+                        LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+                l.contentDescription = "Ver no mapa: $end"
+                l.setOnClickListener {
+                    if (aberto == end) { aberto = null; fecharMapa(areaMapa) }
+                    else { aberto = end; abrirMapa(areaMapa, end, c.mapaPadrao, escala) }
                     adiarFechamento(if (aberto != null) maxOf(tempoMs, 30_000) else tempoMs)
                 }
-                visoes += v to principal
+                corpo.addView(l, mt(topo))
+            }
+            // Com um trecho só, o OfferParser trata como viagem (busca = 0): o embarque fica sem km.
+            endereco("↑", o.embarque, o.kmBusca, o.minBusca, 8)
+            endereco("↓", o.destino, o.kmViagem, o.minViagem, 0)
+            corpo.addView(areaMapa)
+
+            val alvo = o.destino ?: o.embarque!!
+            val botoes = linha()
+            fun botao(t: String, mapa: String) {
+                val v = texto(t, 14f, corRoxoTxt, true).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(dp(12), dp(11), dp(12), dp(11))
+                    background = fundo(corFundo, 14, corBorda)
+                    setCompoundDrawablesRelativeWithIntrinsicBounds(ctx.getDrawable(R.drawable.ic_pino)?.mutate()?.apply { setTint(corRoxoTxt) }, null, null, null)
+                    compoundDrawablePadding = dp(6)
+                    contentDescription = "Abrir o destino no $t"
+                    setOnClickListener { esconder(); Mapas.abrir(ctx, alvo, mapa) }
+                }
                 botoes.addView(v, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
             }
-            botao("Mapa Emb.", o.embarque, false)
-            botao("Mapa Dest.", o.destino, true)
-            cartao.addView(botoes)
-            cartao.addView(areaMapa)
+            botao("Google Maps", "google")
+            botao("Waze", "waze")
+            corpo.addView(botoes, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10); marginStart = -dp(4); marginEnd = -dp(4) })
         }
 
         val largura = ctx.resources.displayMetrics.widthPixels - dp(24)
@@ -162,19 +275,40 @@ class OverlayManager(private val ctx: Context) {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = dp(40)
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = dp(28)
             windowAnimations = 0 // aparece na hora, sem animação de entrada
         }
         // Se o serviço acabou de ser desligado, o Android recusa a janela: não derruba o app.
-        if (runCatching { wm.addView(cartao, params) }.isFailure) return
-        view = cartao
+        if (runCatching { wm.addView(raiz, params) }.isFailure) return
+        view = raiz
         adiarFechamento(tempoMs)
     }
+
+    private fun tempo(min: Int) = if (min >= 60) "%dh%02d".format(min / 60, min % 60) else "$min min"
 
     private val fechar = Runnable { esconder() }
     private fun adiarFechamento(ms: Long) {
         handler.removeCallbacks(fechar)
         handler.postDelayed(fechar, ms)
+    }
+
+    // ===== Mascote da faixa (imagens da interface, em assets/www/img) =====
+    private val mascotes = mutableMapOf<Veredito, Bitmap?>()
+
+    /** Usa "pensativo"/"bravo" se existirem; senão, as imagens que já temos. */
+    private fun mascote(v: Veredito): Bitmap? = mascotes.getOrPut(v) {
+        val nomes = when (v) {
+            Veredito.BOA -> listOf("verde")
+            Veredito.MEDIA -> listOf("pensativo", "lupa")
+            Veredito.RUIM -> listOf("bravo", "susto")
+        }
+        nomes.firstNotNullOfOrNull { n ->
+            runCatching {
+                ctx.assets.open("www/img/$n.webp").use {
+                    BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = 2 })
+                }
+            }.getOrNull()
+        }
     }
 
     // ===== Mapa dentro do cartão (só visualização, sem sair da Uber/99) =====
@@ -193,7 +327,7 @@ class OverlayManager(private val ctx: Context) {
             loadDataWithBaseURL(null, aviso("Procurando o endereço no mapa…"), "text/html", "utf-8", null)
         }
         mapa = w
-        area.addView(w, LinearLayout.LayoutParams(-1, dp(240)).apply { topMargin = dp(12) })
+        area.addView(w, LinearLayout.LayoutParams(-1, dp(220)).apply { topMargin = dp(6) })
         // Mapa do OpenStreetMap: gratuito, sem chave, e não sai da Uber/99.
         Geocodificar.buscar(ctx, endereco) { ponto ->
             if (mapa !== w) return@buscar // o motorista já fechou ou trocou de mapa
@@ -227,18 +361,16 @@ class OverlayManager(private val ctx: Context) {
     }
 
     /** Selo simples com o nome do app (não usa a logo oficial). */
-    private fun seloApp(app: String, escala: Float, borda: Int? = null) = TextView(ctx).apply {
+    private fun seloApp(app: String, escala: Float) = TextView(ctx).apply {
         val (fundo, frente, nome) = when (app) {
             "99" -> Triple(Color.parseColor("#FFD400"), Color.BLACK, "99")
             "uber" -> Triple(Color.BLACK, Color.WHITE, "Uber")
             else -> Triple(ROXO, Color.WHITE, "R$")
         }
         text = nome; setTextColor(frente); typeface = Typeface.DEFAULT_BOLD
-        textSize = (if (nome.length > 2) 11f else 15f) * escala; gravity = Gravity.CENTER
-        background = GradientDrawable().apply {
-            setColor(fundo); cornerRadius = dp(8).toFloat()
-            borda?.let { setStroke(dp(1), it) } // no tema escuro, o selo preto da Uber some sem borda
-        }
+        textSize = 12f * escala; gravity = Gravity.CENTER
+        setPadding(dp(10), 0, dp(10), 0)
+        background = GradientDrawable().apply { setColor(fundo); cornerRadius = dp(13 * escala).toFloat() }
     }
 
     fun esconder() {
@@ -248,15 +380,40 @@ class OverlayManager(private val ctx: Context) {
         mapa?.destroy(); mapa = null
     }
 
+    /** Faixa listrada (prejuízo) da barra "Para onde vai o dinheiro". */
+    private class Listras(private val cor: Int, private val raio: Float) : Drawable() {
+        private val claro = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(70, Color.red(cor), Color.green(cor), Color.blue(cor)) }
+        private val risco = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = cor; strokeWidth = 5f }
+        override fun draw(canvas: Canvas) {
+            val b = bounds
+            val forma = Path().apply { addRoundRect(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(), raio, raio, Path.Direction.CW) }
+            canvas.save(); canvas.clipPath(forma)
+            canvas.drawRect(b, claro)
+            var x = b.left - b.height().toFloat()
+            while (x < b.right) { canvas.drawLine(x, b.bottom.toFloat(), x + b.height(), b.top.toFloat(), risco); x += 10f }
+            canvas.restore()
+        }
+        override fun setAlpha(alpha: Int) {}
+        override fun setColorFilter(cf: ColorFilter?) {}
+        @Deprecated("Exigido pela API") override fun getOpacity() = PixelFormat.TRANSLUCENT
+    }
+
     companion object {
         val VERDE = Color.parseColor("#12A150")
         val AMARELO = Color.parseColor("#FFC21A")
         val VERMELHO = Color.parseColor("#E5484D")
         val ROXO = Color.parseColor("#6F2DCD")
+        val ROXO_BARRA = Color.parseColor("#8B5CF6")
+        val LILAS = Color.parseColor("#C4AEF0")
         val CHUMBO = Color.parseColor("#1F1833")
         val CINZA = Color.parseColor("#655F78")
         val LINHA = Color.parseColor("#E6E0F3")
         val ROTULO = mapOf(Veredito.BOA to "BOA", Veredito.MEDIA to "MÉDIA", Veredito.RUIM to "RUIM")
+        val SUBTITULO = mapOf(Veredito.BOA to "Pode aceitar", Veredito.MEDIA to "Pense antes", Veredito.RUIM to "Melhor passar")
         fun cor(v: Veredito) = when (v) { Veredito.BOA -> VERDE; Veredito.MEDIA -> AMARELO; Veredito.RUIM -> VERMELHO }
+        /** Fundo da faixa: verde e vermelho mais escuros para o texto branco ter contraste. */
+        fun corFaixa(v: Veredito) = when (v) {
+            Veredito.BOA -> Color.parseColor("#0E7C3F"); Veredito.MEDIA -> AMARELO; Veredito.RUIM -> Color.parseColor("#D92D33")
+        }
     }
 }

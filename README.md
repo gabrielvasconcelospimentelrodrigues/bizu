@@ -38,8 +38,12 @@ app/src/main/
     Prefs.kt               critérios (JSON) e histórico (CSV)
     Capturas.kt, Backup.kt, Mensagens.kt, Mapas.kt, Geocodificar.kt
     MainActivity.kt        abre a interface (WebView) e a ponte window.Android
+    Assinaturas.kt         Google Play Billing (assinatura mensal/anual com teste grátis)
   assets/www/              a interface (HTML/JS) — também roda no navegador como calculadora
+  res/values(-night)/      tema claro/escuro: o WebView segue o tema do app, não o do celular
 app/src/test/              testes com ofertas reais da Uber e do 99
+servidor/                  valida compras e cupons, API do painel admin (Node, sem dependências)
+painel/                    painel admin e protótipo do painel do usuário
 ```
 
 A regra de avaliação existe em dois lugares (`RideEvaluator.kt` e `assets/www/app.js`): **mude os dois juntos**.
@@ -106,18 +110,21 @@ a calculadora (não lê ofertas); dá para instalar na tela inicial do celular, 
 vercel deploy <cópia da pasta www> --prod   # use uma cópia para não criar .vercel dentro do app
 ```
 
+Antes de publicar, **suba a versão de `CACHE` em `sw.js`** (e acrescente em `ARQUIVOS` qualquer arquivo
+novo): o site guarda tudo no aparelho e, sem isso, o iPhone continua abrindo a versão antiga.
+
 ## Em breve
 
 inDrive, Uber Eats, 99Food, iFood, Keeta, Urbano Norte (precisam de ofertas reais para calibrar) ·
 sincronização automática com o Google Drive · iCloud.
 
-## Redesign (branch `design`)
+## Redesign e assinatura
 
 - **Splash e onboarding:** `intro.js` / `intro.css` (só na primeira abertura; `localStorage.bizuIntro`).
 - **Tema:** `bizu.css` por cima do estilo base (roxo `#6F2DCD`, amarelo `#FFC21A`), mascote no Início, cartão da Uber/99 e ícone com as mesmas cores.
 - **Assinatura:** `assinatura.js` / `assinatura.css` — 7 dias grátis, R$ 10,90/mês ou R$ 118,80/ano, cupom (BIZU30 = 30 dias), cancelar, recibos.
-  **Google Play Billing:** `Assinaturas.kt` + ponte em `MainActivity.kt` (`iniciarAssinatura`, `restaurarCompra`, `abrirAssinaturasPlay`; retorno em `window.bizuAssinaturaResultado`). Falta criar o produto `bizu_assinatura` no Play Console (planos base `mensal` e `anual`, ofertas com as tags `teste7` e `teste30`), **compilar e testar com uma conta de teste**, subir o `servidor/` e preencher `servidor` em `www/config.js`. No navegador a compra continua simulada. `ENFORCAR = false`: o app não bloqueia ninguém por enquanto.
+  **Google Play Billing:** `Assinaturas.kt` + ponte em `MainActivity.kt` (`iniciarAssinatura`, `restaurarCompra`, `abrirAssinaturasPlay`; retorno em `window.bizuAssinaturaResultado`). Já compila e trata erro (fora da Play Store o Google responde com erro e o app avisa). Falta criar o produto `bizu_assinatura` no Play Console (planos base `mensal` e `anual`, ofertas com as tags `teste7` e `teste30`), **testar a compra com uma conta de teste**, subir o `servidor/` e preencher `servidor` em `www/config.js`. No navegador a compra continua simulada. `ENFORCAR = false`: o app não bloqueia ninguém por enquanto.
 - **Servidor:** `servidor/` (Node, sem dependências, 19 testes) — contas e login (Google e e-mail com código), cadastro com nome e celular, validação da compra no Google Play, cupons, LGPD e API do admin. Ver `servidor/README.md`.
 - **Login e conta:** obrigatório ao começar o teste (só quando `www/config.js` tem o endereço do servidor). Telas em `www/conta.js`/`conta.css`; Google via `Login.kt` (Credential Manager) + ponte `entrarComGoogle`. Falta criar os clientes OAuth (Web e Android) no Google Cloud, preencher `google_client_id` em `strings.xml` e **compilar/testar no celular**. Em Ajustes há sair, e apagar conta.
 - **Painéis:** `painel/admin.html` (conecta ao servidor pelo botão no topo; sem servidor mostra dados de exemplo) e `painel/usuario.html` (ainda só protótipo).
-- **Modo escuro**, estado vazio do histórico, visualizador de print e ícone adaptativo com o mascote (`design/` tem o PNG de 512 px da Play Store).
+- **Modo escuro** (segue o do celular, inclusive as barras do sistema), estado vazio do histórico, visualizador de print e ícone adaptativo com o mascote (`design/` tem o PNG de 512 px da Play Store).

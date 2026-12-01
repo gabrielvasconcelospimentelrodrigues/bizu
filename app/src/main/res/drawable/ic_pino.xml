@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pino de mapa dos botões "Google Maps" e "Waze" do cartão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp" android:height="18dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#6F2DCD" android:strokeWidth="2" android:fillColor="#00000000"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M12,21s-7,-6.2 -7,-12a7,7 0,0 1,14 0c0,5.8 -7,12 -7,12z" />
+    <path android:strokeColor="#6F2DCD" android:strokeWidth="2" android:fillColor="#00000000"
+        android:pathData="M12,9m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
+</vector>

@@ -137,15 +137,70 @@ function selo(app) {
   const s = { uber: ["uber", "Uber"], "99": ["n99", "99"] }[app] || ["manual", "R$"];
   return `<div class="selo ${s[0]}">${s[1]}</div>`;
 }
-function cartaoResultado(a, valor) {
+// ===== Cartão da corrida (igual ao OverlayManager.kt; textos e contas iguais ao BizuDiz.kt) =====
+const juntar = p => p.length < 2 ? (p[0] || "") : p.slice(0, -1).join(", ") + " e " + p[p.length - 1];
+function bizuDiz(o, a, c) {
+  const p = [];
+  if (a.corKm !== "BOA") p.push(a.corKm === "RUIM" ? "o R$ por km baixo" : "o R$ por km um pouco baixo");
+  if (a.corHora !== "BOA") p.push(a.corHora === "RUIM" ? "o R$ por hora baixo" : "o R$ por hora um pouco baixo");
+  if (c.alertaPassageiroNovo && o.passageiroNovo) p.push("passageiro novo");
+  if (o.nota != null && o.nota < c.notaMinima) p.push(`nota ${dec(o.nota)} do passageiro`);
+  if (c.maxKmBusca > 0 && o.kmBusca > c.maxKmBusca) p.push(`embarque a ${dec(o.kmBusca, 1)} km`);
+  else if (c.maxMinBusca > 0 && o.minBusca > c.maxMinBusca) p.push(`embarque de ${o.minBusca} min`);
+  if (c.alertaParadas && o.paradas > 0) p.push(o.paradas === 1 ? "1 parada" : `${o.paradas} paradas`);
+  if ((c.maxKmTotal > 0 && a.kmTotal > c.maxKmTotal) || (c.maxMinTotal > 0 && a.minTotal > c.maxMinTotal)) p.push("corrida longa");
+  if (a.veredito === "BOA")
+    return "Pagou bem por km e por hora" + (o.kmBusca > 0 && o.kmBusca <= 1.5 ? ", e o passageiro está pertinho" : "") + ". Pode ir.";
+  if (a.veredito === "MEDIA")
+    return a.corKm === "BOA" && a.corHora === "BOA" && p.length
+      ? `O valor é ok, mas ${juntar(p)} ${p.length === 1 ? "deixa" : "deixam"} o lucro apertado.`
+      : (juntar(p).replace(/^./, m => m.toUpperCase()) || "Corrida no limite") + ". Pense antes.";
+  const longe = o.kmBusca >= 3 || (c.maxKmBusca > 0 && o.kmBusca > c.maxKmBusca);
+  if (a.lucro <= 0)
+    return `Você gastaria ${brl(o.valor - a.lucro)} para ganhar ${brl(o.valor)}` +
+      (longe ? ` e ainda buscaria o passageiro a ${dec(o.kmBusca, 1)} km` : "") + ". Melhor passar.";
+  if (c.valorMinimo > 0 && o.valor < c.valorMinimo) return `Abaixo do seu mínimo de ${brl(c.valorMinimo)}. Melhor passar.`;
+  return `Paga pouco: ${juntar(p) || "lucro baixo"}. Melhor passar.`;
+}
+/** Para onde vai o dinheiro da corrida. */
+const dinheiro = (a, c) => ({ combustivel: a.kmTotal * combKm(c), outros: a.kmTotal * (custoKm(c) - combKm(c)), lucro: a.lucro });
+/** Lucro das corridas aceitas hoje (com o custo por km de agora). */
+const lucroHoje = c => Store.getHistorico()
+  .filter(x => x.status === "aceita" && new Date(x.ts).toDateString() === new Date().toDateString())
+  .reduce((s, x) => s + x.valor - x.km * custoKm(c), 0);
+
+const SUBTITULO = { BOA: "Pode aceitar", MEDIA: "Pense antes", RUIM: "Melhor passar" };
+const MASCOTE = { BOA: "verde", MEDIA: "lupa", RUIM: "susto" };
+const sinal = v => (v < 0 ? "−" : "+") + brl(Math.abs(v));
+const menos = v => (v < 0 ? "−" : "") + brl(Math.abs(v));
+const reaisInt = v => (v < 0 ? "−" : "") + "R$ " + Math.round(Math.abs(v));
+
+function cartaoResultado(a, o, c, app = "manual") {
+  const d = dinheiro(a, c), pct = `${Math.round(a.lucroPct * 100)}%`.replace("-", "−");
   const n = (rot, v, cor) => `<div><span>${rot}</span><b><i style="background:${COR[cor]}"></i>${v}</b></div>`;
-  return `<div class="corrida">
-    <div class="topo">${selo("manual")}<b>${brl(valor)} • ${a.minTotal} min • ${dec(a.kmTotal, 1)} km</b>
-      <span class="veredito" style="background:${COR[a.veredito]}">${ROTULO[a.veredito]}</span></div>
-    <div class="nums">${n("R$/km", dec(a.porKm), a.corKm)}${n("R$/hora", dec(a.porHora, 0), a.corHora)}
-      ${n("Lucro", dec(a.lucro), a.corLucro)}${n("% Lucro", Math.round(a.lucroPct * 100) + "%", a.corLucro)}</div>
-    ${a.motivos.length ? `<div class="motivos">${a.motivos.join(" · ")}</div>` : ""}
-  </div>`;
+  const tempo = a.minTotal >= 60 ? `${Math.floor(a.minTotal / 60)}h${String(a.minTotal % 60).padStart(2, "0")}` : `${a.minTotal} min`;
+  const total = d.lucro >= 0 ? o.valor : d.combustivel + d.outros;
+  const seg = (v, cls) => v > 0.005 ? `<i class="${cls}" style="flex:${v / total}"></i>` : "";
+  const barra = d.lucro >= 0
+    ? seg(d.combustivel, "comb") + seg(d.outros, "fixo") + seg(d.lucro, "lucro " + a.corLucro)
+    : seg(d.combustivel, "comb") + seg(Math.max(0, o.valor - d.combustivel), "fixo") + seg(-d.lucro, "prej");
+  const leg = (cls, rot, v, cor) => `<div><span><i class="${cls}"></i>${rot}</span><b${cor ? ` class="t-${cor}"` : ""}>${v}</b></div>`;
+  const hoje = Android ? lucroHoje(c) : null;
+  return `<div class="cartao-bizu">
+    <div class="faixa-bizu ${a.veredito}">${selo(app)}<div><b>${ROTULO[a.veredito]}</b><small>${SUBTITULO[a.veredito]}</small></div>
+      <img src="img/${MASCOTE[a.veredito]}.webp" alt=""></div>
+    <div class="corpo">
+      <div class="linha-valor"><b>${brl(o.valor)}</b><span class="t-${a.corLucro}">Lucro ${sinal(d.lucro)} · ${pct}</span></div>
+      <div class="sub">${dec(a.kmTotal, 1)} km · ${tempo} no total${o.nota != null ? ` · ★ ${dec(o.nota)}` : ""}</div>
+      <div class="diz"><b>Bizu diz:</b> ${bizuDiz(o, a, c)}</div>
+      <div class="nums">${n("R$ por km", dec(a.porKm), a.corKm)}${n("R$ por hora", dec(a.porHora, 0), a.corHora)}${n("Lucro", pct, a.corLucro)}</div>
+      <div class="rot">Para onde vai o dinheiro</div>
+      <div class="barra-din">${barra}</div>
+      <div class="legenda">${leg("comb", "Combustível", brl(d.combustivel))}${leg("fixo", "Manut. + fixos", brl(d.outros))}${
+        d.lucro >= 0 ? leg("lucro " + a.corLucro, "Lucro", brl(d.lucro), a.corLucro) : leg("prej", "Prejuízo", menos(d.lucro), "RUIM")}</div>
+      ${hoje == null ? "" : `<div class="hoje"><span>Seu lucro hoje</span><b>${reaisInt(hoje)} → ${reaisInt(hoje + d.lucro)}</b>
+        <em class="p-${a.corLucro}">${sinal(d.lucro)}</em></div>`}
+    </div></div>`;
 }
 
 // ===== Calculadora =====
@@ -154,7 +209,7 @@ $("btnCalc").onclick = () => {
   if (!o.valor || !(o.kmBusca + o.kmViagem)) { aviso("Preencha pelo menos o valor e os km"); return; }
   const c = Store.getCriterios();
   const a = avaliar(o, c);
-  $("resultado").innerHTML = cartaoResultado(a, o.valor);
+  $("resultado").innerHTML = cartaoResultado(a, o, c);
   Store.registrar({ ts: Date.now(), valor: o.valor, km: a.kmTotal, min: a.minTotal, veredito: a.veredito, app: "manual" });
   if (deveFalar(a, c)) falar(fraseVoz(a, o.valor, c), c);
 };

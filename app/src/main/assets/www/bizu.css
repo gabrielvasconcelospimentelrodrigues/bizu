@@ -72,4 +72,42 @@ nav a svg { transition:background .15s; }
   .status.aceita { background:#123B27; color:#6FE3A1; } .status.recusada { background:#2A2140; }
   .sw input { background:#4A3D70; } #guia .folha { background:var(--card); }
 }
+
+/* Cartão da corrida (calculadora) — igual ao cartão por cima da Uber/99 (OverlayManager.kt) */
+.cartao-bizu { --t-BOA:#0E7C3F; --t-MEDIA:#8A5A00; --t-RUIM:#C62828; --p-BOA:#E3F5EA; --p-MEDIA:#FFF4D1; --p-RUIM:#FDE4E5; --caixa:#F1ECFB;
+  margin-top:28px; background:var(--card); border:1px solid var(--line); border-radius:24px; box-shadow:0 8px 24px rgba(75,31,154,.10); }
+.cartao-bizu .faixa-bizu { position:relative; display:flex; align-items:center; gap:10px; height:66px; padding:0 112px 0 16px; border-radius:23px 23px 0 0; color:#fff; }
+.cartao-bizu .faixa-bizu.BOA { background:#0E7C3F; } .cartao-bizu .faixa-bizu.MEDIA { background:var(--amarelo); color:#2B2000; } .cartao-bizu .faixa-bizu.RUIM { background:#D92D33; }
+.cartao-bizu .faixa-bizu .selo { width:auto; height:26px; padding:0 10px; border-radius:13px; font-size:12px; }
+.cartao-bizu .faixa-bizu b { display:block; font-size:24px; font-weight:800; line-height:1.05; }
+.cartao-bizu .faixa-bizu small { font-size:12px; font-weight:700; }
+.cartao-bizu .faixa-bizu img { position:absolute; right:8px; bottom:0; height:88px; width:100px; object-fit:contain; object-position:right bottom; }
+.cartao-bizu .corpo { padding:12px 16px 16px; }
+.cartao-bizu .linha-valor { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; }
+.cartao-bizu .linha-valor > b { font-size:30px; font-weight:800; line-height:1; letter-spacing:-.5px; }
+.cartao-bizu .linha-valor span { font-size:13px; font-weight:800; padding-bottom:3px; text-align:right; }
+.cartao-bizu .sub { font-size:12px; color:var(--sub); margin-top:4px; }
+.cartao-bizu .diz { margin-top:12px; background:var(--caixa); border-radius:12px; padding:10px 12px; font-size:13px; line-height:1.4; }
+.cartao-bizu .diz b { color:var(--roxo); }
+.cartao-bizu .nums { display:flex; margin-top:12px; }
+.cartao-bizu .nums > div { flex:1; } .cartao-bizu .nums span { display:block; font-size:11px; color:var(--sub); }
+.cartao-bizu .nums b { display:flex; align-items:center; gap:6px; font-size:20px; font-weight:800; }
+.cartao-bizu .nums i { width:4px; height:20px; border-radius:3px; }
+.cartao-bizu .rot { margin-top:12px; font-size:11px; color:var(--sub); }
+.cartao-bizu .barra-din { display:flex; gap:2px; height:8px; margin-top:6px; }
+.cartao-bizu .barra-din i, .cartao-bizu .legenda i { border-radius:4px; }
+.cartao-bizu .comb { background:#8B5CF6; } .cartao-bizu .fixo { background:#C4AEF0; }
+.cartao-bizu .lucro.BOA { background:var(--verde); } .cartao-bizu .lucro.MEDIA { background:var(--amarelo); } .cartao-bizu .lucro.RUIM { background:var(--vermelho); }
+.cartao-bizu .prej { background:repeating-linear-gradient(-45deg, var(--vermelho) 0 2px, rgba(229,72,77,.28) 2px 5px); }
+.cartao-bizu .legenda { display:flex; margin-top:8px; }
+.cartao-bizu .legenda > div { flex:1; } .cartao-bizu .legenda span { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--sub); }
+.cartao-bizu .legenda i { width:8px; height:8px; display:inline-block; } .cartao-bizu .legenda b { font-size:13px; font-weight:800; }
+.cartao-bizu .t-BOA { color:var(--t-BOA); } .cartao-bizu .t-MEDIA { color:var(--t-MEDIA); } .cartao-bizu .t-RUIM { color:var(--t-RUIM); }
+.cartao-bizu .hoje { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:13px; }
+.cartao-bizu .hoje span { flex:1; color:var(--sub); }
+.cartao-bizu .hoje em { font-style:normal; font-size:12px; font-weight:800; padding:2px 8px; border-radius:10px; }
+.cartao-bizu .p-BOA { background:var(--p-BOA); color:var(--t-BOA); } .cartao-bizu .p-MEDIA { background:var(--p-MEDIA); color:var(--t-MEDIA); } .cartao-bizu .p-RUIM { background:var(--p-RUIM); color:var(--t-RUIM); }
+@media (prefers-color-scheme: dark) {
+  .cartao-bizu { --t-BOA:#4ADE80; --t-MEDIA:#FFD666; --t-RUIM:#FF8A8E; --p-BOA:#163D2A; --p-MEDIA:#3D3214; --p-RUIM:#4A1C24; --caixa:#2E2150; box-shadow:none; }
+  .cartao-bizu .diz b { color:#CDB8F7; }
 }
