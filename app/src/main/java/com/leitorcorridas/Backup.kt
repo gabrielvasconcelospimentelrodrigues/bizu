@@ -20,7 +20,7 @@ object Backup {
     private const val VERSAO = 1
 
     fun gerar(ctx: Context): String = JSONObject()
-        .put("app", "leitor-corridas").put("versao", VERSAO)
+        .put("app", "bizu").put("versao", VERSAO)
         .put("criadoEm", System.currentTimeMillis())
         .put("criterios", Prefs.paraJson(Prefs.carregar(ctx)))
         .put("historico", Historico.ler(ctx))
@@ -32,7 +32,7 @@ object Backup {
         // Subpasta própria: não apaga o diagnóstico que outro app ainda pode estar lendo.
         val pasta = File(a.cacheDir, "backup/copia").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
         val dia = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        val arq = File(pasta, "leitor-corridas-backup-$dia.json").apply { writeText(gerar(a)) }
+        val arq = File(pasta, "bizu-backup-$dia.json").apply { writeText(gerar(a)) }
         val uri = FileProvider.getUriForFile(a, "${a.packageName}.arquivos", arq)
         val envio = Intent(Intent.ACTION_SEND)
             .setType("application/json")
@@ -46,7 +46,7 @@ object Backup {
     fun restaurar(ctx: Context, uri: Uri): String = runCatching {
         val texto = ctx.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
         val j = JSONObject(texto)
-        require(j.optString("app") == "leitor-corridas") { "esse arquivo não é um backup do Leitor de Corridas" }
+        require(j.optString("app") in setOf("bizu", "leitor-corridas")) { "esse arquivo não é um backup do Bizu" }
         j.optJSONObject("criterios")?.let { Prefs.salvar(ctx, Prefs.deJson(it)) }
         j.optString("historico", "").takeIf { it.isNotBlank() }?.let { Historico.substituir(ctx, it) }
         j.optJSONArray("mensagens")?.let { a -> Mensagens.salvar(ctx, List(a.length()) { a.getString(it) }) }

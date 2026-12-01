@@ -1,4 +1,4 @@
-﻿const CACHE = "corridas-v6";
+﻿const CACHE = "corridas-v7";
 const ARQUIVOS = ["./", "./index.html", "./app.js", "./manifest.json", "./icon.svg", "./icon-192.png"];
 
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS))));

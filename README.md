@@ -1,4 +1,6 @@
-# Leitor de Corridas
+# Bizu
+
+**O palpite certo antes de aceitar a corrida.** Calcule em segundos se a chamada realmente dá lucro ou se é furada.
 
 App Android de uso pessoal para motoristas: lê as ofertas da **Uber** e do **99** na tela, avalia cada uma
 (semáforo verde / amarelo / vermelho), mostra um cartão por cima do app, fala o resumo e guarda o histórico.
@@ -80,7 +82,7 @@ versão final já instalada.
 ## Primeiro uso no celular
 
 O app abre no **Início**. Se a leitura estiver desligada, o cartão de conexão mostra **"Ligar agora"**:
-Acessibilidade → Apps transferidos por download → Leitor de Corridas → ligar → Permitir.
+Acessibilidade → Apps transferidos por download → Bizu → ligar → Permitir.
 Em "Ver tudo o que falta configurar": bateria sem restrição e, no Xiaomi, inicialização automática e
 janelas pop-up.
 

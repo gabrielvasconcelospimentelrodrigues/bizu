@@ -1,6 +1,7 @@
 ﻿{
-  "name": "Leitor de Corridas",
-  "short_name": "Corridas",
+  "name": "Bizu",
+  "short_name": "Bizu",
+  "description": "O palpite certo antes de aceitar a corrida. Calcule em segundos se a chamada realmente dá lucro ou se é furada.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#F4F4F7",

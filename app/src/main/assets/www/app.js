@@ -449,6 +449,7 @@ function renderConexao() {
   const el = $("conexao");
   if (!Android) {
     el.innerHTML = `<div class="hero web"><div class="linha"><h2>Modo calculadora</h2></div>
+      <p><b>O palpite certo antes de aceitar a corrida.</b> Calcule em segundos se a chamada dá lucro ou é furada.</p>
       <p>No navegador o app não lê as ofertas. Para ler a Uber e o 99 sozinho, use o app Android.</p></div>`;
     return;
   }
@@ -462,8 +463,8 @@ function renderConexao() {
   } else {
     const travado = estado === "travado";
     el.innerHTML = `<div class="hero ${travado ? "travado" : "off"}"><div class="linha"><h2>${travado ? "A leitura travou" : "Leitura desligada"}</h2></div>
-      <p>${travado ? "Isso acontece às vezes depois de atualizar. Desligue e ligue o Leitor de Corridas." :
-        "Ligue o Leitor de Corridas em Acessibilidade para ler as ofertas."}</p>
+      <p>${travado ? "Isso acontece às vezes depois de atualizar. Desligue e ligue o Bizu." :
+        "Ligue o Bizu em Acessibilidade para ler as ofertas."}</p>
       <button class="acao" id="btnLigar">${travado ? "Religar leitura" : "Ligar agora"}</button>
       <button class="link" id="btnChecklist">Ver tudo o que falta configurar</button></div>`;
   }
@@ -499,7 +500,7 @@ $("btnExportar").onclick = () => {
   linhas[0] += ";Situação";
   Store.getHistorico().forEach((x, i) => linhas[i + 1] += ";" + ({ aceita: "Aceita", recusada: "Recusada" }[x.status] || ""));
   const csv = linhas.join("\r\n");
-  const nome = `leitor-corridas-${new Date().toISOString().slice(0, 10)}.csv`;
+  const nome = `bizu-${new Date().toISOString().slice(0, 10)}.csv`;
   if (Android) { aviso(Android.exportarCsv(nome, csv)); return; }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
@@ -510,17 +511,17 @@ $("btnExportar").onclick = () => {
 $("btnBackup").onclick = () => {
   if (Android) { Android.salvarBackup(); return; }
   // Navegador (inclusive iPhone): baixa o arquivo; no iPhone dá para salvar em Arquivos → iCloud Drive
-  const dados = { app: "leitor-corridas", versao: 1, criadoEm: Date.now(), criterios: Store.getCriterios(),
+  const dados = { app: "bizu", versao: 1, criadoEm: Date.now(), criterios: Store.getCriterios(),
     historicoWeb: Store.getHistorico(), mensagens: Msgs.ler() };
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" }));
-  a.download = `leitor-corridas-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  a.download = `bizu-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
 };
 $("btnRestaurar").onclick = () => Android ? Android.restaurarBackup() : $("arqBackup").click();
 $("arqBackup").onchange = async () => {
   try {
     const j = JSON.parse(await $("arqBackup").files[0].text());
-    if (j.app !== "leitor-corridas") throw new Error("não é um backup do Leitor de Corridas");
+    if (j.app !== "bizu" && j.app !== "leitor-corridas") throw new Error("não é um backup do Bizu");
     if (j.criterios) Store.setCriterios(j.criterios);
     if (j.mensagens) Msgs.salvar(j.mensagens);
     if (j.historicoWeb) localStorage.setItem("historico", JSON.stringify(j.historicoWeb));
@@ -581,7 +582,7 @@ function atualizarStatus() {
   const estado = Android.estadoServico();
   s.textContent = {
     on: "● Lendo Uber/99",
-    travado: "● Leitura parada: em Acessibilidade, desligue e ligue o Leitor de Corridas",
+    travado: "● Leitura parada: em Acessibilidade, desligue e ligue o Bizu",
     off: "● Leitura desligada",
   }[estado];
   s.className = estado === "on" ? "on" : "off";
@@ -596,13 +597,13 @@ function marcarFeito(id) { feitos[id] = true; try { localStorage.setItem("setupF
 function passosSetup() {
   if (!Android) return [];
   const p = [
-    { id: "leitura", titulo: "Leitura de tela", dica: "Acessibilidade → Apps transferidos → Leitor de Corridas → ligar",
+    { id: "leitura", titulo: "Leitura de tela", dica: "Acessibilidade → Apps transferidos → Bizu → ligar",
       ok: () => Android.estadoServico() === "on", abrir: () => mostrarGuia(Android.estadoServico() === "travado") },
     { id: "bateria", titulo: "Bateria sem restrição", dica: "Para o celular não desligar o leitor no meio do dia",
       ok: () => Android.bateriaLiberada(), abrir: () => Android.liberarBateria() },
   ];
   if (Android.ehXiaomi()) p.push(
-    { id: "autostart", titulo: "Inicialização automática (Xiaomi)", dica: "Ligar para o Leitor de Corridas",
+    { id: "autostart", titulo: "Inicialização automática (Xiaomi)", dica: "Ligar para o Bizu",
       ok: () => !!feitos.autostart, abrir: () => Android.abrirInicioAutomatico() },
     { id: "popup", titulo: "Janelas pop-up (Xiaomi)", dica: "Ligar \"Exibir janelas pop-up em segundo plano\"",
       ok: () => !!feitos.popup, abrir: () => Android.abrirPermissoesXiaomi() },

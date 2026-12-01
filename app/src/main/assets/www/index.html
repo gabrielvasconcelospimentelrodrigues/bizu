@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F7">
-<title>Leitor de Corridas</title>
+<title>Bizu</title>
+<meta name="description" content="Bizu: o palpite certo antes de aceitar a corrida. Calcule em segundos se a chamada realmente dá lucro ou se é furada.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
 <style>
@@ -17,6 +18,7 @@
   body { margin:0; font-family:system-ui,-apple-system,Roboto,sans-serif; background:var(--bg); color:var(--txt); padding-bottom:84px; }
   header { padding:20px 16px 6px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
   header h1 { margin:0; font-size:22px; letter-spacing:-.3px; }
+  header .slogan { margin:2px 0 0; font-size:12.5px; color:var(--sub); font-weight:500; }
   #status { font-size:12px; font-weight:600; padding:6px 10px; border-radius:20px; background:var(--line); color:var(--sub); white-space:nowrap; }
   #status.on { background:#E3F4EA; color:var(--verde); }
   #status.off { background:#FDE8E9; color:var(--vermelho); white-space:normal; }
@@ -201,7 +203,7 @@
 </head>
 <body>
 <header>
-  <h1>Leitor de Corridas</h1>
+  <div><h1>Bizu</h1><p class="slogan">O palpite certo antes de aceitar a corrida</p></div>
   <div id="status">—</div>
 </header>
 
@@ -483,8 +485,8 @@
     <h3 id="guiaTitulo">Ligar em 3 toques</h3>
     <ol class="passos">
       <li><span class="n">1</span><div><b>Apps transferidos por download</b><div class="mock">Apps transferidos por download <span>›</span></div></div></li>
-      <li><span class="n">2</span><div><b>Leitor de Corridas</b><div class="mock"><span class="ic">🚦</span>Leitor de Corridas <span>›</span></div></div></li>
-      <li><span class="n">3</span><div><b id="guiaP3">Ligue a chave e toque em Permitir</b><div class="mock">Leitor de Corridas <span class="chave"></span></div></div></li>
+      <li><span class="n">2</span><div><b>Bizu</b><div class="mock"><span class="ic">🚦</span>Bizu <span>›</span></div></div></li>
+      <li><span class="n">3</span><div><b id="guiaP3">Ligue a chave e toque em Permitir</b><div class="mock">Bizu <span class="chave"></span></div></div></li>
     </ol>
     <p class="desc">Assim que ligar, o app volta sozinho para cá.</p>
     <button class="acao" id="guiaIr">Abrir Acessibilidade</button>

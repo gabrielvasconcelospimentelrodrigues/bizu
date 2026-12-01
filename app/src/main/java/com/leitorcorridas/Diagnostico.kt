@@ -47,12 +47,12 @@ object Diagnostico {
         val origem = File(a.filesDir, ARQ)
         if (!origem.exists()) return
         val pasta = File(a.cacheDir, "backup/diagnostico").apply { mkdirs() }
-        val copia = File(pasta, "leitor-corridas-diagnostico.txt")
+        val copia = File(pasta, "bizu-diagnostico.txt")
         origem.copyTo(copia, overwrite = true)
         val uri = FileProvider.getUriForFile(a, "${a.packageName}.arquivos", copia)
         val envio = Intent(Intent.ACTION_SEND).setType("text/plain")
             .putExtra(Intent.EXTRA_STREAM, uri)
-            .putExtra(Intent.EXTRA_SUBJECT, "Diagnóstico do Leitor de Corridas")
+            .putExtra(Intent.EXTRA_SUBJECT, "Diagnóstico do Bizu")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         a.startActivity(Intent.createChooser(envio, "Enviar diagnóstico…"))
     }

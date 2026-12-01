@@ -35,7 +35,7 @@ object Geocodificar {
                 val url = URL("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=" +
                     URLEncoder.encode(consulta, "UTF-8"))
                 val con = (url.openConnection() as HttpURLConnection).apply {
-                    setRequestProperty("User-Agent", "LeitorCorridas/0.1 (app pessoal de motorista)")
+                    setRequestProperty("User-Agent", "Bizu/1.0 (app pessoal de motorista)")
                     setRequestProperty("Accept-Language", "pt-BR")
                     connectTimeout = 6_000; readTimeout = 6_000
                 }
