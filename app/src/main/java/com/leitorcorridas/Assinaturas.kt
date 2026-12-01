@@ -23,7 +23,7 @@ import com.android.billingclient.api.QueryPurchasesParams
  *    e, para cupom/campanha, "teste30" (30 dias, elegibilidade definida pelo desenvolvedor)
  *
  * A interface (assinatura.js) chama Ponte.iniciarAssinatura / restaurarCompra e recebe a resposta em
- * window.bizuAssinaturaResultado(estado, plano). Estados: "ok", "cancelado", "erro", "restaurada", "nenhuma".
+ * window.bizuAssinaturaResultado(estado, plano, tokenDaCompra). Estados: "ok", "cancelado", "erro", "restaurada", "nenhuma".
  *
  * IMPORTANTE: a confirmação aqui é só no aparelho. Para valer de verdade (e para os painéis), o servidor
  * precisa validar o token da compra na Google Play Developer API e escutar as notificações (RTDN).
@@ -33,7 +33,7 @@ object Assinaturas : PurchasesUpdatedListener {
     const val PRODUTO = "bizu_assinatura"
 
     private var client: BillingClient? = null
-    private var resposta: ((String, String) -> Unit)? = null
+    private var resposta: ((String, String, String) -> Unit)? = null
     private var planoPedido = "mensal"
 
     /** Conecta (ou reaproveita a conexão) e roda [pronto]; se não der, responde "erro". */
@@ -47,14 +47,14 @@ object Assinaturas : PurchasesUpdatedListener {
         client = novo
         novo.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(r: BillingResult) {
-                if (r.responseCode == BillingClient.BillingResponseCode.OK) pronto(novo) else resposta?.invoke("erro", "")
+                if (r.responseCode == BillingClient.BillingResponseCode.OK) pronto(novo) else resposta?.invoke("erro", "", "")
             }
             override fun onBillingServiceDisconnected() { /* reconecta na próxima chamada */ }
         })
     }
 
     /** Abre a tela de pagamento do Google Play para o plano ("mensal" ou "anual") e o teste de [dias] dias. */
-    fun iniciar(act: Activity, plano: String, dias: Int, aoResponder: (String, String) -> Unit) {
+    fun iniciar(act: Activity, plano: String, dias: Int, aoResponder: (String, String, String) -> Unit) {
         resposta = aoResponder
         planoPedido = if (plano == "anual") "anual" else "mensal"
         conectar(act) { c ->
@@ -64,7 +64,7 @@ object Assinaturas : PurchasesUpdatedListener {
                 val detalhes = lista.firstOrNull()
                 val oferta = detalhes?.let { escolherOferta(it, planoPedido, dias) }
                 if (r.responseCode != BillingClient.BillingResponseCode.OK || detalhes == null || oferta == null) {
-                    resposta?.invoke("erro", "")
+                    resposta?.invoke("erro", "", "")
                     return@queryProductDetailsAsync
                 }
                 val params = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(
@@ -89,12 +89,12 @@ object Assinaturas : PurchasesUpdatedListener {
         when (r.responseCode) {
             BillingClient.BillingResponseCode.OK -> {
                 val ok = compras.orEmpty().filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
-                if (ok.isEmpty()) { resposta?.invoke("erro", ""); return }
+                if (ok.isEmpty()) { resposta?.invoke("erro", "", ""); return }
                 ok.forEach { confirmar(it) }
-                resposta?.invoke("ok", planoPedido)
+                resposta?.invoke("ok", planoPedido, ok.first().purchaseToken)
             }
-            BillingClient.BillingResponseCode.USER_CANCELED -> resposta?.invoke("cancelado", "")
-            else -> resposta?.invoke("erro", "")
+            BillingClient.BillingResponseCode.USER_CANCELED -> resposta?.invoke("cancelado", "", "")
+            else -> resposta?.invoke("erro", "", "")
         }
     }
 
@@ -105,15 +105,15 @@ object Assinaturas : PurchasesUpdatedListener {
     }
 
     /** "Restaurar compra": vê se a conta Google tem assinatura ativa. */
-    fun restaurar(act: Activity, aoResponder: (String, String) -> Unit) {
+    fun restaurar(act: Activity, aoResponder: (String, String, String) -> Unit) {
         resposta = aoResponder
         conectar(act) { c ->
             c.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()) { r, lista ->
                 val ativas = lista.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
                 if (r.responseCode == BillingClient.BillingResponseCode.OK && ativas.isNotEmpty()) {
                     ativas.forEach { confirmar(it) }
-                    resposta?.invoke("restaurada", "")
-                } else resposta?.invoke("nenhuma", "")
+                    resposta?.invoke("restaurada", "", ativas.first().purchaseToken)
+                } else resposta?.invoke("nenhuma", "", "")
             }
         }
     }

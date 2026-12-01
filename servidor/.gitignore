@@ -1,0 +1,4 @@
+dados.json
+*.json.bak
+conta-servico*.json
+node_modules/

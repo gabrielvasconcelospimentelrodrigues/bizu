@@ -76,8 +76,8 @@ class MainActivity : Activity() {
 /** Métodos que o PWA pode chamar via window.Android.* */
 class Ponte(private val ctx: Context) {
 
-    private fun avisarAssinatura(estado: String, plano: String) {
-        (ctx as? MainActivity)?.js("typeof bizuAssinaturaResultado==='function'&&bizuAssinaturaResultado(${JSONObject.quote(estado)},${JSONObject.quote(plano)})")
+    private fun avisarAssinatura(estado: String, plano: String, token: String) {
+        (ctx as? MainActivity)?.js("typeof bizuAssinaturaResultado==='function'&&bizuAssinaturaResultado(${JSONObject.quote(estado)},${JSONObject.quote(plano)},${JSONObject.quote(token)})")
     }
 
     /** Abre o pagamento do Google Play. A resposta volta em window.bizuAssinaturaResultado. */

@@ -4,11 +4,26 @@
 // NÃO bloqueia ninguém (ENFORCAR = false). Os cupons abaixo também são só de teste: o certo é validar no servidor.
 (function () {
   const ENFORCAR = false;
+  // Endereço do servidor (pasta servidor/). Vazio = tudo local, sem validar a compra nem os cupons de verdade.
+  const SERVIDOR = "";
   const DIAS_TESTE = 7, CARENCIA = 3;
   const PRECO = { mensal: 10.90, anual: 118.80 };
   const CUPONS = { BIZU30: 30 };
   const DIA = 864e5, KEY = "bizuAssinatura", VISTA = "bizuOfertaVista";
   const B = window.Android;
+  const aparelho = (() => { try { let id = localStorage.getItem("bizuAparelho"); if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); localStorage.setItem("bizuAparelho", id); } return id; } catch { return "sem-id"; } })();
+  const api = (caminho, corpo) => fetch(SERVIDOR + caminho, { method: corpo ? "POST" : "GET", headers: { "content-type": "application/json", "x-bizu-aparelho": aparelho }, body: corpo ? JSON.stringify(corpo) : undefined }).then(r => r.json());
+  /** Pede ao servidor para conferir a compra no Google Play; o que ele responder vale mais que o aparelho. */
+  async function sincronizar(token) {
+    if (!SERVIDOR) return false;
+    try {
+      const r = token ? await api("/v1/assinatura/validar", { token, cupom: ctx.cupom || (ler().cupom || "") }) : await api("/v1/assinatura");
+      if (!r || !r.estado) return false;
+      if (r.estado === "nenhuma") { const s = ler(); if (s.estado !== "nenhuma") { s.estado = "vencida"; gravar(s); } return true; }
+      gravar({ ...ler(), estado: r.estado, plano: r.plano, inicio: r.inicio, fim: r.extraAte && r.extraAte > r.fim ? r.extraAte : r.fim, cupom: r.cupom || null });
+      return true;
+    } catch { return false; }   // sem internet: continua com o que já está salvo no aparelho
+  }
   const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const fmt = ts => new Date(ts).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "");
   const ler = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { estado: "nenhuma" }; } catch { return { estado: "nenhuma" }; } };
@@ -132,12 +147,13 @@
     gravarTeste();   // sem ponte (navegador): simulado
   }
   // Resposta do Google Play (chamada pelo Android): "ok" | "cancelado" | "erro" | "restaurada" | "nenhuma"
-  window.bizuAssinaturaResultado = (estado, plano) => {
+  window.bizuAssinaturaResultado = async (estado, plano, token) => {
     const s = ler();
-    if (estado === "ok") { if (plano) ctx.plano = plano; gravarTeste(); }
+    if (estado === "ok") { if (plano) ctx.plano = plano; gravarTeste(); if (await sincronizar(token)) { atualizarBanner(); if (ctx.tela === "aprovado") desenhar(); } }
     else if (estado === "cancelado") aviso("Assinatura não concluída");
     else if (estado === "erro") aviso("Não consegui falar com o Google Play. Tente de novo.");
     else if (estado === "restaurada") {
+      if (token && await sincronizar(token)) { aviso("Assinatura encontrada"); atualizarBanner(); if (!el.hidden) abrir("minha"); return; }
       if (s.estado === "nenhuma" || s.estado === "vencida") { s.estado = "ativa"; s.plano = s.plano || "mensal"; s.inicio = Date.now(); s.fim = Date.now() + (s.plano === "anual" ? 365 : 30) * DIA; gravar(s); }
       else if (Date.now() >= s.fim) { s.estado = "ativa"; s.fim = Date.now() + (s.plano === "anual" ? 365 : 30) * DIA; gravar(s); }
       aviso("Assinatura encontrada"); atualizarBanner(); if (!el.hidden) abrir("minha");
@@ -152,9 +168,11 @@
     fechar, oferta: () => abrir("oferta", { cupomAberto: false }), minha: () => abrir("minha"), recibos: () => abrir("recibos"), trocar: () => abrir("trocar"), cancelar: () => abrir("cancelar"),
     pagar: () => abrir("pagamento"), confirmar: iniciar,
     cupom: () => { ctx.cupomAberto = !ctx.cupomAberto; ctx.erro = ""; desenhar(); const i = $i(); i && i.focus(); },
-    "cupom-ok": () => {
+    "cupom-ok": async () => {
       const c = ($i().value || "").trim().toUpperCase();
-      if (CUPONS[c]) { ctx.cupom = c; ctx.dias = CUPONS[c]; ctx.cupomAberto = false; ctx.erro = ""; } else ctx.erro = "Esse cupom não existe ou já venceu.";
+      let r = CUPONS[c] ? { ok: true, dias: CUPONS[c] } : { ok: false, erro: "Esse cupom não existe ou já venceu." };
+      if (SERVIDOR) { try { r = await api("/v1/cupom", { codigo: c }); } catch { r = { ok: false, erro: "Sem internet para conferir o cupom." }; } }
+      if (r.ok) { ctx.cupom = c; ctx.dias = r.dias; ctx.cupomAberto = false; ctx.erro = ""; } else ctx.erro = r.erro || "Esse cupom não existe ou já venceu.";
       desenhar();
     },
     "trocar-ok": () => { const s = ler(); s.plano = ctx.plano; gravar(s); abrir("minha"); },
@@ -191,7 +209,8 @@
   function verificar() {
     const s = ler();
     if (s.estado === "teste" && Date.now() >= s.fim && !(B && B.iniciarAssinatura)) { s.estado = "ativa"; s.fim += s.plano === "anual" ? 365 * DIA : 30 * DIA; (s.pagamentos = s.pagamentos || []).push({ ts: Date.now(), valor: PRECO[s.plano], plano: s.plano }); gravar(s); }
-    if (B && B.restaurarCompra && s.estado !== "nenhuma" && Date.now() >= s.fim) B.restaurarCompra();   // confere no Google Play
+    if (SERVIDOR && s.estado !== "nenhuma") sincronizar().then(ok => { if (ok) atualizarBanner(); });                  // o servidor é a fonte da verdade
+    else if (B && B.restaurarCompra && s.estado !== "nenhuma" && Date.now() >= s.fim) B.restaurarCompra();           // confere no Google Play
     atualizarBanner();
     if (ENFORCAR && !acesso(s) && el.hidden) abrir("acabou");
   }

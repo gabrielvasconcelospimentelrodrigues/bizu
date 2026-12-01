@@ -3,11 +3,11 @@
 <body><div class="shell">
 <aside><div class="marca"><img src="img/logo.webp" alt="">Bizu <em>ADMIN</em></div><a href="#geral" data-p="geral">Visão geral</a><a href="#usuarios" data-p="usuarios">Usuários</a><a href="#falhas" data-p="falhas">Cobranças com falha</a><a href="#planos" data-p="planos">Planos e cupons</a></aside>
 <main>
-<div class="aviso">Protótipo com dados de exemplo (nada aqui é real). Falta ligar ao servidor e ao Google Play antes de usar com clientes.</div>
+<div class="aviso" id="aviso">Dados de exemplo (nada aqui é real). <button class="btn" id="conectar" style="height:34px;margin-left:8px">Conectar ao servidor</button></div>
 <section id="geral"><h1>Visão geral</h1><p class="sub">Como está o negócio hoje.</p>
- <div class="kpis"><div class="kpi"><span>Assinantes ativos</span><b>412</b><small class="ok">+18 neste mês</small></div><div class="kpi"><span>Em teste grátis</span><b>138</b><small>41 com cupom de 30 dias</small></div><div class="kpi"><span>Receita mensal (MRR)</span><b>R$ 4.490,80</b><small>412 × R$ 10,90</small></div><div class="kpi"><span>Conversão do teste</span><b>61%</b><small class="ok">293 de 480 nos últimos 90 dias</small></div></div>
- <div class="grid2"><div class="card"><h2>Últimos cadastros</h2><table id="ult"><tbody></tbody></table></div><div class="card"><h2>Atenção</h2><div class="l"><span>Cobranças recusadas</span><b>9</b></div><div class="l"><span>Cancelamentos no mês</span><b>27</b></div><div class="l"><span>Testes que terminam em 3 dias</span><b>34</b></div></div></div></section>
-<section id="usuarios" hidden><h1>Usuários</h1><p class="sub">586 pessoas: 138 em teste, 412 ativas, 9 com falha e 27 canceladas.</p>
+ <div class="kpis"><div class="kpi"><span>Assinantes ativos</span><b id="kAtivos">412</b><small class="ok">+18 neste mês</small></div><div class="kpi"><span>Em teste grátis</span><b id="kTeste">138</b><small id="kCupom">41 com cupom de 30 dias</small></div><div class="kpi"><span>Receita mensal (MRR)</span><b id="kMrr">R$ 4.490,80</b><small id="kMrrSub">412 × R$ 10,90</small></div><div class="kpi"><span>Conversão do teste</span><b id="kConv">61%</b><small class="ok" id="kConvSub">293 de 480 nos últimos 90 dias</small></div></div>
+ <div class="grid2"><div class="card"><h2>Últimos cadastros</h2><table id="ult"><tbody></tbody></table></div><div class="card"><h2>Atenção</h2><div class="l"><span>Cobranças recusadas</span><b id="aFalhas">9</b></div><div class="l"><span>Cancelamentos</span><b id="aCanc">27</b></div><div class="l"><span>Testes que terminam em 3 dias</span><b id="aFim">34</b></div></div></div></section>
+<section id="usuarios" hidden><h1>Usuários</h1><p class="sub" id="subUsuarios">586 pessoas: 138 em teste, 412 ativas, 9 com falha e 27 canceladas.</p>
  <div class="barra"><input type="search" id="busca" placeholder="Buscar por nome ou e-mail" aria-label="Buscar usuário"><select id="filtro" aria-label="Filtrar por situação"><option value="">Todas as situações</option><option>Ativo</option><option>Teste</option><option>Falha</option><option>Cancelado</option></select></div>
  <div class="card"><table><thead><tr><th>Nome</th><th>Situação</th><th>Plano</th><th>Cadastro</th><th>Próximo passo</th></tr></thead><tbody id="tab"></tbody></table></div></section>
 <section id="detalhe" hidden><button class="btn" onclick="location.hash='#usuarios'">‹ Voltar à lista</button><h1 id="dNome" style="margin-top:16px"></h1><p class="sub" id="dMail"></p>
@@ -31,4 +31,23 @@ function ir(){ let h=(location.hash||"#geral").slice(1), alvo=h;
  if(/^u\d+$/.test(h)){ const u=U[+h.slice(1)]; dNome.textContent=u[0]; dMail.textContent=u[1]+" · cliente desde "+u[3]; dAss.innerHTML=[["Plano",u[5]],["Situação",u[2]],["Próximo passo",u[4]],["Pagamento","Google Play"]].map(x=>`<div class="l"><span>${x[0]}</span><b>${x[1]}</b></div>`).join(""); alvo="detalhe"; h="usuarios"; }
  secs.forEach(s=>s.hidden=s.id!==alvo); abas.forEach(a=>a.classList.toggle("on",a.dataset.p===h)); scrollTo(0,0); }
 addEventListener("hashchange",ir); ir();
+</script>
+<script>
+/* Ligação com o servidor (pasta servidor/): endereço e senha ficam só nesta aba (sessionStorage). */
+const brl=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}), dm=ts=>ts?new Date(ts).toLocaleDateString("pt-BR",{day:"numeric",month:"short",year:"numeric"}).replace(/\./g,""):"—";
+const UI={teste:"Teste",ativa:"Ativo",falha:"Falha",cancelada:"Cancelado",vencida:"Cancelado"};
+async function api(c,op={}){ const [url,tok]=JSON.parse(sessionStorage.bizuApi); const r=await fetch(url.replace(/\/$/,"")+c,{...op,headers:{authorization:"Bearer "+tok,"content-type":"application/json"}}); if(r.status===401) throw new Error("Senha errada."); if(!r.ok) throw new Error("O servidor respondeu "+r.status); return r.json(); }
+async function carregar(){
+  const [r,us,cu]=await Promise.all([api("/admin/resumo"),api("/admin/usuarios"),api("/admin/cupons")]);
+  kAtivos.textContent=r.ativos; kTeste.textContent=r.emTeste; kCupom.textContent=r.comCupom+" com cupom"; kMrr.textContent=brl(r.mrr); kMrrSub.textContent=r.ativos+" assinaturas ativas";
+  kConv.textContent=r.conversao==null?"—":r.conversao+"%"; kConvSub.textContent="dos testes que já acabaram"; aFalhas.textContent=r.falhas; aCanc.textContent=r.cancelados; aFim.textContent=r.testesTerminam3Dias;
+  subUsuarios.textContent=r.total+" pessoas: "+r.emTeste+" em teste, "+r.ativos+" ativas, "+r.falhas+" com falha e "+r.cancelados+" canceladas.";
+  U.length=0; us.forEach(u=>U.push([u.id.slice(0,8),"aparelho "+u.id.slice(0,13),UI[u.estado]||"Teste",dm(u.criado||u.inicio),(u.estado==="teste"?"Teste até ":u.estado==="falha"?"Recusada, acesso até ":u.estado==="cancelada"?"Acesso até ":"Próx. cobrança ")+dm(u.fim),u.plano==="anual"?"Bizu anual":"Bizu mensal"]));
+  lista(); tabF.innerHTML=U.map((u,i)=>[u,i]).filter(([u])=>u[2]==="Falha").map(([u,i])=>linha(u,i)).join("");
+  ult.innerHTML=U.slice(-6).reverse().map((u,k)=>{const i=U.indexOf(u);return `<tr class="link" data-i="${i}"><td><b>${u[0]}</b></td><td>${u[3]}</td><td><span class="tag ${u[2]}">${u[2]}</span></td></tr>`}).join("");
+  document.querySelector("#planos tbody:last-of-type").innerHTML=Object.entries(cu).map(([k,c])=>`<tr><td><b>${k}</b></td><td>${c.descricao}</td><td>${c.usos} de ${c.limite}</td><td><span class="tag ${c.ativo?"Ativo":"Cancelado"}">${c.ativo?"Ativo":"Cancelado"}</span></td></tr>`).join("");
+  document.getElementById("aviso").textContent="Conectado ao servidor.";
+}
+conectar.onclick=async()=>{ const url=prompt("Endereço do servidor (ex.: https://bizu.exemplo.com)"); if(!url) return; const tok=prompt("Senha do admin (ADMIN_TOKEN)"); if(!tok) return; sessionStorage.bizuApi=JSON.stringify([url,tok]); try{ await carregar(); }catch(e){ sessionStorage.removeItem("bizuApi"); alert("Não deu para conectar: "+e.message); } };
+if(sessionStorage.bizuApi) carregar().catch(()=>sessionStorage.removeItem("bizuApi"));
 </script></body></html>
