@@ -35,6 +35,7 @@ addEventListener("hashchange",ir); ir();
 <script>
 /* Ligação com o servidor (pasta servidor/): endereço e senha ficam só nesta aba (sessionStorage). */
 const brl=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}), dm=ts=>ts?new Date(ts).toLocaleDateString("pt-BR",{day:"numeric",month:"short",year:"numeric"}).replace(/\./g,""):"—";
+const fonePt=t=>{const d=String(t||"").replace(/^\+55/,"").replace(/\D/g,"");return d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length===10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:d};
 const UI={teste:"Teste",ativa:"Ativo",falha:"Falha",cancelada:"Cancelado",vencida:"Cancelado"};
 async function api(c,op={}){ const [url,tok]=JSON.parse(sessionStorage.bizuApi); const r=await fetch(url.replace(/\/$/,"")+c,{...op,headers:{authorization:"Bearer "+tok,"content-type":"application/json"}}); if(r.status===401) throw new Error("Senha errada."); if(!r.ok) throw new Error("O servidor respondeu "+r.status); return r.json(); }
 async function carregar(){
@@ -42,7 +43,7 @@ async function carregar(){
   kAtivos.textContent=r.ativos; kTeste.textContent=r.emTeste; kCupom.textContent=r.comCupom+" com cupom"; kMrr.textContent=brl(r.mrr); kMrrSub.textContent=r.ativos+" assinaturas ativas";
   kConv.textContent=r.conversao==null?"—":r.conversao+"%"; kConvSub.textContent="dos testes que já acabaram"; aFalhas.textContent=r.falhas; aCanc.textContent=r.cancelados; aFim.textContent=r.testesTerminam3Dias;
   subUsuarios.textContent=r.total+" pessoas: "+r.emTeste+" em teste, "+r.ativos+" ativas, "+r.falhas+" com falha e "+r.cancelados+" canceladas.";
-  U.length=0; us.forEach(u=>U.push([u.id.slice(0,8),"aparelho "+u.id.slice(0,13),UI[u.estado]||"Teste",dm(u.criado||u.inicio),(u.estado==="teste"?"Teste até ":u.estado==="falha"?"Recusada, acesso até ":u.estado==="cancelada"?"Acesso até ":"Próx. cobrança ")+dm(u.fim),u.plano==="anual"?"Bizu anual":"Bizu mensal"]));
+  U.length=0; us.forEach(u=>U.push([u.nome||u.email||u.id.slice(0,8),[u.email,fonePt(u.telefone)].filter(Boolean).join(" · ")||"sem cadastro",UI[u.estado]||"Teste",dm(u.criado||u.inicio),(u.estado==="teste"?"Teste até ":u.estado==="falha"?"Recusada, acesso até ":u.estado==="cancelada"?"Acesso até ":"Próx. cobrança ")+dm(u.fim),u.plano==="anual"?"Bizu anual":"Bizu mensal"]));
   lista(); tabF.innerHTML=U.map((u,i)=>[u,i]).filter(([u])=>u[2]==="Falha").map(([u,i])=>linha(u,i)).join("");
   ult.innerHTML=U.slice(-6).reverse().map((u,k)=>{const i=U.indexOf(u);return `<tr class="link" data-i="${i}"><td><b>${u[0]}</b></td><td>${u[3]}</td><td><span class="tag ${u[2]}">${u[2]}</span></td></tr>`}).join("");
   document.querySelector("#planos tbody:last-of-type").innerHTML=Object.entries(cu).map(([k,c])=>`<tr><td><b>${k}</b></td><td>${c.descricao}</td><td>${c.usos} de ${c.limite}</td><td><span class="tag ${c.ativo?"Ativo":"Cancelado"}">${c.ativo?"Ativo":"Cancelado"}</span></td></tr>`).join("");

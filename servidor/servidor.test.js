@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { generateKeyPairSync } from "node:crypto";
 import { criarApp } from "./servidor.js";
 import { criarPlay } from "./play.js";
+import { normalizarTelefone, validarPerfil, emailValido, criarVerificadorGoogle, criarEnvioEmail } from "./login.js";
 import { DIA, estadoDoGoogle, temAcesso, validarCupom, cuponsIniciais, resumo } from "./nucleo.js";
 
 const T0 = Date.parse("2026-12-01T12:00:00Z");
@@ -53,55 +54,169 @@ test("resumo: MRR, conversão e testes que terminam logo", () => {
 
 async function subir(extra = {}) {
   let agora = T0, resposta = google("SUBSCRIPTION_STATE_ACTIVE", { inicio: T0 });
-  const confirmadas = [];
+  const confirmadas = [], emails = [];
   const play = { assinatura: async () => resposta, confirmar: async (p, t) => { confirmadas.push([p, t]); } };
-  const app = criarApp({ play, adminToken: "segredo", agora: () => agora, ...extra });
+  const verificarGoogle = async tok => { if (!tok.startsWith("g:")) throw new Error("Login do Google recusado."); return { email: tok.slice(2), nome: "Maria da Silva" }; };
+  const enviarEmail = async (para, codigo) => { emails.push([para, codigo]); };
+  const app = criarApp({ play, adminToken: "segredo", agora: () => agora, verificarGoogle, enviarEmail, ...extra });
   const srv = createServer(app); await new Promise(r => srv.listen(0, r));
   const base = `http://127.0.0.1:${srv.address().port}`;
   const f = (path, { metodo = "GET", corpo, h = {} } = {}) => fetch(base + path, { method: metodo, headers: { "content-type": "application/json", ...h }, body: corpo === undefined ? undefined : typeof corpo === "string" ? corpo : JSON.stringify(corpo) }).then(async r => ({ status: r.status, json: await r.json() }));
-  return { f, fechar: () => srv.close(), confirmadas, definir: r => { resposta = r; }, avancar: ms => { agora += ms; } };
+  /** Entra com Google (g:<email>) e, se pedido, completa o cadastro. Devolve os cabeçalhos da sessão. */
+  const entrar = async (email, { perfil = true, nome = "Maria da Silva", telefone = "(11) 91234-5678" } = {}) => {
+    const r = await f("/v1/login/google", { metodo: "POST", corpo: { idToken: "g:" + email } });
+    const h = { authorization: "Bearer " + r.json.sessao };
+    if (perfil) await f("/v1/conta", { metodo: "PUT", h, corpo: { nome, telefone } });
+    return h;
+  };
+  return { f, entrar, fechar: () => srv.close(), confirmadas, emails, definir: r => { resposta = r; }, avancar: ms => { agora += ms; } };
 }
 const adm = { authorization: "Bearer segredo" };
 
-test("fluxo da compra: valida, confirma, conta o cupom uma vez e não vaza o token", async () => {
+test("telefone e perfil: validação e normalização", () => {
+  assert.equal(normalizarTelefone("(11) 91234-5678"), "+5511912345678");
+  assert.equal(normalizarTelefone("+55 11 91234-5678"), "+5511912345678");
+  assert.equal(normalizarTelefone("11912345678"), "+5511912345678");
+  assert.equal(normalizarTelefone("1132345678"), "+551132345678");           // fixo também
+  for (const ruim of ["", "123", "11812345678", "00912345678", "11111111111", "119123456789", "abc"]) assert.equal(normalizarTelefone(ruim), null, ruim);
+  assert.equal(validarPerfil({ nome: "Maria", telefone: "11912345678" }).ok, false);               // falta sobrenome
+  assert.equal(validarPerfil({ nome: "  Maria   da  Silva ", telefone: "11912345678" }).nome, "Maria da Silva");
+  assert.equal(emailValido("a@b.com"), true); assert.equal(emailValido("a@b"), false); assert.equal(emailValido("a b@c.com"), false);
+});
+
+test("login com Google: cria a conta, sugere o nome e pede o cadastro", async () => {
+  const s = await subir();
+  try {
+    assert.equal((await s.f("/v1/login/google", { metodo: "POST", corpo: { idToken: "falso" } })).status, 401);
+    assert.equal((await s.f("/v1/login/google", { metodo: "POST", corpo: {} })).status, 400);
+    const r = await s.f("/v1/login/google", { metodo: "POST", corpo: { idToken: "g:Ana@Email.com" } });
+    assert.equal(r.status, 200); assert.equal(r.json.conta.email, "ana@email.com"); assert.equal(r.json.conta.perfilCompleto, false); assert.equal(r.json.conta.nomeSugerido, "Maria da Silva");
+    const h = { authorization: "Bearer " + r.json.sessao };
+    assert.equal((await s.f("/v1/conta", { h })).json.perfilCompleto, false);
+    assert.equal((await s.f("/v1/conta", { metodo: "PUT", h, corpo: { nome: "Ana", telefone: "11912345678" } })).status, 400);
+    assert.equal((await s.f("/v1/conta", { metodo: "PUT", h, corpo: { nome: "Ana Paula Lima", telefone: "123" } })).status, 400);
+    const ok = await s.f("/v1/conta", { metodo: "PUT", h, corpo: { nome: "Ana Paula Lima", telefone: "(21) 98888-7777" } });
+    assert.equal(ok.json.perfilCompleto, true); assert.equal(ok.json.telefone, "+5521988887777");
+    const de_novo = await s.f("/v1/login/google", { metodo: "POST", corpo: { idToken: "g:ana@email.com" } });    // mesma conta, não duplica
+    assert.equal(de_novo.json.conta.id, r.json.conta.id); assert.equal(de_novo.json.conta.nome, "Ana Paula Lima");
+  } finally { s.fechar(); }
+});
+
+test("login por e-mail com código: vence, erra, limita e não revela se a conta existe", async () => {
+  const s = await subir();
+  try {
+    assert.equal((await s.f("/v1/login/email", { metodo: "POST", corpo: { email: "ruim" } })).status, 400);
+    assert.equal((await s.f("/v1/login/email", { metodo: "POST", corpo: { email: "Joao@Email.com" } })).json.ok, true);
+    assert.equal((await s.f("/v1/login/email", { metodo: "POST", corpo: { email: "joao@email.com" } })).status, 429);   // 1 por minuto
+    const [para, codigo] = s.emails[0]; assert.equal(para, "joao@email.com"); assert.match(codigo, /^\d{6}$/);
+    assert.equal((await s.f("/v1/login/codigo", { metodo: "POST", corpo: { email: "joao@email.com", codigo: "000000" === codigo ? "111111" : "000000" } })).status, 401);
+    const r = await s.f("/v1/login/codigo", { metodo: "POST", corpo: { email: "joao@email.com", codigo } });
+    assert.equal(r.status, 200); assert.equal(r.json.conta.provedor, "email");
+    assert.equal((await s.f("/v1/login/codigo", { metodo: "POST", corpo: { email: "joao@email.com", codigo } })).status, 401);   // código só vale uma vez
+    // vencimento
+    await s.f("/v1/login/email", { metodo: "POST", corpo: { email: "vence@email.com" } }); s.avancar(11 * 60_000);
+    assert.equal((await s.f("/v1/login/codigo", { metodo: "POST", corpo: { email: "vence@email.com", codigo: s.emails.at(-1)[1] } })).status, 401);
+    // 5 erros bloqueiam até o certo
+    await s.f("/v1/login/email", { metodo: "POST", corpo: { email: "forca@email.com" } });
+    const certo = s.emails.at(-1)[1], errado = certo === "123456" ? "654321" : "123456";
+    for (let i = 0; i < 5; i++) await s.f("/v1/login/codigo", { metodo: "POST", corpo: { email: "forca@email.com", codigo: errado } });
+    assert.equal((await s.f("/v1/login/codigo", { metodo: "POST", corpo: { email: "forca@email.com", codigo: certo } })).status, 429);
+  } finally { s.fechar(); }
+});
+
+test("sem sessão não entra; sessão expira em 90 dias; sair derruba a sessão", async () => {
+  const s = await subir();
+  try {
+    assert.equal((await s.f("/v1/conta")).status, 401);
+    assert.equal((await s.f("/v1/assinatura", { h: { authorization: "Bearer inventada" } })).status, 401);
+    const h = await s.entrar("a@a.com");
+    assert.equal((await s.f("/v1/conta", { h })).status, 200);
+    assert.equal((await s.f("/v1/sair", { metodo: "POST", h })).status, 200);
+    assert.equal((await s.f("/v1/conta", { h })).status, 401);
+    const h2 = await s.entrar("a@a.com", { perfil: false }); s.avancar(91 * DIA);
+    assert.equal((await s.f("/v1/conta", { h: h2 })).status, 401);
+  } finally { s.fechar(); }
+});
+
+test("celular repetido em outra conta é recusado (evita teste grátis em dobro)", async () => {
+  const s = await subir();
+  try {
+    await s.entrar("um@x.com", { telefone: "11912345678" });
+    const h = await s.entrar("dois@x.com", { perfil: false });
+    assert.equal((await s.f("/v1/conta", { metodo: "PUT", h, corpo: { nome: "Outra Pessoa", telefone: "(11) 91234-5678" } })).status, 409);
+  } finally { s.fechar(); }
+});
+
+test("assinar exige cadastro completo; fluxo da compra confirma, conta o cupom uma vez e não vaza o token", async () => {
   const s = await subir();
   try {
     assert.equal((await s.f("/v1/cupom", { metodo: "POST", corpo: { codigo: "bizu30" } })).json.dias, 30);
-    const h = { "x-bizu-aparelho": "tel-1" };
+    const sem = await s.entrar("novo@x.com", { perfil: false });
+    const bloq = await s.f("/v1/assinatura/validar", { metodo: "POST", h: sem, corpo: { token: "TOK" } });
+    assert.equal(bloq.status, 403); assert.equal(bloq.json.codigo, "perfil");
+    const h = await s.entrar("maria@x.com", { telefone: "11999990001" });
     const r = await s.f("/v1/assinatura/validar", { metodo: "POST", h, corpo: { token: "TOK", cupom: "BIZU30" } });
     assert.equal(r.status, 200); assert.equal(r.json.acesso, true); assert.equal(r.json.estado, "teste"); assert.equal(r.json.token, undefined);
     await s.f("/v1/assinatura/validar", { metodo: "POST", h, corpo: { token: "TOK", cupom: "BIZU30" } });
     assert.equal((await s.f("/admin/cupons", { h: adm })).json.BIZU30.usos, 1);
     assert.deepEqual(s.confirmadas[0], ["bizu_assinatura", "TOK"]);
     assert.equal((await s.f("/v1/assinatura", { h })).json.acesso, true);
-    assert.equal((await s.f("/v1/assinatura", { h: { "x-bizu-aparelho": "outro" } })).json.estado, "nenhuma");
-    assert.equal((await s.f("/v1/assinatura/validar", { metodo: "POST", corpo: { token: "T" } })).status, 400);
+    assert.equal((await s.f("/v1/conta", { h })).json.assinatura.estado, "teste");
+    assert.equal((await s.f("/v1/assinatura", { h: await s.entrar("outro@x.com", { telefone: "11999990002" }) })).json.estado, "nenhuma");
+    assert.equal((await s.f("/v1/assinatura/validar", { metodo: "POST", corpo: { token: "T" } })).status, 401);
     assert.equal((await s.f("/v1/assinatura/validar", { metodo: "POST", h, corpo: "{ruim" })).status, 400);
+    assert.equal((await s.f("/v1/assinatura/validar", { metodo: "POST", h, corpo: {} })).status, 400);
   } finally { s.fechar(); }
 });
 
-test("compra pendente ou inexistente não libera acesso", async () => {
+test("compra pendente não libera acesso", async () => {
   const s = await subir();
   try {
-    s.definir(google("SUBSCRIPTION_STATE_PENDING"));
-    const r = await s.f("/v1/assinatura/validar", { metodo: "POST", h: { "x-bizu-aparelho": "t" }, corpo: { token: "X" } });
-    assert.equal(r.json.acesso, false);
+    const h = await s.entrar("p@x.com"); s.definir(google("SUBSCRIPTION_STATE_PENDING"));
+    assert.equal((await s.f("/v1/assinatura/validar", { metodo: "POST", h, corpo: { token: "X" } })).json.acesso, false);
     assert.equal((await s.f("/admin/resumo", { h: adm })).json.total, 0);
   } finally { s.fechar(); }
 });
 
-test("admin: exige senha, lista, estende, suspende e cria cupom", async () => {
+test("LGPD: exportar e apagar a conta remove tudo", async () => {
+  const s = await subir();
+  try {
+    const h = await s.entrar("lgpd@x.com", { telefone: "11999990003" });
+    await s.f("/v1/assinatura/validar", { metodo: "POST", h, corpo: { token: "TL" } });
+    const ex = await s.f("/v1/conta/exportar", { h });
+    assert.equal(ex.json.conta.email, "lgpd@x.com"); assert.equal(ex.json.assinatura.token, undefined);
+    assert.equal((await s.f("/v1/conta", { metodo: "DELETE", h })).status, 200);
+    assert.equal((await s.f("/v1/conta", { h })).status, 401);
+    assert.equal((await s.f("/admin/usuarios", { h: adm })).json.length, 0);
+    const volta = await s.entrar("lgpd@x.com", { perfil: false });            // pode se cadastrar de novo, do zero
+    assert.equal((await s.f("/v1/conta", { h: volta })).json.perfilCompleto, false);
+    const r = await s.f("/v1/login/google", { metodo: "POST", corpo: { idToken: "g:lgpd@x.com" } });
+    assert.equal((await s.f("/v1/assinatura", { h: { authorization: "Bearer " + r.json.sessao } })).json.estado, "nenhuma");
+  } finally { s.fechar(); }
+});
+
+test("admin: exige senha, mostra nome/e-mail/celular, busca, estende, suspende e gerencia cupons", async () => {
   const s = await subir();
   try {
     assert.equal((await s.f("/admin/resumo")).status, 401);
     assert.equal((await s.f("/admin/resumo", { h: { authorization: "Bearer errada" } })).status, 401);
-    await s.f("/v1/assinatura/validar", { metodo: "POST", h: { "x-bizu-aparelho": "tel-9" }, corpo: { token: "T9" } });
-    const lista = (await s.f("/admin/usuarios?estado=teste", { h: adm })).json;
-    assert.equal(lista.length, 1); assert.equal(lista[0].token, undefined);
-    assert.equal((await s.f("/admin/usuarios/tel-9/suspender", { metodo: "POST", h: adm })).json.acesso, false);
-    assert.equal((await s.f("/admin/usuarios/tel-9/liberar", { metodo: "POST", h: adm })).json.acesso, true);
+    const h = await s.entrar("carlos@x.com", { nome: "Carlos Eduardo Lima", telefone: "(11) 98765-4321" });
+    await s.entrar("sem.compra@x.com", { nome: "Sem Compra Nenhuma", telefone: "11999990009" });
+    await s.f("/v1/assinatura/validar", { metodo: "POST", h, corpo: { token: "T9" } });
+    const todos = (await s.f("/admin/usuarios", { h: adm })).json;
+    assert.equal(todos.length, 2); assert.equal(todos.every(u => u.token === undefined), true);
+    const c = todos.find(u => u.email === "carlos@x.com");
+    assert.equal(c.nome, "Carlos Eduardo Lima"); assert.equal(c.telefone, "+5511987654321"); assert.equal(c.estado, "teste");
+    assert.equal(todos.find(u => u.email === "sem.compra@x.com").estado, "nenhuma");
+    assert.equal((await s.f("/admin/usuarios?estado=teste", { h: adm })).json.length, 1);
+    assert.equal((await s.f("/admin/usuarios?q=eduardo", { h: adm })).json.length, 1);
+    assert.equal((await s.f("/admin/usuarios?q=98765", { h: adm })).json.length, 1);
+    assert.equal((await s.f("/admin/usuarios?q=zzz", { h: adm })).json.length, 0);
+    assert.equal((await s.f("/admin/resumo", { h: adm })).json.cadastros, 2);
+    assert.equal((await s.f(`/admin/usuarios/${c.id}/suspender`, { metodo: "POST", h: adm })).json.acesso, false);
+    assert.equal((await s.f(`/admin/usuarios/${c.id}/liberar`, { metodo: "POST", h: adm })).json.acesso, true);
     s.avancar(60 * DIA);
-    assert.equal((await s.f("/admin/usuarios/tel-9/estender", { metodo: "POST", h: adm })).json.acesso, true);
+    assert.equal((await s.f(`/admin/usuarios/${c.id}/estender`, { metodo: "POST", h: adm })).json.acesso, true);
     assert.equal((await s.f("/admin/usuarios/nao-existe/estender", { metodo: "POST", h: adm })).status, 404);
     assert.equal((await s.f("/admin/cupons", { metodo: "POST", h: adm, corpo: { codigo: "x", dias: 30, limite: 5 } })).status, 400);
     assert.equal((await s.f("/admin/cupons", { metodo: "POST", h: adm, corpo: { codigo: "AMIGO14", dias: 14, limite: 5 } })).json.ativo, true);
@@ -110,16 +225,48 @@ test("admin: exige senha, lista, estende, suspende e cria cupom", async () => {
   } finally { s.fechar(); }
 });
 
-test("RTDN do Google atualiza quem cancelou", async () => {
+test("RTDN do Google atualiza quem teve a cobrança recusada", async () => {
   const s = await subir();
   try {
-    const h = { "x-bizu-aparelho": "tel-3" };
+    const h = await s.entrar("r@x.com");
     await s.f("/v1/assinatura/validar", { metodo: "POST", h, corpo: { token: "T3" } });
     s.definir(google("SUBSCRIPTION_STATE_IN_GRACE_PERIOD"));
     const data = Buffer.from(JSON.stringify({ subscriptionNotification: { purchaseToken: "T3" } })).toString("base64");
     assert.equal((await s.f("/v1/rtdn", { metodo: "POST", corpo: { message: { data } } })).status, 200);
     assert.equal((await s.f("/v1/assinatura", { h })).json.estado, "falha");
   } finally { s.fechar(); }
+});
+
+test("login sem Google ou sem e-mail configurado responde 503", async () => {
+  const srv = createServer(criarApp({ play: null, adminToken: "x" })); await new Promise(r => srv.listen(0, r));
+  try {
+    const b = `http://127.0.0.1:${srv.address().port}`, post = (p, o) => fetch(b + p, { method: "POST", body: JSON.stringify(o) }).then(r => r.status);
+    assert.equal(await post("/v1/login/google", { idToken: "x" }), 503);
+    assert.equal(await post("/v1/login/email", { email: "a@b.com" }), 503);
+  } finally { srv.close(); }
+});
+
+test("verificador do Google confere audiência, emissor, e-mail e validade", async () => {
+  const ok = { aud: "CLIENTE", iss: "https://accounts.google.com", email: "A@B.com", email_verified: "true", exp: String(Math.floor(Date.now() / 1000) + 600), name: "Ana", sub: "1" };
+  const com = o => criarVerificadorGoogle({ clientId: "CLIENTE", fetchFn: async () => ({ ok: o !== null, json: async () => o }) });
+  assert.equal((await com(ok)("t")).email, "a@b.com");
+  for (const ruim of [{ ...ok, aud: "outro" }, { ...ok, iss: "evil.com" }, { ...ok, email_verified: "false" }, { ...ok, exp: "1" }, null]) await assert.rejects(com(ruim)("t"), /Google/);
+});
+
+test("envio de e-mail: sem chave só escreve no log; com chave chama a Resend", async () => {
+  const logs = []; await criarEnvioEmail({ chave: "", log: m => logs.push(m) })("a@b.com", "123456"); assert.match(logs[0], /123456/);
+  const calls = []; await criarEnvioEmail({ chave: "K", fetchFn: async (u, o) => { calls.push([u, o]); return { ok: true }; } })("a@b.com", "654321");
+  assert.match(calls[0][0], /resend\.com/); assert.match(calls[0][1].body, /654321/); assert.equal(calls[0][1].headers.authorization, "Bearer K");
+  await assert.rejects(criarEnvioEmail({ chave: "K", fetchFn: async () => ({ ok: false }) })("a@b.com", "1"), /e-mail/);
+});
+
+test("CORS: o app e os painéis conseguem chamar o servidor", async () => {
+  const srv = createServer(criarApp({ play: null, adminToken: "x" })); await new Promise(r => srv.listen(0, r));
+  try {
+    const r = await fetch(`http://127.0.0.1:${srv.address().port}/v1/cupom`, { method: "OPTIONS" });
+    assert.equal(r.status, 204); assert.equal(r.headers.get("access-control-allow-origin"), "*");
+    assert.match(r.headers.get("access-control-allow-headers"), /authorization/); assert.match(r.headers.get("access-control-allow-methods"), /DELETE/);
+  } finally { srv.close(); }
 });
 
 test("cliente do Google Play assina o JWT e consulta a assinatura", async () => {
@@ -138,18 +285,4 @@ test("cliente do Google Play assina o JWT e consulta a assinatura", async () => 
   assert.equal(chamadas[1][1].headers.authorization, "Bearer AT");
   const jwt = new URLSearchParams(chamadas[0][1].body).get("assertion").split(".");
   assert.equal(JSON.parse(Buffer.from(jwt[1], "base64url")).iss, "x@y.iam");
-});
-
-test("CORS: o app e os painéis conseguem chamar o servidor", async () => {
-  const s = await subir();
-  try {
-    const base = (await s.f("/v1/cupom", { metodo: "POST", corpo: { codigo: "x" } })) && null;
-  } finally { s.fechar(); }
-  const app = criarApp({ play: null, adminToken: "x" });
-  const srv = createServer(app); await new Promise(r => srv.listen(0, r));
-  try {
-    const r = await fetch(`http://127.0.0.1:${srv.address().port}/v1/cupom`, { method: "OPTIONS" });
-    assert.equal(r.status, 204); assert.equal(r.headers.get("access-control-allow-origin"), "*");
-    assert.match(r.headers.get("access-control-allow-headers"), /x-bizu-aparelho/);
-  } finally { srv.close(); }
 });

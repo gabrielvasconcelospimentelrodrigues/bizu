@@ -5,14 +5,17 @@
 (function () {
   const ENFORCAR = false;
   // Endereço do servidor (pasta servidor/). Vazio = tudo local, sem validar a compra nem os cupons de verdade.
-  const SERVIDOR = "";
+  const SERVIDOR = ((window.BIZU_CONFIG || {}).servidor || "").replace(/\/$/, "");
   const DIAS_TESTE = 7, CARENCIA = 3;
   const PRECO = { mensal: 10.90, anual: 118.80 };
   const CUPONS = { BIZU30: 30 };
   const DIA = 864e5, KEY = "bizuAssinatura", VISTA = "bizuOfertaVista";
   const B = window.Android;
-  const aparelho = (() => { try { let id = localStorage.getItem("bizuAparelho"); if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); localStorage.setItem("bizuAparelho", id); } return id; } catch { return "sem-id"; } })();
-  const api = (caminho, corpo) => fetch(SERVIDOR + caminho, { method: corpo ? "POST" : "GET", headers: { "content-type": "application/json", "x-bizu-aparelho": aparelho }, body: corpo ? JSON.stringify(corpo) : undefined }).then(r => r.json());
+  const api = (caminho, corpo) => {
+    const h = { "content-type": "application/json" }; let t = ""; try { t = localStorage.getItem("bizuSessao") || ""; } catch {}
+    if (t) h.authorization = "Bearer " + t;
+    return fetch(SERVIDOR + caminho, { method: corpo ? "POST" : "GET", headers: h, body: corpo ? JSON.stringify(corpo) : undefined }).then(r => r.json().then(j => { j._s = r.status; return j; }));
+  };
   /** Pede ao servidor para conferir a compra no Google Play; o que ele responder vale mais que o aparelho. */
   async function sincronizar(token) {
     if (!SERVIDOR) return false;
@@ -166,7 +169,7 @@
 
   const acoes = {
     fechar, oferta: () => abrir("oferta", { cupomAberto: false }), minha: () => abrir("minha"), recibos: () => abrir("recibos"), trocar: () => abrir("trocar"), cancelar: () => abrir("cancelar"),
-    pagar: () => abrir("pagamento"), confirmar: iniciar,
+    pagar: () => { const ir = () => abrir("pagamento"); if (window.Bizu && Bizu.servidor) Bizu.garantirConta(ir); else ir(); }, confirmar: iniciar,
     cupom: () => { ctx.cupomAberto = !ctx.cupomAberto; ctx.erro = ""; desenhar(); const i = $i(); i && i.focus(); },
     "cupom-ok": async () => {
       const c = ($i().value || "").trim().toUpperCase();

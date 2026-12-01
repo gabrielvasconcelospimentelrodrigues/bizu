@@ -1,56 +1,96 @@
 // Servidor do Bizu (Node 20+, sem dependências). Variáveis de ambiente:
-//   ADMIN_TOKEN   senha do painel admin (obrigatória)
-//   PACOTE        com.leitorcorridas
-//   GOOGLE_CONTA  caminho do JSON da conta de serviço do Google Play (sem isso, /validar responde 503)
-//   DADOS         arquivo onde guardar os dados (padrão: dados.json)
-//   PORTA         padrão 8080
+//   ADMIN_TOKEN        senha do painel admin (obrigatória)
+//   GOOGLE_CLIENT_ID   ID do cliente OAuth "Web" do Google (para conferir o login com Google)
+//   RESEND_KEY         chave da Resend para mandar o código por e-mail (sem ela, o código aparece só no log)
+//   EMAIL_DE           remetente, ex.: "Bizu <nao-responda@seudominio.com.br>"
+//   PACOTE             com.leitorcorridas
+//   GOOGLE_CONTA       caminho do JSON da conta de serviço do Google Play (sem isso, /validar responde 503)
+//   DADOS              arquivo onde guardar os dados (padrão: dados.json)
+//   PORTA              padrão 8080
 import { createServer } from "node:http";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { timingSafeEqual } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { criarPlay } from "./play.js";
 import { DIA, cuponsIniciais, estadoDoGoogle, temAcesso, validarCupom, resumo } from "./nucleo.js";
+import { sha, novoToken, novoCodigo, emailValido, validarPerfil, criarVerificadorGoogle, criarEnvioEmail, mesmoHash } from "./login.js";
 
-export function criarApp({ play, adminToken, arquivo, agora = () => Date.now() }) {
-  const db = existsSync(arquivo || "") ? JSON.parse(readFileSync(arquivo, "utf8")) : { usuarios: {}, cupons: cuponsIniciais() };
+const SESSAO_DIAS = 90, CODIGO_MIN = 10, CODIGO_TENTATIVAS = 5, CODIGO_INTERVALO = 60_000, CODIGO_POR_HORA = 5;
+
+export function criarApp({ play, adminToken, arquivo, agora = () => Date.now(), verificarGoogle, enviarEmail }) {
+  const vazio = () => ({ contas: {}, usuarios: {}, cupons: cuponsIniciais(), sessoes: {}, codigos: {} });
+  const db = { ...vazio(), ...(existsSync(arquivo || "") ? JSON.parse(readFileSync(arquivo, "utf8")) : {}) };
   const salvar = () => arquivo && writeFileSync(arquivo, JSON.stringify(db, null, 1));
   const igual = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
   const json = (res, cod, o) => { res.writeHead(cod, { "content-type": "application/json; charset=utf-8" }); res.end(JSON.stringify(o)); };
   const corpo = req => new Promise((ok, no) => { let s = ""; req.on("data", d => { s += d; if (s.length > 1e5) req.destroy(); }); req.on("end", () => { try { ok(s ? JSON.parse(s) : {}); } catch { no(new Error("JSON inválido")); } }); });
-  const visivel = u => ({ ...u, token: undefined });
+  const semToken = u => ({ ...u, token: undefined });
+  const completo = c => !!(c.nome && c.telefone);
+  const publica = c => ({ id: c.id, email: c.email, nome: c.nome || "", nomeSugerido: c.nomeSugerido || "", telefone: c.telefone || "", provedor: c.provedor, perfilCompleto: completo(c) });
+
+  function sessaoPara(contaId) {
+    const token = novoToken(); db.sessoes[sha(token)] = { contaId, criado: agora() }; return token;
+  }
+  function autenticar(req) {
+    const t = String(req.headers.authorization || "").replace(/^Bearer /, ""); if (!t) return null;
+    const s = db.sessoes[sha(t)]; if (!s) return null;
+    if (agora() - s.criado > SESSAO_DIAS * DIA) { delete db.sessoes[sha(t)]; return null; }
+    return db.contas[s.contaId] || null;
+  }
+  function contaDoEmail(email, provedor, nomeSugerido) {
+    email = String(email).trim().toLowerCase();
+    let c = Object.values(db.contas).find(x => x.email === email);
+    if (!c) { c = { id: randomBytes(8).toString("hex"), email, nome: "", telefone: "", provedor, criado: agora() }; db.contas[c.id] = c; }
+    if (nomeSugerido && !c.nome) c.nomeSugerido = nomeSugerido;
+    return c;
+  }
+  const removerConta = c => {
+    delete db.contas[c.id]; delete db.usuarios[c.id]; delete db.codigos[c.email];
+    for (const [h, s] of Object.entries(db.sessoes)) if (s.contaId === c.id) delete db.sessoes[h];
+  };
 
   return async function tratar(req, res) {
     try {
       // O app (WebView, file://) e os painéis (outro endereço) chamam daqui: a proteção é o token, não há cookies.
       res.setHeader("access-control-allow-origin", "*");
-      res.setHeader("access-control-allow-headers", "content-type, authorization, x-bizu-aparelho");
-      res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+      res.setHeader("access-control-allow-headers", "content-type, authorization");
+      res.setHeader("access-control-allow-methods", "GET, POST, PUT, DELETE, OPTIONS");
       if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
       const url = new URL(req.url, "http://x"), rota = `${req.method} ${url.pathname}`;
-      const aparelho = String(req.headers["x-bizu-aparelho"] || "").slice(0, 64);
 
-      // ---- App ----
-      if (rota === "POST /v1/cupom") {
-        const { codigo } = await corpo(req); return json(res, 200, validarCupom(db.cupons, codigo));
+      // ---- Sem login ----
+      if (rota === "POST /v1/cupom") { const { codigo } = await corpo(req); return json(res, 200, validarCupom(db.cupons, codigo)); }
+
+      if (rota === "POST /v1/login/google") {
+        if (!verificarGoogle) return json(res, 503, { erro: "Login com Google não configurado." });
+        const { idToken } = await corpo(req);
+        if (!idToken) return json(res, 400, { erro: "Falta o token do Google." });
+        let g; try { g = await verificarGoogle(idToken); } catch (e) { return json(res, 401, { erro: e.message }); }
+        const c = contaDoEmail(g.email, "google", g.nome); salvar();
+        return json(res, 200, { sessao: sessaoPara(c.id), conta: publica(c) });
       }
-      if (rota === "POST /v1/assinatura/validar") {
-        if (!aparelho) return json(res, 400, { erro: "Falta o aparelho." });
-        if (!play) return json(res, 503, { erro: "Google Play não configurado." });
-        const { token, cupom } = await corpo(req);
-        if (!token) return json(res, 400, { erro: "Falta o token da compra." });
-        const c = cupom ? validarCupom(db.cupons, cupom) : null;
-        const e = estadoDoGoogle(await play.assinatura(token), { agora: agora(), diasTeste: c?.ok ? c.dias : undefined });
-        if (e.estado === "nenhuma") return json(res, 200, { acesso: false, estado: "nenhuma" });
-        const antes = db.usuarios[aparelho];
-        if (c?.ok && !antes?.cupom) db.cupons[String(cupom).trim().toUpperCase()].usos++;
-        db.usuarios[aparelho] = { ...antes, ...e, token, cupom: c?.ok ? String(cupom).trim().toUpperCase() : antes?.cupom, criado: antes?.criado || agora() };
-        salvar();
-        if (e.produto) play.confirmar?.(e.produto, token).catch(() => {});
-        return json(res, 200, { acesso: temAcesso(db.usuarios[aparelho], agora()), ...visivel(db.usuarios[aparelho]) });
+      if (rota === "POST /v1/login/email") {
+        const { email: bruto } = await corpo(req), email = String(bruto || "").trim().toLowerCase();
+        if (!emailValido(email)) return json(res, 400, { erro: "Digite um e-mail válido." });
+        if (!enviarEmail) return json(res, 503, { erro: "Envio de e-mail não configurado." });
+        const k = db.codigos[email] || { envios: [] };
+        k.envios = k.envios.filter(t => agora() - t < 3600_000);
+        if (k.envios.length && agora() - k.envios.at(-1) < CODIGO_INTERVALO) return json(res, 429, { erro: "Espere 1 minuto para pedir outro código." });
+        if (k.envios.length >= CODIGO_POR_HORA) return json(res, 429, { erro: "Muitos pedidos. Tente de novo mais tarde." });
+        const codigo = novoCodigo();
+        k.hash = sha(email + ":" + codigo); k.exp = agora() + CODIGO_MIN * 60_000; k.tentativas = 0; k.envios.push(agora()); db.codigos[email] = k;
+        await enviarEmail(email, codigo); salvar();
+        return json(res, 200, { ok: true });                        // responde igual exista a conta ou não
       }
-      if (rota === "GET /v1/assinatura") {
-        const u = db.usuarios[aparelho]; return json(res, 200, u ? { acesso: temAcesso(u, agora()), ...visivel(u) } : { acesso: false, estado: "nenhuma" });
+      if (rota === "POST /v1/login/codigo") {
+        const b = await corpo(req), email = String(b.email || "").trim().toLowerCase(), k = db.codigos[email];
+        if (!k || !k.hash || agora() > k.exp) return json(res, 401, { erro: "Código vencido. Peça outro." });
+        if (k.tentativas >= CODIGO_TENTATIVAS) { delete k.hash; salvar(); return json(res, 429, { erro: "Muitas tentativas. Peça outro código." }); }
+        if (!mesmoHash(sha(email + ":" + String(b.codigo || "").trim()), k.hash)) { k.tentativas++; salvar(); return json(res, 401, { erro: "Código errado." }); }
+        delete k.hash; const c = contaDoEmail(email, "email"); salvar();
+        return json(res, 200, { sessao: sessaoPara(c.id), conta: publica(c) });
       }
-      // Notificações em tempo real do Google (Pub/Sub, modo push): atualiza quem renovou, cancelou ou falhou.
+
+      // ---- Notificações do Google Play (Pub/Sub): relê o estado direto no Google, então não dá para forjar acesso ----
       if (rota === "POST /v1/rtdn") {
         if (!play) return json(res, 503, { erro: "Google Play não configurado." });
         const msg = (await corpo(req)).message?.data;
@@ -65,11 +105,13 @@ export function criarApp({ play, adminToken, arquivo, agora = () => Date.now() }
       if (url.pathname.startsWith("/admin/")) {
         const auth = String(req.headers.authorization || "").replace(/^Bearer /, "");
         if (!adminToken || !igual(auth, adminToken)) return json(res, 401, { erro: "Não autorizado." });
-        if (rota === "GET /admin/resumo") return json(res, 200, resumo(db.usuarios, agora()));
+        const linha = c => { const u = db.usuarios[c.id]; return { ...c, estado: "nenhuma", ...(u ? semToken(u) : {}), id: c.id, acesso: temAcesso(u, agora()) }; };
+        if (rota === "GET /admin/resumo") return json(res, 200, { ...resumo(db.usuarios, agora()), cadastros: Object.keys(db.contas).length });
         if (rota === "GET /admin/usuarios") {
-          const q = (url.searchParams.get("q") || "").toLowerCase(), est = url.searchParams.get("estado");
-          return json(res, 200, Object.entries(db.usuarios).filter(([id, u]) => (!est || u.estado === est) && (!q || id.toLowerCase().includes(q)))
-            .map(([id, u]) => ({ id, ...visivel(u), acesso: temAcesso(u, agora()) })));
+          const q = (url.searchParams.get("q") || "").toLowerCase().replace(/\s+/g, " "), est = url.searchParams.get("estado");
+          const dig = q.replace(/\D/g, "");
+          return json(res, 200, Object.values(db.contas).map(linha).filter(u => (!est || u.estado === est) &&
+            (!q || `${u.nome} ${u.email}`.toLowerCase().includes(q) || (dig.length >= 4 && u.telefone.includes(dig)))));
         }
         if (rota === "GET /admin/cupons") return json(res, 200, db.cupons);
         if (rota === "POST /admin/cupons") {
@@ -81,11 +123,50 @@ export function criarApp({ play, adminToken, arquivo, agora = () => Date.now() }
         if (m && req.method === "POST") { if (!db.cupons[m[1]]) return json(res, 404, { erro: "Cupom não existe." }); db.cupons[m[1]].ativo = false; salvar(); return json(res, 200, db.cupons[m[1]]); }
         const u = url.pathname.match(/^\/admin\/usuarios\/([^/]+)\/(estender|suspender|liberar)$/);
         if (u && req.method === "POST") {
-          const alvo = db.usuarios[decodeURIComponent(u[1])]; if (!alvo) return json(res, 404, { erro: "Usuário não existe." });
+          const c = db.contas[decodeURIComponent(u[1])]; if (!c) return json(res, 404, { erro: "Usuário não existe." });
+          const alvo = db.usuarios[c.id] || (db.usuarios[c.id] = { estado: "nenhuma" });
           if (u[2] === "estender") alvo.extraAte = Math.max(alvo.extraAte || 0, alvo.fim || agora(), agora()) + 7 * DIA;
           if (u[2] === "suspender") alvo.suspenso = true;
           if (u[2] === "liberar") alvo.suspenso = false;
-          salvar(); return json(res, 200, { ...visivel(alvo), acesso: temAcesso(alvo, agora()) });
+          salvar(); return json(res, 200, linha(c));
+        }
+        return json(res, 404, { erro: "Rota não existe." });
+      }
+
+      // ---- Com login (Authorization: Bearer <sessão>) ----
+      if (url.pathname.startsWith("/v1/")) {
+        const conta = autenticar(req);
+        if (!conta) return json(res, 401, { erro: "Entre na sua conta.", codigo: "login" });
+
+        if (rota === "POST /v1/sair") { delete db.sessoes[sha(String(req.headers.authorization).replace(/^Bearer /, ""))]; salvar(); return json(res, 200, { ok: true }); }
+        if (rota === "GET /v1/conta") { const u = db.usuarios[conta.id]; return json(res, 200, { ...publica(conta), assinatura: u ? { acesso: temAcesso(u, agora()), ...semToken(u) } : null }); }
+        if (rota === "PUT /v1/conta") {
+          const p = validarPerfil(await corpo(req)); if (!p.ok) return json(res, 400, { erro: p.erro });
+          if (Object.values(db.contas).some(c => c.id !== conta.id && c.telefone === p.telefone)) return json(res, 409, { erro: "Esse celular já está em outra conta." });
+          Object.assign(conta, { nome: p.nome, telefone: p.telefone }); delete conta.nomeSugerido; salvar();
+          return json(res, 200, publica(conta));
+        }
+        // LGPD: cópia dos dados e exclusão da conta
+        if (rota === "GET /v1/conta/exportar") { const u = db.usuarios[conta.id]; return json(res, 200, { conta: publica(conta), criadaEm: conta.criado, assinatura: u ? semToken(u) : null }); }
+        if (rota === "DELETE /v1/conta") { removerConta(conta); salvar(); return json(res, 200, { ok: true }); }
+
+        if (rota === "POST /v1/assinatura/validar") {
+          if (!completo(conta)) return json(res, 403, { erro: "Complete seu cadastro (nome e celular) antes de assinar.", codigo: "perfil" });
+          if (!play) return json(res, 503, { erro: "Google Play não configurado." });
+          const { token, cupom } = await corpo(req);
+          if (!token) return json(res, 400, { erro: "Falta o token da compra." });
+          const c = cupom ? validarCupom(db.cupons, cupom) : null;
+          const e = estadoDoGoogle(await play.assinatura(token), { agora: agora(), diasTeste: c?.ok ? c.dias : undefined });
+          if (e.estado === "nenhuma") return json(res, 200, { acesso: false, estado: "nenhuma" });
+          const antes = db.usuarios[conta.id], k = c?.ok ? String(cupom).trim().toUpperCase() : null;
+          if (k && antes?.cupom !== k) db.cupons[k].usos++;
+          db.usuarios[conta.id] = { ...antes, ...e, token, cupom: k || antes?.cupom, criado: antes?.criado || agora() };
+          salvar();
+          if (e.produto) play.confirmar?.(e.produto, token).catch(() => {});
+          return json(res, 200, { acesso: temAcesso(db.usuarios[conta.id], agora()), ...semToken(db.usuarios[conta.id]) });
+        }
+        if (rota === "GET /v1/assinatura") {
+          const u = db.usuarios[conta.id]; return json(res, 200, u ? { acesso: temAcesso(u, agora()), ...semToken(u) } : { acesso: false, estado: "nenhuma" });
         }
       }
       json(res, 404, { erro: "Rota não existe." });
@@ -94,8 +175,11 @@ export function criarApp({ play, adminToken, arquivo, agora = () => Date.now() }
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
-  const { ADMIN_TOKEN, PACOTE = "com.leitorcorridas", GOOGLE_CONTA, DADOS = "dados.json", PORTA = "8080" } = process.env;
+  const { ADMIN_TOKEN, PACOTE = "com.leitorcorridas", GOOGLE_CONTA, GOOGLE_CLIENT_ID, RESEND_KEY, EMAIL_DE, DADOS = "dados.json", PORTA = "8080" } = process.env;
   if (!ADMIN_TOKEN) { console.error("Defina ADMIN_TOKEN."); process.exit(1); }
   const play = GOOGLE_CONTA ? criarPlay({ pacote: PACOTE, contaServico: JSON.parse(readFileSync(GOOGLE_CONTA, "utf8")) }) : null;
-  createServer(criarApp({ play, adminToken: ADMIN_TOKEN, arquivo: DADOS })).listen(+PORTA, () => console.log(`Bizu servidor na porta ${PORTA}${play ? "" : " (sem Google Play)"}`));
+  const verificarGoogle = GOOGLE_CLIENT_ID ? criarVerificadorGoogle({ clientId: GOOGLE_CLIENT_ID }) : null;
+  const enviarEmail = criarEnvioEmail({ chave: RESEND_KEY, de: EMAIL_DE });
+  createServer(criarApp({ play, adminToken: ADMIN_TOKEN, arquivo: DADOS, verificarGoogle, enviarEmail }))
+    .listen(+PORTA, () => console.log(`Bizu servidor na porta ${PORTA}${play ? "" : " (sem Google Play)"}${verificarGoogle ? "" : " (sem login Google)"}${RESEND_KEY ? "" : " (e-mail só no log)"}`));
 }

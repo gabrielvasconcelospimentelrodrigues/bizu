@@ -1,0 +1,172 @@
+// Bizu — conta: entrar com Google (ou e-mail com código) e completar o cadastro (nome e celular).
+// Obrigatório ao começar o teste grátis. Sem servidor configurado (config.js), tudo isso é pulado (modo local).
+(function () {
+  const SERVIDOR = ((window.BIZU_CONFIG || {}).servidor || "").replace(/\/$/, "");
+  const B = window.Android, SES = "bizuSessao", CONTA = "bizuConta";
+  const sessao = () => { try { return localStorage.getItem(SES) || ""; } catch { return ""; } };
+  const guardar = t => { try { t ? localStorage.setItem(SES, t) : localStorage.removeItem(SES); } catch {} };
+  const lerConta = () => { try { return JSON.parse(localStorage.getItem(CONTA)); } catch { return null; } };
+  const guardarConta = c => { try { c ? localStorage.setItem(CONTA, JSON.stringify(c)) : localStorage.removeItem(CONTA); } catch {} };
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const aviso = t => (window.aviso ? window.aviso(t) : 0);
+
+  /** Chama o servidor já com a sessão. Sempre devolve um objeto; `_s` é o status HTTP. Lança erro se não houver internet. */
+  async function api(caminho, corpo, metodo) {
+    const h = { "content-type": "application/json" }, t = sessao(); if (t) h.authorization = "Bearer " + t;
+    const r = await fetch(SERVIDOR + caminho, { method: metodo || (corpo !== undefined ? "POST" : "GET"), headers: h, body: corpo !== undefined ? JSON.stringify(corpo) : undefined });
+    const j = await r.json().catch(() => ({})); j._s = r.status;
+    if (r.status === 401 && t && j.codigo === "login") { guardar(""); guardarConta(null); }
+    return j;
+  }
+
+  const el = document.createElement("div");
+  el.id = "cta"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Sua conta no Bizu");
+  document.body.appendChild(el);
+  const ctx = { tela: "", email: "", depois: null, conta: null, espera: 0, timer: 0 };
+
+  const G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+  const googleOk = () => !!(B && B.entrarComGoogle && B.loginGoogleDisponivel && B.loginGoogleDisponivel());
+  const topo = (img, curto) => `<div class="topo${curto ? " curto" : ""}"><img src="img/${img}.webp" alt=""></div>`;
+  const voltar = a => `<button class="voltar-c" data-a="${a}">‹ Voltar</button>`;
+  const LEGAL = '<p class="mini">Usamos seu e-mail e celular só para identificar sua conta e avisar sobre o teste e a cobrança. Ao continuar você aceita os Termos de uso e a Política de privacidade.</p>';
+  const erro = '<p class="erro-c" id="erroC" role="alert" aria-live="polite"></p>';
+
+  const T = {
+    entrar() {
+      const g = googleOk();
+      return `<div class="tela">${topo("ativo")}<div class="corpo"><h1>Entre para começar seu teste grátis</h1>
+        <p class="sub">É rápido e o Bizu fica guardado na sua conta: se trocar de celular, é só entrar de novo.</p>
+        ${g ? `<button class="btn-g" data-a="google">${G}Continuar com Google</button><div class="ou">ou</div>` : ""}
+        <button class="${g ? "sec" : "cta"}" data-a="email">Entrar com e-mail</button>${erro}
+        <button class="link" data-a="fechar" style="margin-top:auto">Agora não</button>${LEGAL}</div></div>`;
+    },
+    email() {
+      return `<div class="tela">${voltar("entrar")}${topo("ativo", true)}<div class="corpo"><h1>Qual é o seu e-mail?</h1><p class="sub">Vou te mandar um código de 6 números. Não precisa criar senha.</p>
+        <div><label for="inEmail">E-mail</label><input id="inEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="voce@email.com" value="${esc(ctx.email)}"></div>${erro}
+        <button class="cta" data-a="enviar" id="btnEnviar">Enviar código</button></div></div>`;
+    },
+    codigo() {
+      return `<div class="tela">${voltar("email")}${topo("ativo", true)}<div class="corpo"><h1>Digite o código</h1><p class="sub">Mandei para <b>${esc(ctx.email)}</b>. Confira também a caixa de spam. Ele vale por 10 minutos.</p>
+        <div><label for="inCod">Código de 6 números</label><input id="inCod" class="cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······"></div>${erro}
+        <button class="cta" data-a="confirmar" id="btnConf">Entrar</button><button class="link" data-a="reenviar" id="btnReenv">Reenviar código</button></div></div>`;
+    },
+    perfil() {
+      const c = ctx.conta || {};
+      return `<div class="tela">${topo("festa", true)}<div class="corpo"><h1>Falta pouco! Complete seu cadastro</h1><p class="sub">Assim eu sei com quem estou falando e posso te avisar antes do teste acabar.</p>
+        <div><label for="inNome">Nome completo</label><input id="inNome" autocomplete="name" placeholder="Maria da Silva" value="${esc(c.nome || c.nomeSugerido)}"></div>
+        <div><label for="inTel">Celular com DDD</label><input id="inTel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678" value="${esc(mascara(c.telefone ? c.telefone.replace(/^\+55/, "") : ""))}"></div>${erro}
+        <button class="cta" data-a="salvar" id="btnSalvar">Salvar e começar o teste</button>${LEGAL}</div></div>`;
+    },
+  };
+  function mascara(v) {
+    const d = String(v).replace(/\D/g, "").slice(0, 11);
+    if (d.length <= 2) return d.length ? "(" + d : "";
+    if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+    return d.length <= 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  }
+
+  function abrir(tela) {
+    ctx.tela = tela; el.innerHTML = T[tela](); el.hidden = false; document.body.style.overflow = "hidden"; el.scrollTop = 0;
+    const foco = { email: "inEmail", codigo: "inCod", perfil: ctx.conta && (ctx.conta.nome || ctx.conta.nomeSugerido) ? "inTel" : "inNome" }[tela];
+    foco && setTimeout(() => { const i = document.getElementById(foco); i && i.focus(); }, 60);
+    const tel = document.getElementById("inTel"); tel && tel.addEventListener("input", () => { tel.value = mascara(tel.value); });
+    if (tela === "codigo") esperar();
+  }
+  function fechar() { el.hidden = true; document.body.style.overflow = ""; clearInterval(ctx.timer); }
+  const msg = t => { const e = document.getElementById("erroC"); if (e) e.textContent = t || ""; };
+  const ocupar = (id, sim, texto) => { const b = document.getElementById(id); if (!b) return; b.disabled = sim; if (texto) b.textContent = texto; };
+  const offline = () => msg("Sem internet. Confira a conexão e tente de novo.");
+
+  function esperar() {
+    clearInterval(ctx.timer); ctx.espera = 60;
+    const b = () => document.getElementById("btnReenv");
+    const atualiza = () => { const x = b(); if (!x) return clearInterval(ctx.timer); x.disabled = ctx.espera > 0; x.textContent = ctx.espera > 0 ? `Reenviar código em ${ctx.espera}s` : "Reenviar código"; };
+    atualiza(); ctx.timer = setInterval(() => { ctx.espera--; atualiza(); if (ctx.espera <= 0) clearInterval(ctx.timer); }, 1000);
+  }
+
+  function entrou(j) {
+    guardar(j.sessao); ctx.conta = j.conta; guardarConta(j.conta); renderCard();
+    if (!j.conta.perfilCompleto) abrir("perfil"); else { fechar(); const d = ctx.depois; ctx.depois = null; d && d(); }
+  }
+
+  const acoes = {
+    fechar, entrar: () => abrir("entrar"), email: () => abrir("email"),
+    google: () => { msg(""); B.entrarComGoogle(); },
+    async enviar() {
+      const email = document.getElementById("inEmail").value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return msg("Digite um e-mail válido.");
+      ctx.email = email; ocupar("btnEnviar", true, "Enviando…");
+      try { const j = await api("/v1/login/email", { email }); if (j._s === 200) abrir("codigo"); else { msg(j.erro || "Não consegui enviar o código."); ocupar("btnEnviar", false, "Enviar código"); } }
+      catch { offline(); ocupar("btnEnviar", false, "Enviar código"); }
+    },
+    async reenviar() {
+      try { const j = await api("/v1/login/email", { email: ctx.email }); if (j._s === 200) { aviso("Código enviado"); esperar(); } else msg(j.erro); } catch { offline(); }
+    },
+    async confirmar() {
+      const codigo = document.getElementById("inCod").value.replace(/\D/g, "");
+      if (codigo.length !== 6) return msg("O código tem 6 números.");
+      ocupar("btnConf", true, "Entrando…");
+      try { const j = await api("/v1/login/codigo", { email: ctx.email, codigo }); if (j.sessao) entrou(j); else { msg(j.erro || "Código errado."); ocupar("btnConf", false, "Entrar"); } }
+      catch { offline(); ocupar("btnConf", false, "Entrar"); }
+    },
+    async salvar() {
+      const nome = document.getElementById("inNome").value.trim(), telefone = document.getElementById("inTel").value;
+      if (nome.split(/\s+/).filter(Boolean).length < 2) return msg("Digite seu nome e sobrenome.");
+      if (telefone.replace(/\D/g, "").length < 10) return msg("Digite o celular com DDD.");
+      ocupar("btnSalvar", true, "Salvando…");
+      try {
+        const j = await api("/v1/conta", { nome, telefone }, "PUT");
+        if (j._s === 200) { ctx.conta = j; guardarConta(j); renderCard(); fechar(); const d = ctx.depois; ctx.depois = null; d && d(); }
+        else if (j._s === 401) abrir("entrar");
+        else { msg(j.erro || "Não consegui salvar."); ocupar("btnSalvar", false, "Salvar e começar o teste"); }
+      } catch { offline(); ocupar("btnSalvar", false, "Salvar e começar o teste"); }
+    },
+  };
+  el.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && acoes[b.dataset.a]) acoes[b.dataset.a](); });
+  el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { const p = { email: "enviar", codigo: "confirmar", perfil: "salvar" }[ctx.tela]; p && acoes[p](); } });
+
+  // Resposta do Android ao "Continuar com Google"
+  window.bizuLoginGoogle = async (idToken, erroAndroid) => {
+    if (erroAndroid === "cancelado") return;
+    if (erroAndroid) return msg(erroAndroid === "sem_config" ? "O login com Google ainda não foi configurado. Use o e-mail." : "Não consegui entrar com o Google. Tente de novo ou use o e-mail.");
+    try { const j = await api("/v1/login/google", { idToken }); if (j.sessao) entrou(j); else msg(j.erro || "Não consegui entrar com o Google."); } catch { offline(); }
+  };
+
+  /** Garante conta logada e com cadastro completo; só então roda `depois`. Sem servidor, roda direto (modo local). */
+  async function garantir(depois) {
+    if (!SERVIDOR) { depois(); return; }
+    ctx.depois = depois;
+    if (!sessao()) { abrir("entrar"); return; }
+    try {
+      const c = await api("/v1/conta");
+      if (c._s === 401) { abrir("entrar"); return; }
+      if (c._s !== 200) { aviso("Não consegui falar com o servidor. Tente de novo."); return; }
+      ctx.conta = c; guardarConta(c);
+      if (!c.perfilCompleto) { abrir("perfil"); return; }
+      ctx.depois = null; depois();
+    } catch { aviso("Sem internet. Conecte-se para começar o teste."); }
+  }
+
+  // Cartão "Minha conta" em Ajustes
+  const crit = document.getElementById("crit");
+  const card = document.createElement("div"); card.className = "card"; card.id = "contaCard";
+  if (SERVIDOR && crit) crit.prepend(card);
+  function renderCard() {
+    if (!SERVIDOR) return;
+    const c = lerConta();
+    if (!sessao() || !c) { card.innerHTML = '<h3>Minha conta</h3><p class="desc">Entre para guardar sua assinatura e usar o Bizu em outro celular.</p><button class="btn sec" id="cEntrar">Entrar</button>'; card.querySelector("#cEntrar").onclick = () => garantir(() => {}); return; }
+    card.innerHTML = `<h3>Minha conta</h3><div class="l"><span>Nome</span><b>${esc(c.nome || "—")}</b></div><div class="l"><span>E-mail</span><b>${esc(c.email)}</b></div><div class="l"><span>Celular</span><b>${esc(mascara((c.telefone || "").replace(/^\+55/, "")) || "—")}</b></div>
+      <button class="btn sec" id="cSair">Sair da conta</button><button class="btn sec" id="cApagar" style="margin-top:8px;color:#B4232A">Apagar minha conta e meus dados</button>
+      <p class="desc" style="margin-top:8px">Apagar remove seu cadastro e sua assinatura dos nossos servidores. A cobrança no Google Play você cancela em Assinaturas.</p>`;
+    card.querySelector("#cSair").onclick = async () => { try { await api("/v1/sair", {}); } catch {} limparLocal(); };
+    card.querySelector("#cApagar").onclick = async () => {
+      if (!confirm("Apagar sua conta e todos os seus dados? Isso não pode ser desfeito.")) return;
+      try { const j = await api("/v1/conta", undefined, "DELETE"); if (j._s !== 200) return aviso(j.erro || "Não consegui apagar agora."); limparLocal(); } catch { aviso("Sem internet. Tente de novo."); }
+    };
+  }
+  function limparLocal() { guardar(""); guardarConta(null); try { localStorage.removeItem("bizuAssinatura"); localStorage.removeItem("bizuOfertaVista"); } catch {} location.reload(); }
+  document.querySelectorAll("nav a").forEach(a => a.addEventListener("click", () => { if (a.getAttribute("href") === "#crit") renderCard(); }));
+  renderCard();
+
+  window.Bizu = { servidor: SERVIDOR, api, garantirConta: garantir, logado: () => !!sessao() };
+})();

@@ -1,0 +1,34 @@
+/* Bizu — entrar e cadastro (Google, e-mail com código, nome e celular) */
+#cta { position:fixed; inset:0; z-index:45; overflow-y:auto; background:var(--bg); font-family:"Plus Jakarta Sans", system-ui, -apple-system, Roboto, sans-serif; color:var(--txt); -webkit-overflow-scrolling:touch; }
+#cta[hidden] { display:none !important; }
+#cta .tela { min-height:100%; display:flex; flex-direction:column; }
+#cta .topo { position:relative; height:220px; flex:none; overflow:hidden; border-radius:0 0 36px 36px; background:#6F2DCD; }
+#cta .topo.curto { height:150px; }
+#cta .topo::before { content:""; position:absolute; left:50%; top:60%; width:440px; height:440px; margin:-220px 0 0 -220px; border-radius:50%; background:radial-gradient(circle,#8B4BE6 0%,rgba(111,45,205,0) 68%); }
+#cta .topo img { position:absolute; left:50%; bottom:0; width:170px; margin-left:-85px; height:auto; }
+#cta .topo.curto img { width:120px; margin-left:-60px; }
+#cta .corpo { flex:1; padding:22px 20px calc(24px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:14px; }
+#cta h1 { margin:0; font-size:26px; line-height:1.12; font-weight:800; letter-spacing:-.6px; }
+#cta .sub { margin:0; font-size:15px; line-height:1.45; color:var(--sub); font-weight:500; }
+#cta .mini { margin:0; text-align:center; font-size:12.5px; color:var(--sub); line-height:1.45; }
+#cta .mini a { color:var(--roxo3); font-weight:700; }
+#cta .voltar-c { align-self:flex-start; background:none; border:0; color:var(--roxo3); font-weight:800; font-size:16px; font-family:inherit; padding:12px 20px 0; }
+#cta label { display:block; font-size:13px; font-weight:700; color:var(--sub); margin:0 0 6px; }
+#cta input { width:100%; height:54px; border:2px solid var(--line); border-radius:16px; padding:0 16px; font-weight:600; font-size:17px; font-family:inherit; background:#fff; color:var(--txt); }
+#cta input:focus { outline:0; border-color:var(--roxo); box-shadow:0 0 0 3px rgba(111,45,205,.14); }
+#cta input.cod { text-align:center; letter-spacing:10px; font-size:26px; font-weight:800; }
+#cta .btn-g { display:flex; align-items:center; justify-content:center; gap:12px; height:56px; border-radius:28px; border:2px solid var(--line); background:#fff; color:#1F1833; font-weight:800; font-size:16px; font-family:inherit; }
+#cta .btn-g svg { width:22px; height:22px; flex:none; }
+#cta .cta { height:58px; border:0; border-radius:29px; background:#FFC21A; color:#2B2000; font-weight:800; font-size:17px; font-family:inherit; }
+#cta .cta[disabled] { opacity:.6; }
+#cta .sec { height:52px; border-radius:26px; border:2px solid var(--roxo); background:none; color:var(--roxo3); font-weight:800; font-size:15px; font-family:inherit; }
+#cta .link { background:none; border:0; color:var(--roxo3); font-weight:800; font-size:14px; font-family:inherit; height:44px; padding:0 12px; }
+#cta .link[disabled] { color:var(--sub); font-weight:600; }
+#cta .erro-c { margin:0; min-height:0; color:#B4232A; font-size:13.5px; font-weight:700; }
+#cta .ou { display:flex; align-items:center; gap:12px; color:var(--sub); font-size:13px; font-weight:700; } #cta .ou::before, #cta .ou::after { content:""; flex:1; height:1px; background:var(--line); }
+#contaCard .l { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--line); font-size:14.5px; } #contaCard .l:first-of-type { border-top:0; } #contaCard .l span { color:var(--sub); } #contaCard .l b { text-align:right; word-break:break-all; }
+@media (prefers-color-scheme: dark) {
+  #cta input, #cta .btn-g { background:var(--card); color:var(--txt); border-color:var(--line); }
+  #cta .sec, #cta .link, #cta .voltar-c, #cta .mini a { color:#CDB8F7; border-color:#8B5CD6; }
+  #cta .erro-c { color:#FF8D92; }
+}

@@ -80,6 +80,19 @@ class Ponte(private val ctx: Context) {
         (ctx as? MainActivity)?.js("typeof bizuAssinaturaResultado==='function'&&bizuAssinaturaResultado(${JSONObject.quote(estado)},${JSONObject.quote(plano)},${JSONObject.quote(token)})")
     }
 
+    /** Entrar com o Google. A resposta volta em window.bizuLoginGoogle(idToken, erro). */
+    @JavascriptInterface
+    fun entrarComGoogle() {
+        val act = ctx as? Activity ?: return
+        Login.entrarComGoogle(act, ctx.getString(R.string.google_client_id)) { token, erro ->
+            (ctx as? MainActivity)?.js("typeof bizuLoginGoogle==='function'&&bizuLoginGoogle(${JSONObject.quote(token)},${JSONObject.quote(erro)})")
+        }
+    }
+
+    /** Se o botão do Google pode ser mostrado (o ID do cliente foi preenchido). */
+    @JavascriptInterface
+    fun loginGoogleDisponivel(): Boolean = ctx.getString(R.string.google_client_id).isNotBlank()
+
     /** Abre o pagamento do Google Play. A resposta volta em window.bizuAssinaturaResultado. */
     @JavascriptInterface
     fun iniciarAssinatura(plano: String, dias: Int, cupom: String) {

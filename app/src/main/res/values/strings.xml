@@ -3,4 +3,6 @@
     <string name="app_name">Bizu</string>
     <string name="servico_nome">Bizu</string>
     <string name="servico_descricao">Bizu: o palpite certo antes de aceitar a corrida. Lê o valor, a distância e o tempo das ofertas da Uber e da 99 para mostrar se a corrida compensa. Não aceita nem recusa corridas por você.</string>
+    <!-- ID do cliente OAuth "Web" do Google Cloud (login com Google). Vazio = botão do Google desligado. -->
+    <string name="google_client_id" translatable="false"></string>
 </resources>
