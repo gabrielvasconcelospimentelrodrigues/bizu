@@ -114,7 +114,7 @@ const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" 
 const dec = (v, casas = 2) => v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
 const ROTULO = { BOA: "BOA", MEDIA: "MÉDIA", RUIM: "RUIM" };
 const COR = { BOA: "var(--verde)", MEDIA: "var(--amarelo)", RUIM: "var(--vermelho)" };
-function aviso(t) { const a = $("aviso"); a.textContent = t; a.classList.add("ver"); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove("ver"), 1200); }
+function aviso(t) { const a = $("aviso"); a.textContent = t; a.classList.add("ver"); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove("ver"), Math.max(1200, t.length * 60)); }
 
 // ===== Navegação por abas =====
 function abrir(aba) {

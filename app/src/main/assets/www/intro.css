@@ -46,8 +46,7 @@
 #onb .txt p { margin:0; font-size:16px; line-height:1.45; font-weight:500; color:#6B6B76; }
 #onb .linha { display:flex; align-items:center; gap:12px; font-size:15px; font-weight:700; }
 #onb .selo-sem { flex:none; width:76px; padding:6px 0; text-align:center; border-radius:13px; font-size:13px; font-weight:800; letter-spacing:.4px; }
-#onb .ok { flex:none; width:30px; height:30px; border-radius:50%; background:#0E7C3F; color:#fff; display:flex; align-items:center; justify-content:center; }
-#onb .ok svg { width:16px; height:16px; }
+#onb .ok { flex:none; width:30px; height:30px; border-radius:50%; background:#6F2DCD; color:#fff; font-weight:800; font-size:15px; display:flex; align-items:center; justify-content:center; }
 #onb .ok + div b { display:block; font-size:15px; font-weight:800; } #onb .ok + div small { font-size:13px; font-weight:500; color:#6B6B76; }
 #onb .barra { display:flex; height:16px; border-radius:8px; overflow:hidden; gap:3px; }
 #onb .leg { display:flex; justify-content:space-between; font-size:13px; font-weight:700; }

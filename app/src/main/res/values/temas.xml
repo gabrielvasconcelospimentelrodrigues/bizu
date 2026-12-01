@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema claro. O WebView segue o tema do app (não o do celular) para responder
+         ao prefers-color-scheme; por isso o escuro fica só em values-night. -->
+    <style name="TemaBizu" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fundo_bizu</item>
+    </style>
+    <color name="fundo_bizu">#F4F1FB</color>
+</resources>

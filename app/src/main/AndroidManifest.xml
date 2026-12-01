@@ -22,7 +22,7 @@
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_regras"
         android:dataExtractionRules="@xml/backup_regras_12"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@style/TemaBizu">
 
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

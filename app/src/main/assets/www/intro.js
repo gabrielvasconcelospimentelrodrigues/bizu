@@ -13,7 +13,6 @@
   const POSTO = '<path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M4 21h12M8 8h4M15 10h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V8l-3-3"/>';
   const ESCUDO = '<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>';
   const OLHO = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
-  const CHECK = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
 
   // ---------- Splash ----------
   const splash = document.createElement("div");
@@ -34,7 +33,8 @@
 
   // ---------- Onboarding ----------
   const sem = (cor, fg, nome, desc) => `<div class="linha"><span class="selo-sem" style="background:${cor};color:${fg}">${nome}</span><span>${desc}</span></div>`;
-  const perm = (t, s) => `<div class="linha"><span class="ok">${ico(CHECK, "#fff")}</span><div><b>${t}</b><small>${s}</small></div></div>`;
+  // Número, não ✓: aqui só listamos o que será pedido (ainda não foi dado).
+  const perm = (n, t, s) => `<div class="linha"><span class="ok" aria-hidden="true">${n}</span><div><b>${t}</b><small>${s}</small></div></div>`;
   const SLIDES = [
     { img: "ativo", alt: "Bizu, o Rastreador, com uma lupa e o polegar para cima", ic: [PIN, MAPA], t: "Oi, eu sou o Bizu",
       h: `<p>Eu leio as ofertas da Uber e do 99 e dou o palpite certo antes de você aceitar a corrida.</p>
@@ -47,7 +47,7 @@
           <div class="leg"><span><i style="background:#6F2DCD"></i>Combustível</span><span><i style="background:#C4AEF0"></i>Custos fixos</span><span><i style="background:#12A150"></i>Seu lucro</span></div>` },
     { img: "lupa", alt: "Bizu olhando de perto com uma lupa", ic: [ESCUDO, OLHO], t: "Só leio e aviso",
       h: `<p>Eu nunca aceito nem recuso corrida por você. Para ler a tela, preciso de 3 permissões:</p>` +
-         perm("Aparecer sobre outros apps", "Para mostrar o cartão da corrida") + perm("Notificações", "Para avisar com a tela apagada") + perm("Leitura de tela", "Para ver as ofertas da Uber e do 99") },
+         perm(1, "Aparecer sobre outros apps", "Para mostrar o cartão da corrida") + perm(2, "Notificações", "Para avisar com a tela apagada") + perm(3, "Leitura de tela", "Para ver as ofertas da Uber e do 99") },
   ];
   let i = 0;
   const onb = document.createElement("div");

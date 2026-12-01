@@ -195,7 +195,7 @@
   #guia .acao { width:100%; margin-top:8px; padding:14px; border:0; border-radius:14px; background:var(--roxo); color:#fff; font-size:16px; font-weight:800; }
   #guia .link { width:100%; margin-top:6px; padding:10px; background:none; border:0; color:var(--sub); font-size:14px; font-weight:600; }
   .ok-auto { color:var(--verde); font-weight:700; font-size:14px; }
-  #aviso { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:var(--txt); color:#fff; padding:10px 16px; border-radius:20px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  #aviso { position:fixed; z-index:70; left:50%; bottom:92px; transform:translateX(-50%); background:var(--txt); color:var(--bg); max-width:calc(100% - 32px); text-align:center; padding:10px 16px; border-radius:20px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; }
   #aviso.ver { opacity:1; }
 
   nav { position:fixed; bottom:0; left:0; right:0; display:flex; background:#fff; border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
@@ -499,7 +499,7 @@
   </div>
 </div>
 
-<div id="aviso">Salvo</div>
+<div id="aviso" role="status" aria-live="polite">Salvo</div>
 
 <nav>
   <a href="#inicio" class="ativo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Início</a>

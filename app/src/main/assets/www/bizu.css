@@ -42,7 +42,7 @@ header .slogan { font-size:12px; color:var(--sub); font-weight:600; margin-top:3
 .dica { background:#FFF1C7; color:#6A4D00; border-radius:18px; }
 
 /* Barra de navegação */
-nav { border-top:1px solid var(--line); background:rgba(255,255,255,.96); }
+nav { border-top:1px solid var(--line); background:var(--card); z-index:5; }
 nav a { gap:2px; padding-top:8px; font-weight:700; }
 nav a.ativo { color:var(--roxo3); }
 nav a.ativo svg { background:var(--roxo2); border-radius:14px; width:52px; height:30px; padding:3px 14px; box-sizing:border-box; }
@@ -61,7 +61,7 @@ nav a svg { transition:background .15s; }
 @media (prefers-color-scheme: dark) {
   :root { --bg:#140D26; --card:#1E1535; --txt:#F5F2FC; --sub:#B3AAC9; --line:#33264F; --campo:#261A42; --roxo2:#2E2150; --roxo3:#CDB8F7; }
   body { color-scheme:dark; }
-  nav { background:rgba(30,21,53,.97); } nav a.ativo { color:#fff; } nav a.ativo svg { background:#3A2A66; }
+  nav { background:var(--card); } nav a.ativo { color:#fff; } nav a.ativo svg { background:#3A2A66; }
   .periodos button, .msg .del, .campo:focus-within, .tile.dest { background:var(--card); }
   .abas { background:#261A42; } .abas button.sel { background:#3A2A66; color:#fff; box-shadow:none; }
   .barra-meta { background:#33264F; } .meta-topo b { color:#CDB8F7; } .mes b { color:#CDB8F7; }
