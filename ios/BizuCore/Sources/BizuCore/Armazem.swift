@@ -42,9 +42,7 @@ public final class Armazem {
 
     @discardableResult
     public func registrar(_ o: RideOffer, _ a: Avaliacao, app: String) -> Int64 {
-        func limpo(_ s: String?) -> String { s?.replacingOccurrences(of: ";", with: " ").replacingOccurrences(of: "\n", with: " ") ?? "" }
         let extra = ";;;\(o.categoria ?? "");\(o.kmViagem);\(o.minViagem);\(o.adicional);;"
-        _ = limpo
         return registrar(valor: o.valor, km: o.kmTotal, min: o.minTotal, veredito: "\(a.veredito)".uppercased(), app: app, extra: extra)
     }
 

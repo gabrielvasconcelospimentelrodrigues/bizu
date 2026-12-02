@@ -81,13 +81,13 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         case "exportar": exportar(nome: d["nome"] as? String ?? "bizu.csv", conteudo: d["v"] as? String ?? "")
         case "entrarComApple":
             loginApple.entrar { [weak self] token, nome, erro in
-                self?.chamar("bizuLoginApple", token.isEmpty ? NSNull() : token, nome, erro.isEmpty ? NSNull() : erro)
+                self?.chamar("bizuLoginApple", nulo(token), nome, nulo(erro))
             }
         case "iniciarAssinatura":
             let plano = d["plano"] as? String ?? "mensal"
-            Task { let r = await Assinatura.comprar(plano: plano); chamar("bizuAssinaturaResultado", r.estado, r.plano, r.transacao.isEmpty ? NSNull() : r.transacao) }
+            Task { let r = await Assinatura.comprar(plano: plano); chamar("bizuAssinaturaResultado", r.estado, r.plano, nulo(r.transacao)) }
         case "restaurarCompra":
-            Task { let r = await Assinatura.restaurar(); chamar("bizuAssinaturaResultado", r.estado, r.plano.isEmpty ? NSNull() : r.plano, r.transacao.isEmpty ? NSNull() : r.transacao) }
+            Task { let r = await Assinatura.restaurar(); chamar("bizuAssinaturaResultado", r.estado, nulo(r.plano), nulo(r.transacao)) }
         case "abrirAssinaturasApple": Task { await Assinatura.gerenciar() }
         default: break
         }
@@ -105,6 +105,8 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         (seletor.subviews.compactMap { $0 as? UIButton }.first)?.sendActions(for: .allTouchEvents)
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { seletor.removeFromSuperview() }
     }
+
+    private func nulo(_ s: String) -> Any { s.isEmpty ? NSNull() : s }
 
     /// Chama uma função global do JS com argumentos seguros (texto, nulo...).
     private func chamar(_ funcao: String, _ args: Any...) {
