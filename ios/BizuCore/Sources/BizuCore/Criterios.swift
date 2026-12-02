@@ -1,0 +1,88 @@
+import Foundation
+
+public enum Veredito: Int, Comparable {
+    case boa = 0, media = 1, ruim = 2
+    public static func < (a: Veredito, b: Veredito) -> Bool { a.rawValue < b.rawValue }
+}
+
+/// Critérios do motorista. Limites 0 = alerta desligado. Mesmos nomes e padrões do Criterios do Android,
+/// para ler o mesmo JSON que a tela de Ajustes (www/app.js) guarda.
+public struct Criterios {
+    public var appUber = true, app99 = true
+    public var veiculo = "carro"                    // carro | moto | bicicleta
+
+    public var kmRuim = 1.40, kmBom = 2.00
+    public var horaRuim = 25.0, horaBom = 40.0
+    public var valorMinimo = 0.0, notaMinima = 4.70
+
+    public var maxKmBusca = 4.0, maxMinBusca = 0
+    public var maxKmTotal = 0.0, maxMinTotal = 0
+    public var alertaParadas = true, alertaPassageiroNovo = true
+
+    public var precoCombustivel = 3.82, consumoKmL = 9.0, manutencaoPorKm = 0.0
+    public var custosFixos = 798.0, fixosPeriodo = "semana"      // semana | mes
+    public var kmPorDia = 150.0, horasPorDia = 10.0, diasPorMes = 26
+
+    public var mostrarKm = true, mostrarHora = true, mostrarLucro = true, mostrarLucroPct = true
+    public var mostrarEnderecos = true, mostrarMotivos = true, mostrarFrase = true
+    public var mostrarDinheiro = true, mostrarLucroHoje = true
+    public var tamanhoCartao = "completo", temaCartao = "auto", mapaPadrao = "google"
+    public var avisoNotificacao = true              // no iPhone o aviso é sempre por notificação
+
+    public var vozAtiva = true, vozFiltro = "todas"
+    public var compararCategoria = true, limiteCategoria = 15
+    public var capturaAutomatica = true
+
+    public var tarifasManuais = "{}"
+    // Modo meta: "faltam N corridas para ..."
+    public var metaAtiva = false, metaNome = "Liberar o Comfort", metaTotal = 100, metaFeitas = 0
+    public var metaInicio: Int64 = 0, metaApp = "uber"                // uber | 99 | todas
+
+    public init() {}
+
+    /// Lê o JSON de critérios do app (chaves ausentes ficam com o padrão).
+    public init(json: [String: Any]) {
+        self.init()
+        func d(_ k: String, _ p: Double) -> Double { (json[k] as? NSNumber)?.doubleValue ?? p }
+        func i(_ k: String, _ p: Int) -> Int { (json[k] as? NSNumber)?.intValue ?? p }
+        func b(_ k: String, _ p: Bool) -> Bool { (json[k] as? NSNumber)?.boolValue ?? p }
+        func s(_ k: String, _ p: String) -> String { (json[k] as? String) ?? p }
+        appUber = b("appUber", appUber); app99 = b("app99", app99); veiculo = s("veiculo", veiculo)
+        kmRuim = d("kmRuim", kmRuim); kmBom = d("kmBom", kmBom); horaRuim = d("horaRuim", horaRuim); horaBom = d("horaBom", horaBom)
+        valorMinimo = d("valorMinimo", valorMinimo); notaMinima = d("notaMinima", notaMinima)
+        maxKmBusca = d("maxKmBusca", maxKmBusca); maxMinBusca = i("maxMinBusca", maxMinBusca)
+        maxKmTotal = d("maxKmTotal", maxKmTotal); maxMinTotal = i("maxMinTotal", maxMinTotal)
+        alertaParadas = b("alertaParadas", alertaParadas); alertaPassageiroNovo = b("alertaPassageiroNovo", alertaPassageiroNovo)
+        precoCombustivel = d("precoCombustivel", precoCombustivel); consumoKmL = d("consumoKmL", consumoKmL)
+        manutencaoPorKm = d("manutencaoPorKm", manutencaoPorKm); custosFixos = d("custosFixos", custosFixos)
+        fixosPeriodo = s("fixosPeriodo", fixosPeriodo); kmPorDia = d("kmPorDia", kmPorDia)
+        horasPorDia = d("horasPorDia", horasPorDia); diasPorMes = i("diasPorMes", diasPorMes)
+        mostrarKm = b("mostrarKm", mostrarKm); mostrarHora = b("mostrarHora", mostrarHora)
+        mostrarLucro = b("mostrarLucro", mostrarLucro); mostrarLucroPct = b("mostrarLucroPct", mostrarLucroPct)
+        mostrarEnderecos = b("mostrarEnderecos", mostrarEnderecos); mostrarMotivos = b("mostrarMotivos", mostrarMotivos)
+        mostrarFrase = b("mostrarFrase", mostrarFrase); mostrarDinheiro = b("mostrarDinheiro", mostrarDinheiro)
+        mostrarLucroHoje = b("mostrarLucroHoje", mostrarLucroHoje)
+        tamanhoCartao = s("tamanhoCartao", tamanhoCartao); temaCartao = s("temaCartao", temaCartao); mapaPadrao = s("mapaPadrao", mapaPadrao)
+        vozAtiva = b("vozAtiva", vozAtiva); vozFiltro = s("vozFiltro", vozFiltro)
+        compararCategoria = b("compararCategoria", compararCategoria); limiteCategoria = i("limiteCategoria", limiteCategoria)
+        capturaAutomatica = b("capturaAutomatica", capturaAutomatica)
+        tarifasManuais = s("tarifasManuais", tarifasManuais)
+        metaAtiva = b("metaAtiva", metaAtiva); metaNome = s("metaNome", metaNome); metaTotal = i("metaTotal", metaTotal)
+        metaFeitas = i("metaFeitas", metaFeitas); metaInicio = (json["metaInicio"] as? NSNumber)?.int64Value ?? metaInicio
+        metaApp = s("metaApp", metaApp)
+    }
+
+    public var kmPorMes: Double { kmPorDia * Double(diasPorMes) }
+    /// Custos fixos convertidos para o mês (52 semanas ÷ 12 meses).
+    public var fixosMes: Double { fixosPeriodo == "semana" ? custosFixos * 52 / 12 : custosFixos }
+    public var combustivelPorKm: Double { veiculo != "bicicleta" && consumoKmL > 0 ? precoCombustivel / consumoKmL : 0 }
+    /// Custo real por km: combustível + manutenção + parte dos custos fixos.
+    public var custoPorKm: Double { combustivelPorKm + manutencaoPorKm + (kmPorMes > 0 ? fixosMes / kmPorMes : 0) }
+    /// Quanto precisa faturar por dia para pagar o veículo e o combustível.
+    public var metaDiaria: Double {
+        (diasPorMes > 0 ? fixosMes / Double(diasPorMes) : 0) + kmPorDia * (combustivelPorKm + manutencaoPorKm)
+    }
+
+    public static let lucroPctRuim = 0.30
+    public static let lucroPctBom = 0.50
+}
