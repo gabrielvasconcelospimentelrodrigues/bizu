@@ -10,8 +10,6 @@
     <!-- Mapa de pré-visualização dentro do cartão (Google Maps) -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Pedir para o Android não "dormir" o leitor (bateria sem restrição) -->
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Atalho das mensagens rápidas na barra de notificações (Android 13+ pede permissão) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 

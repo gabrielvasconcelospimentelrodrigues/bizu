@@ -1073,7 +1073,7 @@ function passosSetup() {
   const p = [
     { id: "leitura", titulo: "Leitura de tela", dica: IOS ? "Gravação de tela → Bizu → Iniciar transmissão" : "Acessibilidade → Apps transferidos → Bizu → ligar",
       ok: () => Android.estadoServico() === "on", abrir: () => mostrarGuia(Android.estadoServico() === "travado") },
-    { id: "bateria", titulo: "Bateria sem restrição", dica: "Para o celular não desligar o leitor no meio do dia",
+    { id: "bateria", titulo: "Bateria sem restrição", dica: "Na lista, escolha Todos os apps → Bizu → Não otimizar",
       ok: () => Android.bateriaLiberada(), abrir: () => Android.liberarBateria() },
   ];
   if (Android.ehXiaomi()) p.push(
@@ -1110,7 +1110,7 @@ function mostrarGuia(travado) {
     const L = $("guia").querySelectorAll(".passos li");
     const txt = [["Toque em Ligar", "Vai abrir a lista de gravação de tela"], ["Escolha Bizu", "Deixe o microfone desligado"], ["Iniciar transmissão", "Depois é só abrir o Uber ou o 99"]];
     L.forEach((li, i) => { li.querySelector("b").textContent = txt[i][0]; li.querySelector(".mock").textContent = txt[i][1]; });
-    $("guiaIr").textContent = "Ligar a leitura";
+    $("guiaIr").textContent = "Ligar a leitura"; $("guiaDivulga").hidden = true;   // no iPhone não há acessibilidade (é a gravação de tela)
     $("guia").hidden = false; return;
   }
   $("guiaTitulo").textContent = travado ? "Religar em 3 toques" : "Ligar em 3 toques";

@@ -181,6 +181,10 @@
   #guia { position:fixed; inset:0; background:rgba(20,20,24,.55); z-index:11; display:flex; align-items:flex-end; }
   #guia[hidden], [hidden] { display:none !important; }
   #guia .folha { background:var(--card); color:var(--txt); width:100%; border-radius:24px 24px 0 0; padding:22px 20px calc(18px + env(safe-area-inset-bottom)); animation:subir .22s ease-out; }
+  #guia .folha { max-height:92vh; overflow-y:auto; }
+  #guia .divulga { background:var(--campo); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin:4px 0 14px; font-size:13px; line-height:1.45; color:var(--sub); }
+  #guia .divulga > b { display:block; color:var(--txt); font-size:14px; margin-bottom:4px; }
+  #guia .divulga p { margin:6px 0 0; } #guia .divulga p b { color:var(--txt); }
   @keyframes subir { from { transform:translateY(40px); opacity:0; } to { transform:none; opacity:1; } }
   #guia h3 { margin:0 0 14px; font-size:20px; }
   #guia .passos { list-style:none; margin:0 0 10px; padding:0; display:flex; flex-direction:column; gap:12px; }
@@ -582,7 +586,13 @@
       <li><span class="n">3</span><div><b id="guiaP3">Ligue a chave e toque em Permitir</b><div class="mock">Bizu <span class="chave"></span></div></div></li>
     </ol>
     <p class="desc">Assim que ligar, o app volta sozinho para cá.</p>
-    <button class="acao" id="guiaIr">Abrir Acessibilidade</button>
+    <div class="divulga" id="guiaDivulga">
+      <b>O que o Bizu lê com a acessibilidade</b>
+      <p>O Bizu usa o serviço de acessibilidade do Android <b>só para ler a tela das ofertas da Uber e da 99</b>: valor, distância, tempo, endereços de embarque e destino, nota do passageiro e o resultado da viagem.</p>
+      <p>Com isso ele calcula se a corrida compensa, mostra o cartão e guarda o seu histórico <b>no seu celular</b>. Ele <b>não toca em nada</b>: não aceita nem recusa corridas, não lê outros apps, mensagens ou senhas, e não vende nem compartilha esses dados.</p>
+      <p>Para mostrar o mapa e os bairros, os endereços das ofertas são consultados no OpenStreetMap, sem o seu nome nem dados da sua conta. Você pode desligar a leitura quando quiser em Acessibilidade.</p>
+    </div>
+    <button class="acao" id="guiaIr">Concordo, abrir Acessibilidade</button>
     <button class="link" id="guiaFechar">Agora não</button>
   </div>
 </div>

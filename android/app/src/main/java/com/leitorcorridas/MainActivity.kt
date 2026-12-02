@@ -287,11 +287,11 @@ class Ponte(private val ctx: Context) {
         (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager)
             .isIgnoringBatteryOptimizations(ctx.packageName)
 
-    @SuppressLint("BatteryLife")
+    /** Abre a lista de economia de bateria (sem a permissão REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, que a Play Store restringe). */
     @JavascriptInterface
     fun liberarBateria() = abrir(
-        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")),
         Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")),
     )
 
     /** Xiaomi: "Inicialização automática" — sem isso o serviço pode não religar. */
