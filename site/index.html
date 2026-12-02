@@ -297,6 +297,24 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 22px; color: #9F94BE
 .mini-veredito .m-faixa i { margin-left: auto; width: 14px; height: 14px; border-radius: 50%; background: #5CF29B; animation: pulsa-v 1.6s ease-in-out infinite; } @keyframes pulsa-v { 0%, 100% { box-shadow: 0 0 0 0 rgba(92,242,155,.7); } 70% { box-shadow: 0 0 0 10px rgba(92,242,155,0); } }
 .mini-veredito .m-fala { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 12px; color: var(--ink); font-weight: 600; font-style: italic; } .mini-veredito .m-fala svg { width: 22px; height: 22px; flex: none; color: var(--roxo); }
 @media (max-width: 860px) { .passos { grid-template-columns: 1fr; gap: 36px; } .passo:not(:last-child)::after { top: auto; bottom: -32px; right: 50%; margin: 0 -12px 0 0; transform: rotate(90deg); animation: none; } }
+.sim-txt .pre-t { margin-top: 30px; font: 800 13px var(--f-corpo); letter-spacing: .08em; text-transform: uppercase; color: var(--sub); }
+.presets { margin-top: 12px; display: grid; gap: 10px; max-width: 440px; }
+.pre { display: flex; align-items: center; gap: 14px; text-align: left; padding: 14px 16px; border-radius: 18px; background: var(--card); border: 2px solid transparent; box-shadow: 0 6px 18px rgba(40,20,80,.08); cursor: pointer; font: inherit; color: var(--ink); transition: transform .15s, border-color .15s, box-shadow .15s; }
+.pre:hover { transform: translateX(4px); } .pre.on { border-color: var(--roxo); box-shadow: 0 8px 22px rgba(111,45,205,.2); }
+.pre i { width: 18px; height: 18px; border-radius: 50%; flex: none; background: var(--verde); box-shadow: 0 0 0 5px rgba(23,138,76,.16); }
+.pre-a i { background: #E2A800; box-shadow: 0 0 0 5px rgba(226,168,0,.2); } .pre-r i { background: var(--ruim); box-shadow: 0 0 0 5px rgba(198,40,40,.16); }
+.pre b { display: block; font: 800 17px var(--f-display); } .pre small { color: var(--sub); font-weight: 600; font-size: 13.5px; }
+.sim-sec .dois { align-items: center; }
+.sim-sec .sim { padding: 24px 26px 22px; }
+.sim h2#simT { font-size: 13px; letter-spacing: .08em; }
+.sim .controles { gap: 16px; margin-top: 18px; padding-top: 18px; border-top: 2px dashed var(--line); }
+.sim input[type=range] { -webkit-appearance: none; appearance: none; background: none; height: 28px; --p: 30%; }
+.sim input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 99px; background: linear-gradient(90deg, var(--roxo) var(--p), #E7E1F3 var(--p)); }
+.sim input[type=range]::-moz-range-track { height: 10px; border-radius: 99px; background: #E7E1F3; } .sim input[type=range]::-moz-range-progress { height: 10px; border-radius: 99px; background: var(--roxo); }
+.sim input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -8px; border-radius: 50%; background: #fff; border: 4px solid var(--roxo); box-shadow: 0 3px 8px rgba(40,20,80,.3); }
+.sim input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 4px solid var(--roxo); }
+.sim .rodape { margin-top: 14px; padding-top: 0; }
+@media (max-width: 480px) { .sim .num b { font-size: 16px; white-space: nowrap; } .sim .num { padding: 10px 4px; } .sim { padding: 20px 18px; } }
 </style>
 </head>
 <body>
@@ -400,13 +418,19 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 22px; color: #9F94BE
 <section style="padding:0 0 84px">
   <div class="sim-sec">
     <div class="wrap dois inverso">
-      <div>
+      <div class="sim-txt">
         <p class="rotulo">Faça a conta</p>
         <h2>Mexa nos números e veja o semáforo mudar.</h2>
         <p class="intro">É a mesma lógica do app: a pior nota entre R$ por km e R$ por hora decide a cor, e corrida que dá prejuízo fica vermelha.</p>
+        <p class="pre-t">Comece por um exemplo</p>
+        <div class="presets" role="group" aria-label="Exemplos prontos">
+          <button type="button" class="pre pre-v" data-v="24.5" data-k="11.2" data-m="26"><i></i><span><b>Corrida boa</b><small>R$ 24,50 · 11,2 km · 26 min</small></span></button>
+          <button type="button" class="pre pre-a" data-v="15" data-k="9" data-m="28"><i></i><span><b>Na dúvida</b><small>R$ 15,00 · 9 km · 28 min</small></span></button>
+          <button type="button" class="pre pre-r" data-v="9" data-k="10" data-m="35"><i></i><span><b>Não compensa</b><small>R$ 9,00 · 10 km · 35 min</small></span></button>
+        </div>
       </div>
     <div class="sim" role="group" aria-labelledby="simT">
-      <h2 id="simT">Experimente: uma oferta de exemplo</h2>
+      <h2 id="simT">Oferta de exemplo</h2>
       <div class="faixa-v" id="faixaV" aria-live="polite">
         <div class="selo" id="selo" aria-hidden="true">✓</div>
         <div><div class="valor" id="vValor">R$ 24,50</div><div class="veredito" id="vTxt">Boa corrida</div></div>
@@ -581,7 +605,12 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 22px; color: #9F94BE
     if (lucro <= 0) m.push("dá prejuízo");
     $("diz").textContent = v === 0 ? "Bizu diz: pode aceitar. Paga bem por km e por hora e sobra lucro." : v === 1 ? "Bizu diz: fica no limite (" + m.join(", ") + "). Aceite se estiver perto ou sem nada melhor." : "Bizu diz: melhor recusar (" + m.join(", ") + ").";
   }
-  ["iValor", "iKm", "iMin"].forEach(function (id) { $(id).addEventListener("input", atualizar); });
+  ["iValor", "iKm", "iMin"].forEach(function (id) { $(id).addEventListener("input", function () { pintaTrilho(); atualizar(); }); });
+  function pintaTrilho() { ["iValor", "iKm", "iMin"].forEach(function (id) { var e = $(id); e.style.setProperty("--p", ((e.value - e.min) / (e.max - e.min) * 100) + "%"); }); }
+  Array.prototype.forEach.call(document.querySelectorAll(".pre"), function (b) {
+    b.addEventListener("click", function () { $("iValor").value = b.dataset.v; $("iKm").value = b.dataset.k; $("iMin").value = b.dataset.m; Array.prototype.forEach.call(document.querySelectorAll(".pre"), function (x) { x.classList.toggle("on", x === b); }); pintaTrilho(); atualizar(); });
+  });
+  pintaTrilho();
   atualizar();
 
   var abas = document.querySelectorAll('.abas button'), telas = document.querySelectorAll('#cartaoHero .tela'), grupo = document.querySelector('.abas'), ordem = ['verde', 'amarelo', 'vermelho'], idx = 0, timer = null;
