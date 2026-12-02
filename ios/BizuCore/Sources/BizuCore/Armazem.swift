@@ -102,7 +102,7 @@ public final class Armazem {
     public func ofertasPorCategoriaJson() -> String {
         Armazem.json(Tarifas.pontos(historico()).mapValues { $0.count })
     }
-    static func json(_ o: Any) -> String {
+    public static func json(_ o: Any) -> String {
         (try? JSONSerialization.data(withJSONObject: o)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
     }
 }
