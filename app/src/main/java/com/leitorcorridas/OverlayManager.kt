@@ -152,12 +152,39 @@ class OverlayManager(private val ctx: Context) {
         val resumo = "${dec(o.kmTotal)} km · ${tempo(o.minTotal)} no total" + (o.nota?.let { " · ★ ${dec(it, 2)}" } ?: "")
         corpo.addView(texto(resumo, 12f, corSub), mt(2))
 
+        // ===== Categoria: comparada com o que ela costuma pagar por essa viagem =====
+        if (o.categoria != null) {
+            val p = a.pctNormal
+            val (t, v) = when {
+                p == null -> o.categoria to null
+                p >= 0.05 -> "${o.categoria} · ${"%.0f".format(p * 100)}% acima do normal (${reais(a.normal!!)})" to Veredito.BOA
+                p <= -c.limiteCategoria / 100.0 -> "${o.categoria} · ${"%.0f".format(-p * 100)}% abaixo do normal (${reais(a.normal!!)})" to Veredito.RUIM
+                p < -0.05 -> "${o.categoria} · ${"%.0f".format(-p * 100)}% abaixo do normal (${reais(a.normal!!)})" to Veredito.MEDIA
+                else -> "${o.categoria} · no normal (${reais(a.normal!!)})" to null
+            }
+            corpo.addView(texto(t, 12f, v?.let { corNum(it) } ?: corSub, v != null), mt(2))
+        }
+
+        // ===== Modo meta =====
+        val meta = if (Meta.contaPara(c, app) && !compacto) Meta.progresso(Historico.ler(ctx), c) else null
+        if (meta != null) {
+            val l = linha()
+            l.addView(texto("🎯 ${c.metaNome}", 12f, corRoxoTxt, true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END },
+                LinearLayout.LayoutParams(0, -2, 1f))
+            l.addView(texto(if (meta.faltam == 0) "Meta batida!" else "${meta.feitas} de ${meta.total} · faltam ${meta.faltam}", 12f, negrito = true))
+            corpo.addView(l, mt(8))
+            val barra = linha()
+            barra.addView(View(ctx).apply { background = fundo(ROXO_BARRA, 3) }, LinearLayout.LayoutParams(0, -1, meta.pct.toFloat().coerceAtLeast(0.01f)))
+            barra.addView(View(ctx).apply { background = fundo(LILAS, 3) }, LinearLayout.LayoutParams(0, -1, (1 - meta.pct).toFloat().coerceAtLeast(0.001f)))
+            corpo.addView(barra, LinearLayout.LayoutParams(-1, dp(5)).apply { topMargin = dp(4) })
+        }
+
         // ===== Bizu diz =====
         if (c.mostrarFrase && !compacto) {
             val frase = SpannableStringBuilder("Bizu diz: ").apply {
                 setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 setSpan(ForegroundColorSpan(corRoxoTxt), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                append(BizuDiz.frase(o, a, c))
+                append(BizuDiz.frase(o, a, c, meta))
             }
             corpo.addView(texto(frase, 13f).apply {
                 background = fundo(corCaixa, 12); setPadding(dp(12), dp(10), dp(12), dp(10))

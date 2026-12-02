@@ -28,14 +28,29 @@ object BizuDiz {
         else if (c.maxMinBusca > 0 && o.minBusca > c.maxMinBusca) add("embarque de ${o.minBusca} min")
         if (c.alertaParadas && o.paradas > 0) add(if (o.paradas == 1) "1 parada" else "${o.paradas} paradas")
         if ((c.maxKmTotal > 0 && o.kmTotal > c.maxKmTotal) || (c.maxMinTotal > 0 && o.minTotal > c.maxMinTotal)) add("corrida longa")
+        a.pctNormal?.let { if (c.limiteCategoria > 0 && it < -c.limiteCategoria / 100.0) add("paga ${pct(-it)} abaixo do normal do ${a.categoria}") }
     }
 
-    fun frase(o: RideOffer, a: Avaliacao, c: Criterios): String {
+    private fun pct(v: Double) = "%.0f%%".format(v * 100)
+
+    /** [meta] = progresso do modo meta, quando a corrida conta para ela. */
+    fun frase(o: RideOffer, a: Avaliacao, c: Criterios, meta: Meta.Progresso? = null): String {
+        val base = fraseBase(o, a, c)
+        if (meta == null || meta.faltam == 0) return base
+        val falta = if (meta.faltam == 1) "falta 1" else "faltam ${meta.faltam}"
+        return when (a.veredito) {
+            Veredito.BOA -> "$base Ainda conta para a meta: $falta."
+            else -> "$base Se for pela meta, conta: $falta."
+        }
+    }
+
+    private fun fraseBase(o: RideOffer, a: Avaliacao, c: Criterios): String {
         val p = pesos(o, a, c)
         return when (a.veredito) {
             Veredito.BOA ->
                 "Pagou bem por km e por hora" +
-                    (if (o.kmBusca > 0 && o.kmBusca <= 1.5) ", e o passageiro está pertinho" else "") + ". Pode ir."
+                    (if (o.kmBusca > 0 && o.kmBusca <= 1.5) ", e o passageiro está pertinho" else "") +
+                    (a.pctNormal?.takeIf { it >= 0.10 }?.let { ", ${pct(it)} acima do normal do ${a.categoria}" } ?: "") + ". Pode ir."
             Veredito.MEDIA ->
                 if (a.corKm == Veredito.BOA && a.corHora == Veredito.BOA && p.isNotEmpty())
                     "O valor é ok, mas ${juntar(p)} ${if (p.size == 1) "deixa" else "deixam"} o lucro apertado."

@@ -20,6 +20,8 @@ data class RideOffer(
     val passageiroNovo: Boolean = false,
     val embarque: String? = null, // endereço de embarque, se aparecer
     val destino: String? = null,  // endereço de destino, se aparecer
+    val categoria: String? = null, // UberX, Comfort, Black... / Pop, Negocia... (null = não apareceu)
+    val adicional: Double = 0.0,   // dinâmico/prioridade já incluído no valor ("+R$ 2,01 incluída")
 ) {
     val kmTotal get() = kmBusca + kmViagem
     val minTotal get() = minBusca + minViagem
@@ -62,7 +64,8 @@ object OfferParser {
     fun parse(texto: String): RideOffer? {
         val t = texto.replace(' ', ' ')
 
-        val valor = reValor.find(t)?.groupValues?.get(1)?.let(::numeroBr) ?: return null
+        val achouValor = reValor.find(t) ?: return null
+        val valor = numeroBr(achouValor.groupValues[1]) ?: return null
 
         // Números quebrados pelo OCR (ex.: "(, km)", "(1.2.5 km)") são descartados, nunca derrubam o app.
         val achados = reTempoDist.findAll(t).filter { m ->
@@ -104,8 +107,31 @@ object OfferParser {
             passageiroNovo = reNovo.containsMatchIn(t),
             embarque = embarque,
             destino = destino,
+            categoria = categoria(t.substring(0, achouValor.range.first)) ?: categoria(t),
+            adicional = reAdicional.findAll(t).sumOf { numeroBr(it.groupValues[1]) ?: 0.0 } +
+                (reDinamica99.find(t)?.groupValues?.get(1)?.let(::numeroBr) ?: 0.0),
         )
     }
+
+    // Categoria: o nome que vem antes do valor ("UberX Exclusivo R$ 11,21", "Negocia Pgto. no app R$7,56").
+    // Priority é UberX com busca prioritária (o adicional vem separado): conta como UberX.
+    private val reCategoria = Regex(
+        """\b(Uber\s?X|UberXL|Comfort|Black|Priority|Flash|Moto|Envios|Pop|Negocia|T[áa]xi|Entrega)\b""", RegexOption.IGNORE_CASE
+    )
+    internal fun categoria(t: String): String? {
+        val nome = reCategoria.findAll(t).lastOrNull()?.value ?: return null
+        val n = nome.lowercase().replace(" ", "")
+        return when {
+            n == "uberx" || n == "priority" -> "UberX"
+            n == "uberxl" -> "UberXL"
+            n.startsWith("t") -> "Táxi"
+            else -> nome.replaceFirstChar { it.uppercase() }.let { if (it.equals("pop", true)) "Pop" else it }
+        }
+    }
+    // "+R$ 2,01 incluída para retirada prioritária", "+R$ 4,75 incluído" (Uber)
+    private val reAdicional = Regex("""\+\s?R\$\s*([\d.]+,\d{2}|\d+)\s*inclu""", RegexOption.IGNORE_CASE)
+    // 99: "R$2,66 Tarifa base dinâmica"
+    private val reDinamica99 = Regex("""R\$\s*([\d.]+,\d{2})\s*Tarifa base din""", RegexOption.IGNORE_CASE)
 
     // Onde o endereço termina: botões e avisos que vêm depois dele no cartão.
     private val reFimEndereco = Regex(

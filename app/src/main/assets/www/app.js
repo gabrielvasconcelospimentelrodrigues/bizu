@@ -19,11 +19,17 @@ const PADRAO = {
   vozAtiva: true, vozValor: false, vozKm: true, vozHora: true, vozLucro: false, vozAlertas: true,
   vozFiltro: "todas", vozVelocidade: "normal", somAtivo: true,
   capturaAutomatica: true,
+  // Categorias que roda (separadas por vírgula) e comparação com o normal de cada uma (ver Tarifas.kt)
+  categoriasUber: "UberX", categorias99: "Pop", compararCategoria: true, limiteCategoria: 15, tarifasManuais: {},
+  // Meta de corridas (ex.: 100 corridas para liberar o Comfort)
+  metaAtiva: false, metaNome: "Liberar o Comfort", metaTotal: 100, metaFeitas: 0, metaInicio: 0, metaApp: "uber",
 };
 const CAMPOS_NUM = ["valorMinimo", "notaMinima", "maxKmBusca", "maxMinBusca", "maxKmTotal", "maxMinTotal",
-  "precoCombustivel", "consumoKmL", "manutencaoPorKm", "custosFixos", "kmPorDia", "horasPorDia", "diasPorMes"];
+  "precoCombustivel", "consumoKmL", "manutencaoPorKm", "custosFixos", "kmPorDia", "horasPorDia", "diasPorMes",
+  "limiteCategoria", "metaTotal", "metaFeitas"];
 const CAMPOS_BOOL = ["appUber", "app99", "alertaParadas", "alertaPassageiroNovo", "mostrarKm", "mostrarHora", "mostrarLucro",
-  "mostrarLucroPct", "mostrarEnderecos", "mostrarMotivos", "mostrarFrase", "mostrarDinheiro", "mostrarLucroHoje", "avisoNotificacao", "fecharAoAceitar", "fecharAoRecusar", "vozAtiva", "vozValor", "vozKm", "vozHora", "vozLucro", "vozAlertas", "somAtivo", "capturaAutomatica"];
+  "mostrarLucroPct", "mostrarEnderecos", "mostrarMotivos", "mostrarFrase", "mostrarDinheiro", "mostrarLucroHoje", "avisoNotificacao", "fecharAoAceitar", "fecharAoRecusar", "vozAtiva", "vozValor", "vozKm", "vozHora", "vozLucro", "vozAlertas", "somAtivo", "capturaAutomatica",
+  "compararCategoria", "metaAtiva"];
 const LUCRO_PCT_RUIM = 0.30, LUCRO_PCT_BOM = 0.50;
 
 const Store = {
@@ -50,9 +56,9 @@ const Store = {
   getHistorico() {
     if (Android) {
       return Android.getHistorico().trim().split("\n").filter(Boolean).map(l => {
-        const [ts, valor, km, min, veredito, app, status, final] = l.split(";");
+        const [ts, valor, km, min, veredito, app, status, final, categoria] = l.split(";");
         const pago = final ? +final : +valor;
-        return { ts: +ts, valor: pago, oferta: +valor, km: +km, min: +min, veredito, app: app || "uber", status: status || "" };
+        return { ts: +ts, valor: pago, oferta: +valor, km: +km, min: +min, veredito, app: app || "uber", status: status || "", categoria: categoria || "" };
       });
     }
     try { return JSON.parse(localStorage.getItem("historico") || "[]"); } catch { return []; }
@@ -301,7 +307,7 @@ let crit = Store.getCriterios();
 let salvarDepois;
 /** Salva sozinho. Chaves e ícones salvam na hora; campos de texto esperam a pessoa parar de digitar. */
 function mudou(naHora = false) {
-  renderResumoMes(); renderPrevCrit(); renderComoSoa(); renderAjustes();
+  renderResumoMes(); renderPrevCrit(); renderComoSoa(); renderAjustes(); renderMetaProg();
   clearTimeout(salvarDepois);
   const salvar = () => { Store.setCriterios(crit); aviso("Salvo ✓"); };
   if (naHora) salvar(); else salvarDepois = setTimeout(salvar, 500);
@@ -370,16 +376,117 @@ function ajustarVeiculo(antes) {
 
 // Campos de número e chaves
 // Dias e minutos são inteiros no Android: arredonda igual, para a calculadora dar o mesmo resultado.
-const CAMPOS_INT = ["maxMinBusca", "maxMinTotal", "diasPorMes"];
+const CAMPOS_INT = ["maxMinBusca", "maxMinTotal", "diasPorMes", "limiteCategoria", "metaTotal", "metaFeitas"];
 CAMPOS_NUM.forEach(k => $(k).addEventListener("input", () => {
-  crit[k] = CAMPOS_INT.includes(k) ? Math.round(num(k)) : num(k); mudou();
+  crit[k] = CAMPOS_INT.includes(k) ? Math.round(num(k)) : num(k);
+  // "Já fiz" = o número que o app mostra agora: daqui em diante o Bizu soma sozinho
+  if (k === "metaFeitas") crit.metaInicio = Date.now();
+  mudou();
 }));
-CAMPOS_BOOL.forEach(k => $(k).addEventListener("change", () => { crit[k] = $(k).checked; mudou(true); }));
+CAMPOS_BOOL.forEach(k => $(k).addEventListener("change", () => {
+  crit[k] = $(k).checked;
+  if (k === "metaAtiva" && crit.metaAtiva && !crit.metaInicio) crit.metaInicio = Date.now();
+  mudou(true);
+}));
+$("metaNome").addEventListener("input", () => { crit.metaNome = $("metaNome").value.trim() || "Meta"; mudou(); });
+
+// ===== Categorias e tarifas =====
+const MIN_OFERTAS = 12; // igual a Tarifas.MIN_OFERTAS
+const listaCat = s => String(s || "").split(",").map(x => x.trim()).filter(Boolean);
+const escH = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const lerJson = f => { try { return JSON.parse(f() || "{}"); } catch { return {}; } };
+const tarifasAprendidas = () => Android && Android.tarifasAprendidas ? lerJson(() => Android.tarifasAprendidas()) : {};
+const ofertasPorCat = () => Android && Android.ofertasPorCategoria ? lerJson(() => Android.ofertasPorCategoria()) : {};
+/** Igual a Tarifa.normal no Kotlin: máximo(mínimo, base + km + minutos). */
+const normalTarifa = (t, km, min) => Math.max(+t.minimo || 0, (+t.base || 0) + (+t.km || 0) * km + (+t.min || 0) * min);
+const formula = t => `${t.base ? brl(t.base) + " + " : ""}${brl(t.km)}/km${t.min ? " + " + brl(t.min) + "/min" : ""}${t.minimo ? ` · mínimo ${brl(t.minimo)}` : ""}`;
+const editandoTarifa = {};
+
+document.querySelectorAll(".chips-cat").forEach(g => g.querySelectorAll("button").forEach(b => b.onclick = () => {
+  const campo = g.dataset.lista, l = listaCat(crit[campo]), i = l.indexOf(b.dataset.v);
+  if (i >= 0) l.splice(i, 1); else l.push(b.dataset.v);
+  crit[campo] = l.join(","); marcarChips(); renderTarifas(); mudou(true);
+}));
+function marcarChips() {
+  document.querySelectorAll(".chips-cat").forEach(g => {
+    const l = listaCat(crit[g.dataset.lista]);
+    g.querySelectorAll("button").forEach(b => { const s = l.includes(b.dataset.v); b.classList.toggle("sel", s); b.setAttribute("aria-pressed", s); });
+  });
+}
+
+function renderTarifas() {
+  const apr = tarifasAprendidas(), cont = ofertasPorCat(), man = crit.tarifasManuais || {};
+  const cats = [...listaCat(crit.categoriasUber).map(c => ["uber", c]), ...listaCat(crit.categorias99).map(c => ["99", c])];
+  if (!cats.length) { $("listaTarifas").innerHTML = `<div class="card"><p class="desc">Marque acima as categorias que você roda.</p></div>`; return; }
+  $("listaTarifas").innerHTML = cats.map(([app, cat]) => {
+    const k = `${app}:${cat}`, m = man[k] && +man[k].km > 0 ? man[k] : null, a = apr[k], n = cont[k] || 0, t = m || a;
+    let corpo;
+    if (m) corpo = `<div class="formula">${formula(m)}</div><p class="desc">Tarifa digitada por você.${a ? ` Pelas ${a.ofertas} ofertas lidas, o Bizu calculou ${formula(a)}.` : ""}</p>`;
+    else if (a) corpo = `<div class="formula">${formula(a)}</div><p class="desc">Aprendida com ${a.ofertas} ofertas que o Bizu leu (sem o preço dinâmico).</p>`;
+    else corpo = `<p class="desc">${Android ? `Aprendendo: ${Math.min(n, MIN_OFERTAS)} de ${MIN_OFERTAS} ofertas lidas. Com ${MIN_OFERTAS}, o Bizu já sabe o normal dessa categoria.` : "No celular Android o Bizu aprende sozinho com as ofertas."} Se você sabe a tarifa, pode digitar.</p>`;
+    const ex = t ? `<div class="exemplo">Viagem de 8 km e 18 min: normal ≈ <b>${brl(normalTarifa(t, 8, 18))}</b></div>` : "";
+    const base = man[k] || a || {};
+    const campo = (f, rot) => `<div><label class="rot" for="t_${app}_${f}_${cat}">${rot}</label><div class="campo"><input id="t_${app}_${f}_${cat}" inputmode="decimal" data-tk="${k}" data-tf="${f}" value="${base[f] != null ? String(Math.round(base[f] * 100) / 100).replace(".", ",") : ""}" placeholder="0,00"><span>R$</span></div></div>`;
+    const form = editandoTarifa[k] ? `<div class="grid2">${campo("base", "Valor fixo")}${campo("km", "Por km")}${campo("min", "Por minuto")}${campo("minimo", "Mínimo")}</div>` : "";
+    const acoes = `<div class="acoes">${editandoTarifa[k] ? `<button class="lk" data-fechar="${k}">Pronto</button>` : `<button class="lk" data-editar="${k}">${m ? "Mudar a tarifa" : "Digitar a tarifa"}</button>`}${
+      m ? `<button class="lk" data-limpar="${k}">${a ? "Usar a aprendida" : "Apagar"}</button>` : ""}</div>`;
+    return `<div class="card tarifa"><h3>${escH(cat)} <small>${app === "uber" ? "Uber" : "99"}</small></h3>${corpo}${form}${ex}${acoes}</div>`;
+  }).join("");
+}
+$("listaTarifas").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.editar) editandoTarifa[b.dataset.editar] = true;
+  if (b.dataset.fechar) editandoTarifa[b.dataset.fechar] = false;
+  if (b.dataset.limpar) { const m = { ...(crit.tarifasManuais || {}) }; delete m[b.dataset.limpar]; crit.tarifasManuais = m; editandoTarifa[b.dataset.limpar] = false; mudou(true); }
+  renderTarifas();
+});
+$("listaTarifas").addEventListener("input", e => {
+  const i = e.target.closest("input[data-tk]"); if (!i) return;
+  const k = i.dataset.tk, m = { ...(crit.tarifasManuais || {}) };
+  // Começa da tarifa aprendida (o motorista só corrige o que quiser)
+  const a = tarifasAprendidas()[k] || {};
+  const t = { base: 0, km: 0, min: 0, minimo: 0, ...(m[k] || { base: a.base || 0, km: a.km || 0, min: a.min || 0, minimo: a.minimo || 0 }) };
+  t[i.dataset.tf] = paraNum(i.value);
+  m[k] = t; crit.tarifasManuais = m; mudou();
+});
+
+// ===== Meta de corridas =====
+/** Igual a Meta.progresso no Kotlin: corridas aceitas desde o início da meta + as que já tinha. */
+function metaProgresso(hist, c) {
+  if (!c.metaAtiva || !(c.metaTotal > 0)) return null;
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  let n = 0, nHoje = 0, custo = 0, custoHoje = 0;
+  hist.forEach(x => {
+    if (x.app === "manual" || x.ts < (c.metaInicio || 0) || x.status !== "aceita") return;
+    if (c.metaApp !== "todas" && x.app !== c.metaApp) return;
+    const h = x.ts >= hoje.getTime(), lu = x.valor - x.km * custoKm(c);
+    n++; if (h) nHoje++;
+    if (lu < 0) { custo -= lu; if (h) custoHoje -= lu; }
+  });
+  const feitas = (c.metaFeitas || 0) + n;
+  return { feitas, total: c.metaTotal, faltam: Math.max(0, c.metaTotal - feitas), pct: Math.min(100, feitas / c.metaTotal * 100), nHoje, custo, custoHoje };
+}
+function cardMeta(p, c) {
+  return `<div class="cab-card"><h3>🎯 ${escH(c.metaNome || "Meta")}</h3></div>
+    <div class="meta-num">${p.feitas} <small>de ${p.total} corridas</small></div>
+    <div class="barra-meta${p.faltam === 0 ? " ok" : ""}" style="margin-top:10px" role="progressbar" aria-label="Meta de corridas" aria-valuenow="${Math.round(p.pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p.pct}%"></i></div>
+    <p class="desc">${p.faltam === 0 ? `<b class="t-BOA">Meta batida!</b>` : `Faltam <b>${p.faltam}</b>${p.nHoje ? ` · hoje você fez ${p.nHoje}` : ""}.`}</p>
+    ${p.custo >= 0.5 ? `<p class="desc">As corridas que deram prejuízo custaram <b class="t-RUIM">${r0(p.custo)}</b> desde que você ligou a meta${p.custoHoje >= 0.5 ? ` (${r0(p.custoHoje)} hoje)` : ""}. É o preço de chegar lá.</p>` : ""}`;
+}
+function renderMetaProg() {
+  $("metaCampos").style.display = crit.metaAtiva ? "" : "none";
+  const p = metaProgresso(Store.getHistorico(), crit);
+  $("metaProg").hidden = !p;
+  if (p) $("metaProg").innerHTML = cardMeta(p, crit);
+}
 
 function carregarCriterios() {
   crit = Store.getCriterios();
   CAMPOS_NUM.forEach(k => $(k).value = String(Math.round((+crit[k] || 0) * 100) / 100).replace(".", ","));
   CAMPOS_BOOL.forEach(k => $(k).checked = crit[k] !== false);
+  $("metaNome").value = crit.metaNome || "";
+  if (!crit.tarifasManuais || typeof crit.tarifasManuais !== "object") crit.tarifasManuais = {};
+  marcarChips(); renderMetaProg();
   $("f_km").carregar(); $("f_hora").carregar();
   marcarIcones(); renderResumoMes(); renderPrevCrit(); renderComoSoa(); renderAjustes();
 }
@@ -445,6 +552,8 @@ $("btnDiagLimpar").onclick = () => {
 
 // ===== Ajustes: menu com resumo de cada grupo =====
 const ICONE = {
+  cat: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   ass: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>',
   crit: '<path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>',
   custos: '<path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3S7.5 5.8 7.5 7.5c0 4.5 9 2.3 9 7 0 1.7-2 3-4.5 3s-4.5-1.3-4.5-3"/>',
@@ -460,6 +569,8 @@ function mostrarSub(nome, semHistorico) {
   document.querySelectorAll("#crit .sub").forEach(d => d.hidden = d.dataset.sub !== nome);
   document.body.dataset.sub = nome || "";
   if (nome === "dados") renderDiag();
+  if (nome === "categorias") renderTarifas();
+  if (nome === "meta") renderMetaProg();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll(".voltar-sub").forEach(b => b.onclick = () => voltarUm(() => mostrarSub(null, true)));
@@ -485,6 +596,9 @@ function renderAjustes() {
     ["custos", "Custos e rotina", c.veiculo === "bicicleta" ? `fixos ${brl(c.custosFixos)}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}` :
       `${brl(c.precoCombustivel)}/L · ${dec(c.consumoKmL, 0)} km/l · fixos ${brl(c.custosFixos).replace(/,00$/, "")}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}`, () => mostrarSub("custos")],
     ["cartao", "Cartão da corrida", `${c.tamanhoCartao === "compacto" ? "Compacto" : "Completo"} · some em ${c.tempoCartao} segundos`, () => mostrarSub("cartao")],
+    ["cat", "Categorias e tarifas", [...listaCat(c.categoriasUber), ...listaCat(c.categorias99).map(x => "99 " + x)].join(" · ") || "Nenhuma marcada", () => mostrarSub("categorias")],
+    ["meta", "Meta de corridas", (() => { const p = metaProgresso(Store.getHistorico(), c);
+      return p ? `<em class="destaque">${p.feitas} de ${p.total}</em> · ${escH(c.metaNome)}` : "Desligada"; })(), () => mostrarSub("meta")],
     ["audio", "Áudio", c.vozAtiva ? `${c.somAtivo ? "Som e voz ligados" : "Voz ligada"} · ${{ todas: "fala todas", boasMedias: "fala boas e médias", boas: "fala só as boas" }[c.vozFiltro]}` : c.somAtivo ? "Só o bipe" : "Desligado", () => mostrarSub("audio")],
     ["dados", "Prints e diagnóstico", `${c.capturaAutomatica ? "Salvar print de cada oferta" : "Prints desligados"} · enviar diagnóstico`, () => mostrarSub("dados")],
   );
@@ -589,7 +703,7 @@ function cartaoHist(x, comPrint) {
   const print = comPrint.has(String(x.ts)) ? `<button class="print" data-ts="${x.ts}" aria-label="Ver o print desta oferta">📷 print</button>` : "";
   return `<div class="oferta ${x.veredito || ""}">
     ${selo(x.app)}
-    <div class="meio"><b>${brl(x.valor)}</b>${x.oferta && Math.abs(x.oferta - x.valor) >= 0.01 ? `<small>oferta ${brl(x.oferta)} · a Uber pagou ${brl(x.valor)}</small>` : ""}<small>${dec(x.km, 1)} km · ${x.min} min · ${brl(porKm)}/km</small><small>${quando}</small></div>
+    <div class="meio"><b>${brl(x.valor)}</b>${x.oferta && Math.abs(x.oferta - x.valor) >= 0.01 ? `<small>oferta ${brl(x.oferta)} · a Uber pagou ${brl(x.valor)}</small>` : ""}<small>${x.categoria ? escH(x.categoria) + " · " : ""}${dec(x.km, 1)} km · ${x.min} min · ${brl(porKm)}/km</small><small>${quando}</small></div>
     <div class="fim">${x.veredito ? `<span class="pilula ${x.veredito}">${ROTULO[x.veredito]}</span>` : ""}${chipStatus(x)}${print}</div>
   </div>`;
 }
@@ -616,6 +730,9 @@ function renderInicio() {
   const base = aceitas.length ? aceitas : ofertas; // médias: das aceitas; sem aceitas, das ofertas
   const vB = soma(base, "valor"), kmB = soma(base, "km"), minB = soma(base, "min");
   ["metaDia", "semana", "porApp", "melhor", "ultimaOferta"].forEach(id => $(id).hidden = web);
+  const pm = web ? null : metaProgresso(historico, c);
+  $("metaCorridas").hidden = !pm;
+  if (pm) $("metaCorridas").innerHTML = cardMeta(pm, c);
   if (web) return;
 
   // Última oferta (linha curta; toque mostra o print, se tiver)

@@ -14,6 +14,10 @@ data class Avaliacao(
     val corKm: Veredito = veredito,
     val corHora: Veredito = veredito,
     val corLucro: Veredito = veredito,
+    // Comparação com o que a categoria costuma pagar por essa viagem (null = sem tarifa conhecida)
+    val categoria: String? = null,
+    val normal: Double? = null,
+    val pctNormal: Double? = null,       // +0.12 = 12% acima do normal
 )
 
 /**
@@ -86,6 +90,22 @@ data class Criterios(
 
     // Histórico
     val capturaAutomatica: Boolean = true, // salva um print de cada oferta
+
+    // Categorias: quais o motorista roda em cada app (separadas por vírgula) e a comparação com o "normal"
+    val categoriasUber: String = "UberX",
+    val categorias99: String = "Pop",
+    val compararCategoria: Boolean = true, // mostra "x% acima/abaixo do normal do UberX"
+    val limiteCategoria: Int = 15,         // % abaixo do normal da categoria que deixa a corrida amarela
+    // Tarifas digitadas pelo motorista (sobrepõem as aprendidas): {"uber:Comfort":{"base":..,"km":..,"min":..,"minimo":..}}
+    val tarifasManuais: String = "{}",
+
+    // Modo meta: "faltam N corridas para ..." (ex.: liberar o Comfort, subir no Uber Pro)
+    val metaAtiva: Boolean = false,
+    val metaNome: String = "Liberar o Comfort",
+    val metaTotal: Int = 100,
+    val metaFeitas: Int = 0,       // quantas já tinha quando ligou/atualizou a meta
+    val metaInicio: Long = 0L,     // a partir de quando o Bizu conta sozinho
+    val metaApp: String = "uber",  // uber | 99 | todas
 ) {
     val kmPorMes get() = kmPorDia * diasPorMes
 
@@ -123,7 +143,8 @@ object RideEvaluator {
 
     private fun pior(vararg v: Veredito) = v.maxBy { it.ordinal }
 
-    fun avaliar(o: RideOffer, c: Criterios): Avaliacao {
+    /** [normal] = quanto a categoria da oferta costuma pagar por essa viagem (ver Tarifas); null = não compara. */
+    fun avaliar(o: RideOffer, c: Criterios, normal: Double? = null): Avaliacao {
         val porKm = if (o.kmTotal > 0) o.valor / o.kmTotal else 0.0
         val porHora = if (o.minTotal > 0) o.valor / o.minTotal * 60 else 0.0
         val lucro = o.valor - o.kmTotal * c.custoPorKm
@@ -153,6 +174,11 @@ object RideEvaluator {
         if (c.alertaParadas && o.paradas > 0) alerta(if (o.paradas == 1) "tem 1 parada" else "tem ${o.paradas} paradas")
         if (c.alertaPassageiroNovo && o.passageiroNovo) alerta("passageiro novo")
 
-        return Avaliacao(veredito, porKm, porHora, lucro, motivos, lucroPorHora, lucroPct, corKm, corHora, corLucro)
+        val pct = if (normal != null && normal > 0 && c.compararCategoria) (o.valor - normal) / normal else null
+        if (pct != null && c.limiteCategoria > 0 && pct < -c.limiteCategoria / 100.0)
+            alerta("paga %.0f%% abaixo do normal do %s".format(-pct * 100, o.categoria ?: "app"))
+
+        return Avaliacao(veredito, porKm, porHora, lucro, motivos, lucroPorHora, lucroPct, corKm, corHora, corLucro,
+            o.categoria, normal.takeIf { pct != null }, pct)
     }
 }

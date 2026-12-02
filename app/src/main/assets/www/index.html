@@ -231,6 +231,7 @@
   <div id="checkHome"></div>
   <div id="ultimaOferta"></div>
   <div class="card" id="metaDia"></div>
+  <div class="card" id="metaCorridas" hidden></div>
   <div class="card" id="semana"></div>
   <div class="card" id="porApp"></div>
   <div id="melhor"></div>
@@ -427,6 +428,52 @@
       <h3>Como soa</h3>
       <div class="como-soa"><img src="img/ativo.webp" alt="" width="64" height="64"><p id="comoSoa"></p></div>
       <button id="btnExemplo" class="btn contorno">▷ Ver e ouvir um exemplo</button>
+    </div>
+  </div>
+
+  <div class="sub" data-sub="categorias" hidden>
+    <div class="cab"><button class="voltar-sub" aria-label="Voltar">‹</button><h1>Categorias e tarifas</h1></div>
+    <p class="cab-desc">Uma corrida boa no UberX pode ser ruim no Comfort ou no Black. O Bizu compara cada oferta com o que a categoria dela costuma pagar.</p>
+    <div class="card">
+      <h3>Quais você roda</h3>
+      <p class="desc">Toque para marcar.</p>
+      <div class="rot" style="margin-top:10px">Uber</div>
+      <div class="chips-cat" data-lista="categoriasUber">
+        <button data-v="UberX">UberX</button><button data-v="Comfort">Comfort</button><button data-v="Black">Black</button><button data-v="Flash">Flash</button><button data-v="Moto">Moto</button>
+      </div>
+      <div class="rot" style="margin-top:12px">99</div>
+      <div class="chips-cat" data-lista="categorias99">
+        <button data-v="Pop">Pop</button><button data-v="Comfort">Comfort</button><button data-v="Negocia">Negocia</button><button data-v="Táxi">Táxi</button><button data-v="Moto">Moto</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Comparar com o normal</h3>
+      <label class="sw"><span><b>Mostrar no cartão</b><small>"UberX · 12% acima do normal (R$ 11,65)"</small></span><input type="checkbox" id="compararCategoria"></label>
+      <div class="grid2">
+        <div><label class="rot" for="limiteCategoria">Amarela se pagar</label><div class="campo"><input id="limiteCategoria" inputmode="numeric"><span>% abaixo</span></div></div>
+      </div>
+      <p class="desc" style="margin-top:8px">Quando a corrida paga menos que o normal da categoria, ela fica amarela. Isso não muda a conta do lucro.</p>
+    </div>
+    <div id="listaTarifas"></div>
+  </div>
+
+  <div class="sub" data-sub="meta" hidden>
+    <div class="cab"><button class="voltar-sub" aria-label="Voltar">‹</button><h1>Meta de corridas</h1></div>
+    <p class="cab-desc">Para quem precisa fazer um número de corridas: liberar o Comfort, subir no Uber Pro, ganhar uma promoção.</p>
+    <div class="card" id="metaProg"></div>
+    <div class="card">
+      <label class="sw"><span><b>Ligar a meta</b><small>O cartão mostra quantas faltam e o Bizu conta sozinho</small></span><input type="checkbox" id="metaAtiva"></label>
+      <div id="metaCampos">
+        <label class="rot" for="metaNome" style="margin-top:12px">Para quê</label>
+        <div class="campo"><input id="metaNome" maxlength="40" placeholder="Liberar o Comfort"></div>
+        <div class="grid2" style="margin-top:12px">
+          <div><label class="rot" for="metaTotal">Meta</label><div class="campo"><input id="metaTotal" inputmode="numeric"><span>corridas</span></div></div>
+          <div><label class="rot" for="metaFeitas">Já fiz</label><div class="campo"><input id="metaFeitas" inputmode="numeric"><span>corridas</span></div></div>
+        </div>
+        <p class="desc" style="margin-top:8px">Em "Já fiz", coloque o número que o app mostra hoje. Daí em diante o Bizu soma as corridas que você completar.</p>
+        <div class="rot" style="margin-top:12px">Contar corridas de</div>
+        <div class="icones seg" data-campo="metaApp"><button data-v="uber">Uber</button><button data-v="99">99</button><button data-v="todas">Os dois</button></div>
+      </div>
     </div>
   </div>
 

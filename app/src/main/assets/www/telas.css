@@ -257,5 +257,21 @@ section { padding:4px 16px 12px; }
   .msg .copiar.copiada { background:#123B27; border-color:#123B27; color:#6FE3A1; }
   .menu small em.destaque { color:#FFD666; }
   .card.melhor .eyebrow, .rot-res, .cab-card .roxo { color:#CDB8F7; }
+  .chips-cat button { border-color:#3A2D5E; color:#CDB8F7; }
+  .tarifa .formula, .tarifa .exemplo { background:#2E2150; }
 }
+
+/* ---------- Categorias e meta ---------- */
+.chips-cat { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+.chips-cat button { border:1.5px solid var(--line); background:transparent; color:var(--roxo3); border-radius:999px; padding:10px 16px; font-size:15px; font-weight:700; min-height:44px; }
+.chips-cat button.sel { background:var(--roxo); border-color:var(--roxo); color:#fff; }
+.tarifa h3 { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+.tarifa h3 small { font-size:13px; font-weight:600; color:var(--sub); }
+.tarifa .formula { background:var(--lilas); border-radius:14px; padding:12px 14px; font-size:15px; font-weight:700; margin:8px 0; }
+.tarifa .exemplo { background:var(--lilas); border-radius:14px; padding:10px 14px; font-size:14px; color:var(--sub); margin-top:8px; }
+.tarifa .grid2 { margin-top:10px; }
+.tarifa .acoes { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+.tarifa .acoes .lk { background:none; border:0; color:var(--roxo); font-weight:700; font-size:15px; padding:10px 0; min-height:44px; }
+.meta-num { font-size:34px; font-weight:800; line-height:1.1; }
+.meta-num small { font-size:16px; color:var(--sub); font-weight:700; }
 .nw { white-space:nowrap; }

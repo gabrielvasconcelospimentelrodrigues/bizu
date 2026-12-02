@@ -122,6 +122,15 @@ class Ponte(private val ctx: Context) {
     @JavascriptInterface
     fun getHistorico(): String = Historico.ler(ctx)
 
+    /** Tarifa que o Bizu aprendeu de cada categoria ("uber:UberX" → base, km, min, mínimo, ofertas). */
+    @JavascriptInterface
+    fun tarifasAprendidas(): String = Tarifas.paraJson(Tarifas.aprender(Historico.ler(ctx)))
+
+    /** Quantas ofertas de cada categoria o Bizu já leu (para "faltam N ofertas para aprender"). */
+    @JavascriptInterface
+    fun ofertasPorCategoria(): String =
+        org.json.JSONObject(Tarifas.pontos(Historico.ler(ctx)).mapValues { it.value.size }).toString()
+
     @JavascriptInterface
     fun registrarManual(valor: Double, km: Double, min: Int, veredito: String) =
         Historico.registrarLinha(ctx, valor, km, min, veredito)

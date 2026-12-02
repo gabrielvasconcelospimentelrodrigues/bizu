@@ -261,6 +261,15 @@ class RideReaderService : AccessibilityService() {
         Diagnostico.log(this, "-> oferta $momento: $status ($motivo)")
     }
 
+    /** Tarifas aprendidas com o histórico (recalcula a cada 10 min: muda devagar). */
+    private var tarifasCache: Map<String, Tarifa> = emptyMap()
+    private var tarifasEm = 0L
+    private fun normalDa(c: Criterios, app: String, o: RideOffer): Double? {
+        val agora = System.currentTimeMillis()
+        if (agora - tarifasEm > 10 * 60_000L) { tarifasCache = Tarifas.aprender(Historico.ler(this)); tarifasEm = agora }
+        return Tarifas.daCategoria(c, tarifasCache, app, o.categoria)?.normal(o.kmViagem, o.minViagem)
+    }
+
     /** Critérios em memória (relidos a cada 2 s: a tela é lida várias vezes por segundo). */
     private var cache: Criterios? = null
     private var cacheEm = 0L
@@ -303,9 +312,9 @@ class RideReaderService : AccessibilityService() {
         avisadas[assinatura] = agora
 
         val criterios = Prefs.carregar(this)
-        val avaliacao = RideEvaluator.avaliar(oferta, criterios)
-        avisarComSom(oferta, avaliacao, criterios)
         val app = if (pacote == PACOTE_99) "99" else "uber"
+        val avaliacao = RideEvaluator.avaliar(oferta, criterios, normalDa(criterios, app, oferta))
+        avisarComSom(oferta, avaliacao, criterios)
         if (pacote == PACOTE_UBER) { Geocodificar.aprenderCidade(this, oferta.embarque); Geocodificar.aprenderCidade(this, oferta.destino) }
         overlay.mostrar(oferta, avaliacao, app, criterios)
         Diagnostico.log(this, "-> [$pacote] $oferta => ${avaliacao.veredito}")
@@ -352,7 +361,7 @@ class RideReaderService : AccessibilityService() {
         val (app, texto) = EXEMPLOS[exemplo++ % EXEMPLOS.size]
         val o = OfferParser.parse(texto) ?: return
         val c = Prefs.carregar(this)
-        val a = RideEvaluator.avaliar(o, c)
+        val a = RideEvaluator.avaliar(o, c, normalDa(c, app, o))
         handler.post { overlay.mostrar(o, a, app, c); avisarComSom(o, a, c) }
     }
     private var exemplo = 0

@@ -51,6 +51,11 @@ object Prefs {
         .put("vozHora", c.vozHora).put("vozLucro", c.vozLucro).put("vozAlertas", c.vozAlertas)
         .put("vozFiltro", c.vozFiltro).put("vozVelocidade", c.vozVelocidade).put("somAtivo", c.somAtivo)
         .put("capturaAutomatica", c.capturaAutomatica)
+        .put("categoriasUber", c.categoriasUber).put("categorias99", c.categorias99)
+        .put("compararCategoria", c.compararCategoria).put("limiteCategoria", c.limiteCategoria)
+        .put("tarifasManuais", runCatching { JSONObject(c.tarifasManuais) }.getOrDefault(JSONObject()))
+        .put("metaAtiva", c.metaAtiva).put("metaNome", c.metaNome).put("metaTotal", c.metaTotal)
+        .put("metaFeitas", c.metaFeitas).put("metaInicio", c.metaInicio).put("metaApp", c.metaApp)
 
     /** Campo ausente = valor padrão (assim versões novas não quebram o que já estava salvo). */
     fun deJson(j: JSONObject): Criterios {
@@ -111,6 +116,17 @@ object Prefs {
             vozVelocidade = j.optString("vozVelocidade", d.vozVelocidade),
             somAtivo = j.optBoolean("somAtivo", d.somAtivo),
             capturaAutomatica = j.optBoolean("capturaAutomatica", d.capturaAutomatica),
+            categoriasUber = j.optString("categoriasUber", d.categoriasUber),
+            categorias99 = j.optString("categorias99", d.categorias99),
+            compararCategoria = j.optBoolean("compararCategoria", d.compararCategoria),
+            limiteCategoria = j.optInt("limiteCategoria", d.limiteCategoria),
+            tarifasManuais = (j.optJSONObject("tarifasManuais") ?: JSONObject()).toString(),
+            metaAtiva = j.optBoolean("metaAtiva", d.metaAtiva),
+            metaNome = j.optString("metaNome", d.metaNome),
+            metaTotal = j.optInt("metaTotal", d.metaTotal),
+            metaFeitas = j.optInt("metaFeitas", d.metaFeitas),
+            metaInicio = j.optLong("metaInicio", d.metaInicio),
+            metaApp = j.optString("metaApp", d.metaApp),
         )
     }
 }
@@ -139,12 +155,19 @@ object Historico {
 
     /** Linha: momento;valor;km;min;veredito;app (app = uber | 99 | manual). Devolve o momento (nome do print). */
     fun registrar(ctx: Context, o: RideOffer, a: Avaliacao, app: String): Long =
-        registrarLinha(ctx, o.valor, o.kmTotal, o.minTotal, a.veredito.name, app)
+        registrarLinha(ctx, o.valor, o.kmTotal, o.minTotal, a.veredito.name, app, extra(o))
+
+    /**
+     * Campos 7 a 12 (status e valor pago ficam vazios até o desfecho): categoria;kmViagem;minViagem;adicional.
+     * Servem para o Bizu aprender a tarifa de cada categoria (ver Tarifas).
+     */
+    internal fun extra(o: RideOffer) =
+        ";;;${o.categoria ?: ""};${o.kmViagem};${o.minViagem};${o.adicional}"
 
     @Synchronized
-    fun registrarLinha(ctx: Context, valor: Double, km: Double, min: Int, veredito: String, app: String = "manual"): Long {
+    fun registrarLinha(ctx: Context, valor: Double, km: Double, min: Int, veredito: String, app: String = "manual", extra: String = ""): Long {
         val momento = System.currentTimeMillis()
-        val linha = "$momento;$valor;$km;$min;$veredito;$app\n"
+        val linha = "$momento;$valor;$km;$min;$veredito;$app$extra\n"
         ctx.openFileOutput(ARQ, Context.MODE_APPEND).use { it.write(linha.toByteArray()) }
         return momento
     }
