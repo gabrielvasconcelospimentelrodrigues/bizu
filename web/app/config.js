@@ -9,5 +9,5 @@ window.BIZU_CONFIG = {
   supabaseChave: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFldGxwdmN3d2ZxZ2dwcnZyaXpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNTAxNDEsImV4cCI6MjExMTcyNjE0MX0.ggWt6sgarkW1Y95Bptr-3Kf4vCW7FZeN15ja3EPaqZc",
   // Contatos de suporte (opcionais). WhatsApp com DDI+DDD+número, só dígitos (ex.: "5511912345678").
   suporteWhatsapp: "",
-  suporteEmail: "",
+  suporteEmail: "contato@bizu.site",
 };

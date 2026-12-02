@@ -39,7 +39,7 @@ Tudo pronto para copiar e colar no Play Console. Siga na ordem em que o Console 
 - **Ícone:** 512×512 (o mascote, mesmo do app)
 - **Imagem de destaque:** 1024×500
 - **Capturas do celular:** de 2 a 8 (Início, cartão verde/amarelo/vermelho, Histórico, Ajustes). Use as ofertas de exemplo: nada de endereço real de passageiro.
-- **Categoria:** Mapas e navegação · **E-mail de contato:** o e-mail de suporte
+- **Categoria:** Mapas e navegação · **E-mail de contato:** contato@bizu.site
 - **Política de privacidade:** https://bizu.site/privacidade
 
 ## 3. Conteúdo do app
