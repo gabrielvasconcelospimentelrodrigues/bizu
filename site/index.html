@@ -227,8 +227,9 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 20px; color: #9F94BE
 .palco::before { animation: flutua 7s ease-in-out infinite; }
 .chip { position: absolute; z-index: 2; background: #fff; color: #1E1633; font: 800 14px var(--f-corpo); padding: 8px 14px; border-radius: 16px; box-shadow: 0 10px 24px rgba(20,8,50,.3); animation: flutua 5s ease-in-out infinite; white-space: nowrap; }
 .chip b { color: #178A4C; }
-.chip.c1 { left: -6%; top: 34%; } .chip.c2 { right: -4%; top: 58%; animation-delay: -2.2s; }
-@media (max-width: 520px) { .chip.c1 { left: -2%; } .chip.c2 { right: -2%; } .chip { font-size: 12.5px; padding: 6px 11px; } }
+.chip.c1 { left: 0; top: 0; } .chip.c2 { right: 0; bottom: calc(4.7% - 22px); animation-delay: -2.2s; }
+.chip b { color: var(--chip, #178A4C); } .chip.c1 { color: var(--chip, #178A4C); }
+@media (max-width: 520px) { .chip.c1 { left: -1%; } .chip.c2 { right: -1%; } .chip { font-size: 12.5px; padding: 6px 11px; } }
 .abas button { position: relative; overflow: hidden; }
 .abas button .barra { position: absolute; left: 12px; right: 12px; bottom: 3px; height: 3px; border-radius: 2px; background: var(--roxo); transform-origin: left; transform: scaleX(0); }
 .abas.rodando button[aria-selected="true"] .barra { animation: preenche 4.5s linear forwards; }
@@ -265,9 +266,9 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 20px; color: #9F94BE
       <p class="nota">Só para Android. 7 dias grátis para testar.</p>
     </div>
     <div class="palco">
-      <span class="chip c1" aria-hidden="true">R$ 2,22 por km</span>
-      <span class="chip c2" aria-hidden="true">Lucro <b>+R$ 9,17</b></span>
       <div class="cartao" id="cartaoHero" aria-live="polite">
+        <span class="chip c1" id="chipKm" aria-hidden="true">R$ 2,22 por km</span>
+        <span class="chip c2" id="chipLucro" aria-hidden="true">Lucro <b>+R$ 9,17</b></span>
         <div class="tela" data-k="verde" data-on="1"><img src="img/cartao-verde.webp" alt="Cartão do Bizu em verde: corrida boa, R$ 22,40, lucro de R$ 9,17. O Bizu diz: pode ir." width="900" height="1334"></div>
         <div class="tela" data-k="amarelo" data-on="0"><img src="img/cartao-amarelo.webp" alt="Cartão do Bizu em amarelo: corrida média, R$ 14,90, lucro de R$ 1,80. O Bizu diz: o lucro está apertado." width="900" height="1334"></div>
         <div class="tela" data-k="vermelho" data-on="0"><img src="img/cartao-vermelho.webp" alt="Cartão do Bizu em vermelho: corrida ruim, R$ 8,90, prejuízo de R$ 0,93. O Bizu diz: melhor passar." width="900" height="1376"></div>
@@ -475,7 +476,8 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 20px; color: #9F94BE
   atualizar();
 
   var abas = document.querySelectorAll('.abas button'), telas = document.querySelectorAll('#cartaoHero .tela'), grupo = document.querySelector('.abas'), ordem = ['verde', 'amarelo', 'vermelho'], idx = 0, timer = null;
-  function mostrarCartao(k) { abas.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.k === k)); }); telas.forEach(function (t) { t.dataset.on = t.dataset.k === k ? '1' : '0'; }); grupo.classList.remove('rodando'); void grupo.offsetWidth; if (timer) grupo.classList.add('rodando'); }
+  var CHIPS = { verde: ['R$ 2,22 por km', 'Lucro <b>+R$ 9,17</b>', '#178A4C'], amarelo: ['R$ 1,49 por km', 'Lucro <b>+R$ 1,80</b>', '#B07A00'], vermelho: ['R$ 1,19 por km', 'Prejuízo <b>−R$ 0,93</b>', '#C62828'] };
+  function mostrarCartao(k) { var c = CHIPS[k], a = $('chipKm'), b = $('chipLucro'); a.textContent = c[0]; b.innerHTML = c[1]; a.style.setProperty('--chip', c[2]); b.style.setProperty('--chip', c[2]); abas.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.k === k)); }); telas.forEach(function (t) { t.dataset.on = t.dataset.k === k ? '1' : '0'; }); grupo.classList.remove('rodando'); void grupo.offsetWidth; if (timer) grupo.classList.add('rodando'); }
   abas.forEach(function (b) { b.addEventListener('click', function () { clearInterval(timer); timer = null; mostrarCartao(b.dataset.k); idx = ordem.indexOf(b.dataset.k); }); });
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) { timer = setInterval(function () { idx = (idx + 1) % 3; mostrarCartao(ordem[idx]); }, 4500); } else { grupo.classList.remove('rodando'); }
   var panes = document.querySelectorAll('#celular .pane'), botoes = document.querySelectorAll('#celular .nav button'), pontos = document.querySelectorAll('.ponto');
