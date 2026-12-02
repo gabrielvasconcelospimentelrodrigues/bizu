@@ -1,0 +1,138 @@
+import Foundation
+
+/// O que aconteceu DEPOIS da oferta (Uber), igual ao Desfecho.kt.
+/// A prova é a tela inicial da Uber: "Última viagem de Uber X R$ 6,42".
+/// Status no histórico: aceita | interesse | perdida | cancelada | recusada | "" (aguardando).
+public enum Desfecho {
+    private static let reUltima = Rx(#"[ÚU]ltima viagem de.{0,40}?R\$\s*([\d.]+,\d{2}|\d+)"#, ignoreCase: true)
+    /// "Última viagem de Uber X R$ 6,42" → 6.42
+    public static func ultimaViagem(_ texto: String) -> Double? {
+        reUltima.find(texto.replacingOccurrences(of: "\u{00A0}", with: " ")).flatMap { OfferParser.numeroBr($0.groups[1]) }
+    }
+
+    private static let reCancelando = Rx("quer cancelar a viagem|aceitei por engano", ignoreCase: true)
+    /// Motorista abriu "cancelar".
+    public static func cancelando(_ t: String) -> Bool { reCancelando.has(t) }
+
+    private static let reCancelada = Rx("(usu[aá]rio|passageir[oa]) cancelou|viagem (foi )?cancelada|cancelou a viagem", ignoreCase: true)
+    /// Passageiro (ou a Uber) cancelou.
+    public static func canceladaPeloPassageiro(_ t: String) -> Bool { reCancelada.has(t) }
+
+    private static let reInicio = Rx("P[áa]gina inicial|Procurando viagens|Voc[êe] est[áa] (online|offline)|[ÚU]ltima viagem de", ignoreCase: true)
+    /// Tela inicial (sem viagem em andamento).
+    public static func telaInicial(_ t: String) -> Bool { reInicio.has(t) }
+
+    private static let reViagem = Rx(
+        #"[1-5][.,]\d{1,2}\s*•\s*(Uber\s*X|Comfort|Black|Priority|Flash|Moto|Envios|Uber)\b|Iniciar viagem|Concluir viagem|Finalizar viagem|Deslize para (iniciar|concluir|finalizar)"#,
+        ignoreCase: true)
+    /// Viagem em andamento: "Catia 4,81 • UberX •", "Iniciar viagem", "Concluir viagem"...
+    public static func viagemEmAndamento(_ t: String) -> Bool { reViagem.has(t) }
+
+    public struct Linha: Equatable {
+        public let momento: Int64, valor: Double, min: Int, status: String, valorFinal: Double?
+        public init(_ momento: Int64, _ valor: Double, _ min: Int, _ status: String = "aceita", _ valorFinal: Double? = nil) {
+            self.momento = momento; self.valor = valor; self.min = min; self.status = status; self.valorFinal = valorFinal
+        }
+    }
+
+    /// Linhas da Uber do histórico (momento;valor;km;min;veredito;app;status;valorPago;...).
+    public static func linhas(_ historico: String) -> [Linha] {
+        historico.split(separator: "\n").compactMap { l in
+            let p = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init)
+            guard p.count > 5, let ts = Int64(p[0]), p[5] == "uber", let v = Double(p[1]) else { return nil }
+            return Linha(ts, v, p.count > 3 ? Int(p[3]) ?? 0 : 0, p.count > 6 ? p[6] : "", p.count > 7 ? Double(p[7]) : nil)
+        }
+    }
+
+    /// A Uber mostrou "Última viagem R$ [v]": qual corrida terminou? (ver Desfecho.kt)
+    /// No iPhone não dá para ver o toque em "Aceitar", então uma oferta "aguardando" ou "recusada"
+    /// com o MESMO valor também conta como aceita (o valor exato é a prova).
+    public static func quemTerminou(_ linhas: [Linha], _ v: Double, novo: Bool, agora: Int64, semToque: Bool = false) -> Linha? {
+        let prontas = linhas.filter {
+            let passou = agora - $0.momento
+            return $0.valorFinal == nil && passou >= Int64($0.min) * 30_000 && passou <= 3 * 3_600_000
+        }
+        let mesmoValor: Set<String> = semToque ? ["aceita", "interesse", "perdida", "", "recusada"] : ["aceita", "interesse", "perdida"]
+        if let l = prontas.last(where: { mesmoValor.contains($0.status) && abs($0.valor - v) < 0.005 }) { return l }
+        if !novo { return nil }
+        return prontas.last { $0.status == "aceita" || $0.status == "cancelada" }
+    }
+
+    /// Cancelou: a aceita mais recente (últimos 60 min) que ainda não terminou.
+    public static func quemCancelou(_ linhas: [Linha], agora: Int64) -> Linha? {
+        linhas.last { $0.status == "aceita" && $0.valorFinal == nil && agora - $0.momento < 3_600_000 }
+    }
+}
+
+/// Acompanha a tela da Uber depois de cada oferta (o iPhone só tem o texto da tela, sem o toque nos botões):
+///  - oferta nova com outra aguardando → a anterior foi recusada;
+///  - a tela da viagem apareceu (sem oferta na tela) → a oferta aguardando foi aceita;
+///  - 30 s sem a viagem aparecer → recusada (se depois a Uber mostrar o mesmo valor pago, vira aceita);
+///  - "Quer cancelar?" seguido da tela inicial, ou "passageiro cancelou" → cancelada;
+///  - "Última viagem R$ X" → aceita com o valor pago.
+public final class Acompanhamento {
+    public struct Marca: Equatable {
+        public let momento: Int64, status: String, valorFinal: Double?
+        public init(_ momento: Int64, _ status: String, _ valorFinal: Double? = nil) { self.momento = momento; self.status = status; self.valorFinal = valorFinal }
+    }
+
+    public static let prazoDecisaoMs: Int64 = 30_000
+    public static let cancelandoMs: Int64 = 90_000
+
+    private var pendente: (momento: Int64, desde: Int64)?
+    private var cancelandoEm: Int64 = 0
+    private var canceladaEm: Int64 = 0
+    private var ultimaVista: Double?
+    private var ultimaConferidaEm: Int64 = 0
+
+    public init() {}
+
+    /// Chegou uma oferta (já gravada no histórico com status "").
+    public func novaOferta(momento: Int64, agora: Int64) -> [Marca] {
+        var r: [Marca] = []
+        if let p = pendente { r.append(Marca(p.momento, "recusada")) }
+        pendente = (momento, agora)
+        return r
+    }
+
+    /// Texto de cada quadro lido. [temOferta] = o quadro é uma oferta (não serve como "tela da viagem").
+    public func tela(_ bruto: String, temOferta: Bool, historico: () -> String, agora: Int64) -> [Marca] {
+        let texto = bruto.replacingOccurrences(of: "\u{00A0}", with: " ")
+        var r: [Marca] = []
+
+        if let p = pendente {
+            if !temOferta && Desfecho.viagemEmAndamento(texto) { r.append(Marca(p.momento, "aceita")); pendente = nil }
+            else if agora - p.desde > Self.prazoDecisaoMs && !temOferta { r.append(Marca(p.momento, "recusada")); pendente = nil }
+        }
+
+        // As marcas acima ainda não estão no histórico: aplica por cima para decidir o resto
+        let linhas: () -> [Desfecho.Linha] = {
+            Desfecho.linhas(historico()).map { l in
+                if let m = r.last(where: { $0.momento == l.momento }) { return Desfecho.Linha(l.momento, l.valor, l.min, m.status, l.valorFinal) }
+                return l
+            }
+        }
+
+        if Desfecho.cancelando(texto) { cancelandoEm = agora }
+        else if cancelandoEm > 0 && Desfecho.telaInicial(texto) {
+            if agora - cancelandoEm < Self.cancelandoMs, let l = Desfecho.quemCancelou(linhas(), agora: agora) { r.append(Marca(l.momento, "cancelada")) }
+            cancelandoEm = 0
+        }
+        if Desfecho.canceladaPeloPassageiro(texto) && agora - canceladaEm > 60_000 {
+            canceladaEm = agora
+            if let l = Desfecho.quemCancelou(linhas(), agora: agora) { r.append(Marca(l.momento, "cancelada")) }
+        }
+
+        // "Última viagem de Uber X R$ 6,42": confere quando o valor muda (ou a cada 15 s)
+        guard let v = Desfecho.ultimaViagem(texto) else { return r }
+        let anterior = ultimaVista
+        if v == anterior && agora - ultimaConferidaEm < 15_000 { return r }
+        ultimaVista = v; ultimaConferidaEm = agora
+        let novo = anterior != nil && anterior != v        // ao ligar a gravação, a tela ainda mostra uma viagem antiga
+        if let l = Desfecho.quemTerminou(linhas(), v, novo: novo, agora: agora, semToque: true) {
+            if pendente?.momento == l.momento { pendente = nil }
+            r.append(Marca(l.momento, "aceita", v))
+        }
+        return r
+    }
+}

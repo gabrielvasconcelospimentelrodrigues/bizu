@@ -41,13 +41,14 @@ public final class Armazem {
     }
 
     @discardableResult
-    public func registrar(_ o: RideOffer, _ a: Avaliacao, app: String) -> Int64 {
-        let extra = ";;;\(o.categoria ?? "");\(o.kmViagem);\(o.minViagem);\(o.adicional);;"
+    public func registrar(_ o: RideOffer, _ a: Avaliacao, app: String, bairroDestino: String? = nil, bairroEmbarque: String? = nil) -> Int64 {
+        let semPv = { (s: String?) in (s ?? "").replacingOccurrences(of: ";", with: ",") }
+        let extra = ";;;\(o.categoria ?? "");\(o.kmViagem);\(o.minViagem);\(o.adicional);\(semPv(bairroDestino));\(semPv(bairroEmbarque))"
         return registrar(valor: o.valor, km: o.kmTotal, min: o.minTotal, veredito: "\(a.veredito)".uppercased(), app: app, extra: extra)
     }
 
-    /// Marca o desfecho (7º campo): aceita | recusada | ...
-    public func marcar(momento: Int64, status: String) {
+    /// Marca o desfecho (7º campo): aceita | recusada | ... e, se vier, o valor que a Uber pagou (8º campo).
+    public func marcar(momento: Int64, status: String, valorFinal: Double? = nil) {
         trava.lock(); defer { trava.unlock() }
         let atual = ler("historico.csv")
         guard atual.contains("\(momento);") else { return }
@@ -56,12 +57,98 @@ public final class Armazem {
             var c = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init)
             while c.count < 7 { c.append("") }
             c[6] = status
+            if let v = valorFinal { while c.count < 8 { c.append("") }; c[7] = String(v) }
             return c.joined(separator: ";")
         }.joined(separator: "\n") + "\n"
         gravar("historico.csv", novo)
     }
 
-    public func limparHistorico() { trava.lock(); defer { trava.unlock() }; try? FileManager.default.removeItem(at: url("historico.csv")) }
+    public func limparHistorico() {
+        trava.lock(); defer { trava.unlock() }
+        try? FileManager.default.removeItem(at: url("historico.csv"))
+        try? FileManager.default.removeItem(at: url("capturas"))
+    }
+
+    // ===== Prints das ofertas (mesmo número da linha do histórico: <momento>.jpg) =====
+    public var pastaCapturas: URL {
+        let u = url("capturas"); try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); return u
+    }
+    public func salvarCaptura(momento: Int64, jpeg: Data) {
+        try? jpeg.write(to: pastaCapturas.appendingPathComponent("\(momento).jpg"))
+        let todos = listaCapturas()
+        if todos.count > 300 { todos.prefix(todos.count - 300).forEach { try? FileManager.default.removeItem(at: pastaCapturas.appendingPathComponent("\($0).jpg")) } }
+    }
+    /// Momentos que têm print, do mais antigo para o mais novo.
+    public func listaCapturas() -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: pastaCapturas.path)) ?? [])
+            .filter { $0.hasSuffix(".jpg") }.map { String($0.dropLast(4)) }.sorted()
+    }
+    public func captura(_ momento: String) -> Data? {
+        let n = momento.filter(\.isNumber); if n.isEmpty { return nil }
+        return try? Data(contentsOf: pastaCapturas.appendingPathComponent("\(n).jpg"))
+    }
+
+    // ===== Cidade e bairros (Ajustes → Regiões) =====
+    /// Aprende a cidade pelos endereços da Uber: vale a que mais apareceu nos últimos 20.
+    public func aprenderCidade(_ enderecos: String?...) {
+        let novas = enderecos.compactMap { Regioes.cidadeDoEndereco($0) }
+        if novas.isEmpty { return }
+        trava.lock(); defer { trava.unlock() }
+        let recentes = Array((ler("cidades").split(separator: "|").map(String.init) + novas).suffix(20))
+        gravar("cidades", recentes.joined(separator: "|"))
+    }
+    public var cidade: String? {
+        trava.lock(); defer { trava.unlock() }
+        return Regioes.cidadeDaMaioria(ler("cidades").split(separator: "|").map(String.init))
+    }
+
+    private func lerObjeto(_ n: String) -> [String: Any] {
+        (ler(n).data(using: .utf8)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+    }
+
+    /// Conta os bairros das ofertas, por cidade (a lista de Ajustes → Regiões se monta sozinha).
+    public func registrarVistos(cidade: String?, _ enderecos: String?...) {
+        guard let cidade else { return }
+        trava.lock(); defer { trava.unlock() }
+        var tudo = lerObjeto("bairros.json")
+        let k = Regioes.normalizar(cidade)
+        var j = tudo[k] as? [String: Int] ?? [:]
+        var mudou = false
+        for e in enderecos {
+            guard let b = Regioes.bairro(e, cidade: cidade) else { continue }
+            let nome = j.keys.first { Regioes.normalizar($0) == Regioes.normalizar(b) } ?? b
+            j[nome, default: 0] += 1; mudou = true
+        }
+        if mudou { tudo[k] = j; gravar("bairros.json", Armazem.json(tudo)) }
+    }
+
+    /// Todos os bairros da cidade, baixados do mapa (OpenStreetMap) uma vez.
+    public func salvarBairrosDoMapa(cidade: String, _ nomes: [String]) {
+        trava.lock(); defer { trava.unlock() }
+        var tudo = lerObjeto("bairros-mapa.json")
+        tudo[Regioes.normalizar(cidade)] = ["em": Armazem.agora(), "nomes": nomes]
+        gravar("bairros-mapa.json", Armazem.json(tudo))
+    }
+    /// Baixa de novo depois de 90 dias.
+    public func precisaBaixarBairros(cidade: String) -> Bool {
+        trava.lock(); defer { trava.unlock() }
+        let m = lerObjeto("bairros-mapa.json")[Regioes.normalizar(cidade)] as? [String: Any]
+        let em = (m?["em"] as? NSNumber)?.int64Value ?? 0
+        return Armazem.agora() - em > 90 * 86_400_000
+    }
+
+    /// {"cidade": "Uberlândia", "bairros": [{"nome": "Tibery", "n": 12}, {"nome": "Morumbi", "n": 0, "mapa": true}]}
+    public func bairrosVistosJson() -> String {
+        guard let cidade else { return Armazem.json(["cidade": "", "bairros": []]) }
+        trava.lock(); defer { trava.unlock() }
+        let k = Regioes.normalizar(cidade)
+        let j = lerObjeto("bairros.json")[k] as? [String: Int] ?? [:]
+        var lista: [[String: Any]] = j.sorted { $0.value > $1.value }.map { ["nome": $0.key, "n": $0.value] }
+        var vistos = Set(j.keys.map(Regioes.normalizar))
+        let mapa = (lerObjeto("bairros-mapa.json")[k] as? [String: Any])?["nomes"] as? [String] ?? []
+        for n in mapa where vistos.insert(Regioes.normalizar(n)).inserted { lista.append(["nome": n, "n": 0, "mapa": true]) }
+        return Armazem.json(["cidade": cidade, "bairros": lista])
+    }
 
     // Mensagens rápidas (JSON)
     public var mensagensJson: String {

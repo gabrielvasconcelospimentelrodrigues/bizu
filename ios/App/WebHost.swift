@@ -10,6 +10,7 @@ struct WebHost: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let p = context.coordinator
         let conf = WKWebViewConfiguration()
+        conf.setURLSchemeHandler(Prints(), forURLScheme: "bizu-print")   // <img src="bizu-print://p/<momento>">
         conf.userContentController.add(p, name: "bizu")
         conf.userContentController.addUserScript(WKUserScript(source: p.scriptInicial(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let web = WKWebView(frame: .zero, configuration: conf)
@@ -50,6 +51,7 @@ final class Ponte: NSObject, WKScriptMessageHandler {
             "criterios": arm.criteriosJson, "historico": arm.historico(), "mensagens": arm.mensagensJson,
             "tarifas": arm.tarifasAprendidasJson(), "ofertas": arm.ofertasPorCategoriaJson(),
             "estado": arm.estadoServico, "pausado": arm.pausado,
+            "bairros": arm.bairrosVistosJson(), "capturas": arm.listaCapturas().joined(separator: ","),
         ]
     }
 
@@ -59,6 +61,7 @@ final class Ponte: NSObject, WKScriptMessageHandler {
     }
 
     func empurrar() {
+        if let c = arm.cidade { BairrosDoMapa.baixarSePrecisar(cidade: c, arm) }
         web?.evaluateJavaScript("window.__bizu=\(Armazem.json(estado()));typeof atualizarStatus==='function'&&atualizarStatus()", completionHandler: nil)
     }
 
@@ -136,7 +139,7 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         getMensagens: () => S().mensagens || "[]",
         tarifasAprendidas: () => S().tarifas || "{}",
         ofertasPorCategoria: () => S().ofertas || "{}",
-        bairrosVistos: () => "{}",
+        bairrosVistos: () => S().bairros || "{}",
         estadoServico: () => S().estado || "off",
         pausado: () => !!S().pausado,
         // escrita
@@ -156,7 +159,8 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         notificacaoMensagensLigada: () => false, ligarNotificacaoMensagens: () => {},
         verExemploRegiao: () => true, verExemploCartao: () => true,
         diagnosticoKb: () => 0, enviarDiagnostico: () => {}, limparDiagnostico: () => {},
-        listaCapturas: () => "[]", capturaBase64: () => "",
+        listaCapturas: () => S().capturas || "",
+        capturaBase64: (m) => (String(S().capturas || "").split(",").includes(String(m)) ? "bizu-print://p/" + String(m).replace(/\D/g, "") : ""),
         salvarBackup: () => {}, restaurarBackup: () => {},
         // conta e assinatura (StoreKit e Sign in with Apple)
         loginGoogleDisponivel: () => false,   // no iPhone: Apple + e-mail (o Google entra se o SDK for adicionado)
@@ -172,3 +176,62 @@ final class Ponte: NSObject, WKScriptMessageHandler {
 
 /// Texto vazio vira `null` no JavaScript.
 private func nulo(_ s: String) -> Any { s.isEmpty ? NSNull() : s }
+
+/// Abre os prints das ofertas (pasta do App Group) para a tela do histórico.
+final class Prints: NSObject, WKURLSchemeHandler {
+    func webView(_ w: WKWebView, start t: WKURLSchemeTask) {
+        guard let u = t.request.url, let dados = Armazem.compartilhado.captura(u.lastPathComponent) else {
+            t.didFailWithError(URLError(.fileDoesNotExist)); return
+        }
+        t.didReceive(URLResponse(url: u, mimeType: "image/jpeg", expectedContentLength: dados.count, textEncodingName: nil))
+        t.didReceive(dados)
+        t.didFinish()
+    }
+    func webView(_ w: WKWebView, stop t: WKURLSchemeTask) {}
+}
+
+/// Todos os bairros da cidade, do mapa (OpenStreetMap), uma vez por cidade (igual ao Regioes.kt do Android):
+/// retângulo da cidade pelo Nominatim, depois os bairros dentro dele pelo Overpass (com servidor reserva).
+enum BairrosDoMapa {
+    private static var baixando = Set<String>()
+    private static var tentouEm: [String: Date] = [:]
+    private static let servidores = ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
+
+    static func baixarSePrecisar(cidade: String, _ arm: Armazem) {
+        let k = Regioes.normalizar(cidade)
+        guard arm.precisaBaixarBairros(cidade: cidade), !baixando.contains(k),
+              Date().timeIntervalSince(tentouEm[k] ?? .distantPast) > 3600 else { return }   // falhou: tenta de novo em 1 hora
+        baixando.insert(k); tentouEm[k] = Date()
+        Task {
+            if let nomes = try? await buscar(cidade), !nomes.isEmpty { arm.salvarBairrosDoMapa(cidade: cidade, nomes) }
+            await MainActor.run { _ = baixando.remove(k) }
+        }
+    }
+
+    private static func pedir(_ url: URL, corpo: String? = nil) async throws -> Data {
+        var r = URLRequest(url: url, timeoutInterval: 60)
+        r.setValue("Bizu/1.0 (app pessoal de motorista)", forHTTPHeaderField: "User-Agent")
+        r.setValue("pt-BR", forHTTPHeaderField: "Accept-Language")
+        if let corpo { r.httpMethod = "POST"; r.httpBody = corpo.data(using: .utf8); r.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type") }
+        return try await URLSession.shared.data(for: r).0
+    }
+
+    private static func buscar(_ cidade: String) async throws -> [String] {
+        var q = URLComponents(string: "https://nominatim.openstreetmap.org/search")!
+        q.queryItems = [.init(name: "format", value: "json"), .init(name: "limit", value: "1"), .init(name: "countrycodes", value: "br"),
+                        .init(name: "featureType", value: "city"), .init(name: "city", value: cidade)]
+        let r = try JSONSerialization.jsonObject(with: try await pedir(q.url!)) as? [[String: Any]]
+        guard let bb = r?.first?["boundingbox"] as? [String], bb.count == 4 else { return [] }
+        let caixa = "(\(bb[0]),\(bb[2]),\(bb[1]),\(bb[3]))"                     // sul, oeste, norte, leste
+        let filtro = #"["place"~"^(suburb|neighbourhood|quarter)$"]"# + caixa + ";"
+        let consulta = "[out:json][timeout:50];(node\(filtro) way\(filtro) rel\(filtro));out tags;"
+        let corpo = "data=" + (consulta.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
+        for s in servidores {
+            guard let d = try? await pedir(URL(string: s)!, corpo: corpo),
+                  let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+                  let el = j["elements"] as? [[String: Any]] else { continue }
+            return Regioes.limparNomes(el.compactMap { ($0["tags"] as? [String: Any])?["name"] as? String }, cidade: cidade)
+        }
+        return []
+    }
+}

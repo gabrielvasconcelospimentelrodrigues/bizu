@@ -1,10 +1,12 @@
 import ReplayKit
 import Vision
+import CoreImage
+import ImageIO
 import UserNotifications
 import BizuCore
 
 /// Extensão de gravação de tela: lê a tela do Uber/99 enquanto o motorista trabalha.
-/// Limite de ~50 MB de memória: nada de guardar imagens; ~1 quadro por segundo, OCR "rápido".
+/// Limite de ~50 MB de memória: ~1 quadro por segundo, OCR "rápido"; o print da oferta sai pequeno (metade, JPEG).
 final class SampleHandler: RPBroadcastSampleHandler {
     private let armazem = Armazem.compartilhado
     private var ultimoQuadro = Date.distantPast
@@ -13,6 +15,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private var ultimaNotificacao = Date.distantPast
     private var ultimoPulso = Date.distantPast
     private let contexto = CIContext(options: [.useSoftwareRenderer: false])
+    private let acompanhamento = Acompanhamento()     // a viagem veio? cancelou? quanto a Uber pagou?
 
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
         armazem.pulso()
@@ -38,7 +41,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
             guard let self else { return }
             defer { self.lendo = false }
             let linhas = (req.results as? [VNRecognizedTextObservation]) ?? []
-            self.tratar(Self.texto(linhas))
+            self.tratar(Self.texto(linhas), pixels)
         }
         pedido.recognitionLevel = .fast            // .accurate estoura a memória da extensão
         pedido.recognitionLanguages = ["pt-BR"]
@@ -58,9 +61,15 @@ final class SampleHandler: RPBroadcastSampleHandler {
         return ordenado.map { $0.2 }.joined(separator: " ")
     }
 
-    private func tratar(_ texto: String) {
+    private static func agoraMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+
+    private func tratar(_ texto: String, _ pixels: CVPixelBuffer) {
         let c = armazem.criterios()
-        guard let o = OfferParser.parse(texto) else { return }
+        let oferta = OfferParser.parse(texto)
+        // Toda tela serve para acompanhar a viagem (não só as ofertas)
+        let marcas = acompanhamento.tela(texto, temOferta: oferta != nil, historico: { self.armazem.historico() }, agora: Self.agoraMs())
+        marcas.forEach { armazem.marcar(momento: $0.momento, status: $0.status, valorFinal: $0.valorFinal) }
+        guard let o = oferta else { return }
         // 99 mostra "Pgto. no app" / "Aceitar por R$"; senão, Uber
         let app = texto.range(of: "Pgto|Aceitar por|corridas", options: [.regularExpression, .caseInsensitive]) != nil ? "99" : "uber"
         if (app == "uber" && !c.appUber) || (app == "99" && !c.app99) { return }
@@ -72,20 +81,41 @@ final class SampleHandler: RPBroadcastSampleHandler {
             : nil
         let a = RideEvaluator.avaliar(o, c, normal: normal)
         ultimaOferta = o; ultimaNotificacao = Date()
-        let momento = armazem.registrar(o, a, app: app)
-        avisar(o, a, c, momento: momento)
+
+        // Regiões: a cidade vem dos endereços da Uber (a que mais aparece); o aviso não muda o veredito
+        if app == "uber" { armazem.aprenderCidade(o.embarque, o.destino) }
+        let cidade = armazem.cidade
+        armazem.registrarVistos(cidade: cidade, o.embarque, o.destino)
+        let regiao = Regioes.verificar(c, Regioes.marcacoes(c, cidade: cidade), cidade: cidade, o)
+
+        let momento = armazem.registrar(o, a, app: app,
+                                        bairroDestino: Regioes.bairro(o.destino, cidade: cidade), bairroEmbarque: Regioes.bairro(o.embarque, cidade: cidade))
+        acompanhamento.novaOferta(momento: momento, agora: Self.agoraMs())
+            .forEach { armazem.marcar(momento: $0.momento, status: $0.status, valorFinal: $0.valorFinal) }
+        if c.capturaAutomatica { salvarPrint(pixels, momento: momento) }
+        avisar(o, a, c, momento: momento, regiao: regiao)
+    }
+
+    /// Print da oferta: metade do tamanho, JPEG 60% (pouca memória e pouco espaço).
+    private func salvarPrint(_ pixels: CVPixelBuffer, momento: Int64) {
+        let img = CIImage(cvPixelBuffer: pixels).transformed(by: CGAffineTransform(scaleX: 0.5, y: 0.5))
+        guard let espaco = CGColorSpace(name: CGColorSpace.sRGB),
+              let jpeg = contexto.jpegRepresentation(of: img, colorSpace: espaco,
+                                                     options: [CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): 0.6])
+        else { return }
+        armazem.salvarCaptura(momento: momento, jpeg: jpeg)
     }
 
     private func mesma(_ a: RideOffer, _ b: RideOffer) -> Bool {
         a.valor == b.valor && abs(a.kmTotal - b.kmTotal) < 0.05 && a.minTotal == b.minTotal
     }
 
-    private func avisar(_ o: RideOffer, _ a: Avaliacao, _ c: Criterios, momento: Int64) {
+    private func avisar(_ o: RideOffer, _ a: Avaliacao, _ c: Criterios, momento: Int64, regiao: [AlertaRegiao] = []) {
         let n = UNMutableNotificationContent()
         let icone = a.veredito == .boa ? "🟢" : (a.veredito == .media ? "🟡" : "🔴")
         let reais = "R$ " + String(format: "%.2f", o.valor).replacingOccurrences(of: ".", with: ",")
         n.title = "\(icone) \(reais) · " + String(format: "%.2f", a.porKm).replacingOccurrences(of: ".", with: ",") + " por km"
-        var corpo: [String] = []
+        var corpo: [String] = regiao.map(Regioes.texto)   // a região vem primeiro: é o aviso que o motorista pediu
         if c.mostrarFrase { corpo.append(BizuDiz.frase(o, a, c)) }
         if c.mostrarLucro { corpo.append("Lucro ~R$ " + String(format: "%.2f", a.lucroEstimado).replacingOccurrences(of: ".", with: ",")) }
         n.body = corpo.joined(separator: "\n")

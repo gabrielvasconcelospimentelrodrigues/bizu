@@ -1,0 +1,97 @@
+import XCTest
+@testable import BizuCore
+
+/// Mesmos casos do DesfechoTest.kt (textos reais da Uber, sem nomes) + o acompanhamento do iPhone.
+final class DesfechoTests: XCTestCase {
+    let min: Int64 = 60_000
+    func hora(_ hhmm: String) -> Int64 { let p = hhmm.split(separator: ":"); return Int64(p[0])! * 60 * min + Int64(p[1])! * min }
+    func l(_ hhmm: String, _ valor: Double, _ m: Int, _ status: String = "aceita", _ final: Double? = nil) -> Desfecho.Linha {
+        Desfecho.Linha(hora(hhmm), valor, m, status, final)
+    }
+
+    func testLeAUltimaViagem() {
+        XCTAssertEqual(Desfecho.ultimaViagem("Última viagem de Uber X R$ 6,42   1 ponto Página inicial")!, 6.42, accuracy: 0.001)
+        XCTAssertNil(Desfecho.ultimaViagem("Próxima viagem: +R$ 1,50 Preço dinâmico mínimo"))
+        XCTAssertEqual(Desfecho.ultimaViagem("Última viagem de Uber X R$\u{00A0}8,17   2 pontos")!, 8.17, accuracy: 0.001)
+    }
+
+    func testTelasDeCancelarEDeViagem() {
+        let cancelar = "Fulana 4,81 • UberX • R$1,50 Verificado Aconteceu alguma coisa? Aceitei por engano Quer cancelar a viagem?"
+        XCTAssertTrue(Desfecho.cancelando(cancelar))
+        XCTAssertTrue(Desfecho.viagemEmAndamento("Fulana 4,81 • UberX • R$1,50 Verificado"))
+        XCTAssertFalse(Desfecho.telaInicial(cancelar))
+        XCTAssertTrue(Desfecho.telaInicial("Página inicial   Uber Pro Azul  Pesquisar locais"))
+        XCTAssertFalse(Desfecho.viagemEmAndamento("UberX R$ 7,90 4,93 (154) 3 min (2.0 km) Rua A 10 minutos (5.9 km) Rua B Tenho interesse"))
+    }
+
+    func testValorPagoDiferenteVaiParaAUltimaAceita() {
+        let linhas = [l("19:19", 7.76, 17), l("19:35", 11.21, 22), l("19:41", 8.14, 20, "aceita", 8.14), l("20:03", 13.40, 20)]
+        XCTAssertEqual(Desfecho.quemTerminou(linhas, 7.43, novo: true, agora: hora("20:34"))?.momento, hora("20:03"))
+        XCTAssertNil(Desfecho.quemTerminou(linhas, 7.43, novo: false, agora: hora("20:34")))
+    }
+
+    func testMesmoValorAchaACorridaCerta() {
+        let linhas = [l("21:02", 6.42, 12), l("21:12", 7.92, 5, "cancelada")]
+        XCTAssertEqual(Desfecho.quemTerminou(linhas, 6.42, novo: true, agora: hora("21:13"))?.momento, hora("21:02"))
+    }
+
+    func testRecusadaSoViraCorridaSemOToque() {
+        let linhas = [l("21:00", 6.42, 8, "recusada")]
+        XCTAssertNil(Desfecho.quemTerminou(linhas, 6.42, novo: false, agora: hora("21:20")))
+        // No iPhone não há o toque: o mesmo valor pago é a prova de que aceitou
+        XCTAssertEqual(Desfecho.quemTerminou(linhas, 6.42, novo: false, agora: hora("21:20"), semToque: true)?.momento, hora("21:00"))
+    }
+
+    func testCancelamentoPegaAAceitaMaisRecente() {
+        XCTAssertEqual(Desfecho.quemCancelou([l("21:02", 6.42, 12), l("21:12", 7.92, 5)], agora: hora("21:13"))?.momento, hora("21:12"))
+    }
+
+    // ===== Acompanhamento (iPhone: só o texto da tela) =====
+    func testOfertaNovaRecusaAAnterior() {
+        let a = Acompanhamento()
+        XCTAssertEqual(a.novaOferta(momento: 1, agora: 0), [])
+        XCTAssertEqual(a.novaOferta(momento: 2, agora: 5_000), [.init(1, "recusada")])
+    }
+
+    func testTelaDaViagemMarcaAceita() {
+        let a = Acompanhamento()
+        _ = a.novaOferta(momento: 1, agora: 0)
+        // Enquanto a oferta está na tela, nada muda
+        XCTAssertEqual(a.tela("UberX R$ 7,90 Aceitar", temOferta: true, historico: { "" }, agora: 40_000), [])
+        XCTAssertEqual(a.tela("Fulana 4,81 • UberX • Verificado", temOferta: false, historico: { "" }, agora: 41_000), [.init(1, "aceita")])
+    }
+
+    func testSemAViagemEmTrintaSegundosRecusa() {
+        let a = Acompanhamento()
+        _ = a.novaOferta(momento: 1, agora: 0)
+        XCTAssertEqual(a.tela("Página inicial", temOferta: false, historico: { "" }, agora: 10_000), [])
+        XCTAssertEqual(a.tela("Página inicial", temOferta: false, historico: { "" }, agora: 31_000), [.init(1, "recusada")])
+    }
+
+    func testUltimaViagemGravaOValorPago() {
+        let a = Acompanhamento()
+        let ofertou = hora("21:00")
+        let hist = "\(ofertou);6.42;3.1;8;BOA;uber;recusada\n"
+        // A 1ª leitura só anota o valor que está na tela (pode ser de uma viagem antiga)
+        XCTAssertEqual(a.tela("Última viagem de Uber X R$ 5,00", temOferta: false, historico: { hist }, agora: hora("21:10")), [])
+        XCTAssertEqual(a.tela("Última viagem de Uber X R$ 6,42", temOferta: false, historico: { hist }, agora: hora("21:15")),
+                       [.init(ofertou, "aceita", 6.42)])
+    }
+
+    func testMotoristaCancelou() {
+        let a = Acompanhamento()
+        let ofertou = hora("21:00")
+        let hist = "\(ofertou);7.92;1.4;5;BOA;uber;aceita\n"
+        XCTAssertEqual(a.tela("Quer cancelar a viagem?", temOferta: false, historico: { hist }, agora: hora("21:02")), [])
+        XCTAssertEqual(a.tela("Página inicial", temOferta: false, historico: { hist }, agora: hora("21:02") + 20_000), [.init(ofertou, "cancelada")])
+    }
+
+    func testArmazemGravaOValorPago() throws {
+        let pasta = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: pasta, withIntermediateDirectories: true)
+        let arm = Armazem(pasta: pasta)
+        let m = arm.registrar(valor: 13.4, km: 10.2, min: 20, veredito: "RUIM", app: "uber")
+        arm.marcar(momento: m, status: "aceita", valorFinal: 7.43)
+        XCTAssertEqual(arm.historico().trimmingCharacters(in: .newlines), "\(m);13.4;10.2;20;RUIM;uber;aceita;7.43")
+    }
+}

@@ -37,6 +37,9 @@ public struct Criterios {
     // Modo meta: "faltam N corridas para ..."
     public var metaAtiva = false, metaNome = "Liberar o Comfort", metaTotal = 100, metaFeitas = 0
     public var metaInicio: Int64 = 0, metaApp = "uber"                // uber | 99 | todas
+    // Regiões: bairros que o motorista evita ou prefere (Ajustes → Regiões)
+    public var regiaoAtiva = true, regiaoOnde = "destino"              // destino | embarque | ambos
+    public var regioes = "{}"
 
     public init() {}
 
@@ -70,6 +73,14 @@ public struct Criterios {
         metaAtiva = b("metaAtiva", metaAtiva); metaNome = s("metaNome", metaNome); metaTotal = i("metaTotal", metaTotal)
         metaFeitas = i("metaFeitas", metaFeitas); metaInicio = (json["metaInicio"] as? NSNumber)?.int64Value ?? metaInicio
         metaApp = s("metaApp", metaApp)
+        regiaoAtiva = b("regiaoAtiva", regiaoAtiva); regiaoOnde = s("regiaoOnde", regiaoOnde)
+        // A tela guarda as marcações como objeto JSON; aqui elas viram texto (igual ao Android)
+        if let r = json["regioes"] {
+            if let t = r as? String { regioes = t }
+            else if let d = try? JSONSerialization.data(withJSONObject: r), let t = String(data: d, encoding: .utf8) { regioes = t }
+        }
+        if let t = json["tarifasManuais"], !(t is String),
+           let d = try? JSONSerialization.data(withJSONObject: t), let s = String(data: d, encoding: .utf8) { tarifasManuais = s }
     }
 
     public var kmPorMes: Double { kmPorDia * Double(diasPorMes) }
