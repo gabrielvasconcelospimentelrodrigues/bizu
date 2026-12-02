@@ -1,0 +1,70 @@
+# Gere o projeto com:  brew install xcodegen && cd ios && xcodegen
+name: Bizu
+options:
+  bundleIdPrefix: br.com.bizu
+  deploymentTarget: { iOS: "16.0" }
+  createIntermediateGroups: true
+packages:
+  BizuCore: { path: BizuCore }
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    DEVELOPMENT_TEAM: ""          # coloque o seu Team ID (Apple Developer)
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Bizu:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      # A MESMA interface do Android (HTML/JS), copiada para dentro do app como pasta "www"
+      - { path: ../app/src/main/assets/www, type: folder, name: www, buildPhase: resources }
+    dependencies:
+      - package: BizuCore
+      - target: BizuBroadcast
+        embed: true
+    entitlements:
+      path: App/Bizu.entitlements
+      properties:
+        com.apple.security.application-groups: [group.br.com.bizu.app]
+        com.apple.developer.applesignin: [Default]
+        com.apple.developer.usernotifications.time-sensitive: true
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Bizu
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        NSUserNotificationsUsageDescription: O Bizu avisa se a corrida vale a pena.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: br.com.bizu.app
+        TARGETED_DEVICE_FAMILY: "1"
+  BizuBroadcast:
+    type: app-extension
+    platform: iOS
+    sources: [Broadcast]
+    dependencies:
+      - package: BizuCore
+      - sdk: ReplayKit.framework
+    entitlements:
+      path: Broadcast/BizuBroadcast.entitlements
+      properties:
+        com.apple.security.application-groups: [group.br.com.bizu.app]
+    info:
+      path: Broadcast/Info.plist
+      properties:
+        CFBundleDisplayName: Bizu (leitura de tela)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.broadcast-services-upload
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SampleHandler
+          RPBroadcastProcessMode: RPBroadcastProcessModeSampleBuffer
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: br.com.bizu.app.broadcast
+schemes:
+  Bizu:
+    build: { targets: { Bizu: all } }
+    run: { config: Debug }
