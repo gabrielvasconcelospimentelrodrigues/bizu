@@ -29,3 +29,10 @@ package-lock.json
 
 # Cache do wrangler (Cloudflare)
 .wrangler/
+
+# Chave do robô do Google Play (só neste PC, nunca no Git)
+.play-service-account*
+*.p8
+
+# Saídas do navegador de testes
+.playwright-mcp/
