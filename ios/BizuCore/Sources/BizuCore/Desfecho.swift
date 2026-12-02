@@ -96,7 +96,7 @@ public final class Acompanhamento {
     }
 
     /// Texto de cada quadro lido. [temOferta] = o quadro é uma oferta (não serve como "tela da viagem").
-    public func tela(_ bruto: String, temOferta: Bool, historico: () -> String, agora: Int64) -> [Marca] {
+    public func tela(_ bruto: String, temOferta: Bool, historico: @escaping () -> String, agora: Int64) -> [Marca] {
         let texto = bruto.replacingOccurrences(of: "\u{00A0}", with: " ")
         var r: [Marca] = []
 
