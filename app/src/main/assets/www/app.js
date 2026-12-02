@@ -44,12 +44,15 @@ const Store = {
     if (Android) Android.salvarCriterios(JSON.stringify(c));
     else localStorage.setItem("criterios", JSON.stringify(c));
   },
-  // Histórico: [{ts, valor, km, min, veredito, app, status}]  status = aceita | recusada | "" (aguardando)
+  // Histórico: [{ts, valor, km, min, veredito, app, status, oferta}]
+  // status = aceita | interesse (esperando a Uber) | perdida (foi para outro) | cancelada | recusada | "" (aguardando)
+  // valor = o que a Uber pagou de fato ("Última viagem"), quando o leitor viu; oferta = o valor oferecido
   getHistorico() {
     if (Android) {
       return Android.getHistorico().trim().split("\n").filter(Boolean).map(l => {
-        const [ts, valor, km, min, veredito, app, status] = l.split(";");
-        return { ts: +ts, valor: +valor, km: +km, min: +min, veredito, app: app || "uber", status: status || "" };
+        const [ts, valor, km, min, veredito, app, status, final] = l.split(";");
+        const pago = final ? +final : +valor;
+        return { ts: +ts, valor: pago, oferta: +valor, km: +km, min: +min, veredito, app: app || "uber", status: status || "" };
       });
     }
     try { return JSON.parse(localStorage.getItem("historico") || "[]"); } catch { return []; }
@@ -552,12 +555,15 @@ function chipStatus(x) {
   if (x.app === "manual") return `<span class="st">simulada</span>`;
   if (x.status === "aceita") return `<span class="st ok">✓ aceita</span>`;
   if (x.status === "recusada") return `<span class="st">não aceita</span>`;
+  if (x.status === "interesse") return `<span class="st">${Date.now() - x.ts < 300000 ? "esperando a Uber" : "tenho interesse"}</span>`;
+  if (x.status === "perdida") return `<span class="st">foi para outro</span>`;
+  if (x.status === "cancelada") return `<span class="st">cancelada</span>`;
   return Date.now() - x.ts < 60000 ? `<span class="st">aguardando</span>` : "";
 }
 
 function renderHistorico() {
   const doPeriodo = Store.getHistorico().filter(x => noPeriodo(x.ts));
-  const h = doPeriodo.filter(x => abaHist === "todas" || x.status === abaHist).reverse();
+  const h = doPeriodo.filter(x => abaHist === "todas" || x.status === abaHist || (abaHist === "recusada" && ["perdida", "cancelada"].includes(x.status))).reverse();
   renderResumoHist(h, doPeriodo);
   $("histVazio").style.display = h.length ? "none" : "block";
   $("histVazioTxt").textContent = { todas: "Nenhuma oferta nesse período.", aceita: "Nenhuma corrida aceita nesse período.",
@@ -583,7 +589,7 @@ function cartaoHist(x, comPrint) {
   const print = comPrint.has(String(x.ts)) ? `<button class="print" data-ts="${x.ts}" aria-label="Ver o print desta oferta">📷 print</button>` : "";
   return `<div class="oferta ${x.veredito || ""}">
     ${selo(x.app)}
-    <div class="meio"><b>${brl(x.valor)}</b><small>${dec(x.km, 1)} km · ${x.min} min · ${brl(porKm)}/km</small><small>${quando}</small></div>
+    <div class="meio"><b>${brl(x.valor)}</b>${x.oferta && Math.abs(x.oferta - x.valor) >= 0.01 ? `<small>oferta ${brl(x.oferta)} · a Uber pagou ${brl(x.valor)}</small>` : ""}<small>${dec(x.km, 1)} km · ${x.min} min · ${brl(porKm)}/km</small><small>${quando}</small></div>
     <div class="fim">${x.veredito ? `<span class="pilula ${x.veredito}">${ROTULO[x.veredito]}</span>` : ""}${chipStatus(x)}${print}</div>
   </div>`;
 }
@@ -750,7 +756,7 @@ $("btnExportar").onclick = () => {
       dec(x.km ? x.valor / x.km : 0), dec(x.min ? x.valor / x.min * 60 : 0), ROTULO[x.veredito] || x.veredito].join(";"));
   });
   linhas[0] += ";Situação";
-  Store.getHistorico().forEach((x, i) => linhas[i + 1] += ";" + ({ aceita: "Aceita", recusada: "Recusada" }[x.status] || ""));
+  Store.getHistorico().forEach((x, i) => linhas[i + 1] += ";" + ({ aceita: "Aceita", recusada: "Recusada", interesse: "Tenho interesse", perdida: "Foi para outro motorista", cancelada: "Cancelada" }[x.status] || ""));
   const csv = linhas.join("\r\n");
   const nome = `bizu-${new Date().toISOString().slice(0, 10)}.csv`;
   if (Android) { aviso(Android.exportarCsv(nome, csv)); return; }

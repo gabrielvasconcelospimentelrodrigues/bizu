@@ -158,16 +158,26 @@ object Historico {
     @Synchronized
     fun limpar(ctx: Context) { ctx.deleteFile(ARQ); Capturas.limpar(ctx) }
 
-    /** Marca a oferta como "aceita" ou "recusada" (7º campo da linha). */
+    /**
+     * Marca o desfecho da oferta (7º campo: aceita | interesse | perdida | cancelada | recusada)
+     * e, se souber, o valor que a Uber realmente pagou (8º campo).
+     */
     @Synchronized
-    fun marcar(ctx: Context, momento: Long, status: String) {
+    fun marcar(ctx: Context, momento: Long, status: String, valorFinal: Double? = null) {
         val atual = ler(ctx)
         if (!atual.contains("$momento;")) return // histórico foi limpo nesse meio-tempo
         val novo = atual.lines().filter { it.isNotBlank() }.joinToString("\n", postfix = "\n") { l ->
-            if (!l.startsWith("$momento;")) l
-            else l.split(';').let { c -> (c.take(6) + List(maxOf(0, 6 - c.size)) { "" } + status).joinToString(";") }
+            if (!l.startsWith("$momento;")) l else linhaMarcada(l, status, valorFinal)
         }
         substituir(ctx, novo)
+    }
+
+    internal fun linhaMarcada(l: String, status: String, valorFinal: Double?): String {
+        val c = l.split(';').toMutableList()
+        while (c.size < 7) c += ""
+        c[6] = status
+        if (valorFinal != null) { if (c.size < 8) c += ""; c[7] = valorFinal.toString() }
+        return c.joinToString(";")
     }
 
     /**

@@ -77,7 +77,8 @@ object BizuDiz {
             val p = l.split(';')
             val ts = p.getOrNull(0)?.toLongOrNull() ?: return@mapNotNull null
             if (ts < ini || p.getOrNull(6) != "aceita") return@mapNotNull null
-            val valor = p[1].toDoubleOrNull() ?: return@mapNotNull null
+            // 8º campo = o que a Uber pagou de fato ("Última viagem"); sem ele, o valor da oferta
+            val valor = p.getOrNull(7)?.toDoubleOrNull() ?: p[1].toDoubleOrNull() ?: return@mapNotNull null
             val km = p.getOrNull(2)?.toDoubleOrNull() ?: 0.0
             valor - km * c.custoPorKm
         }.sum()

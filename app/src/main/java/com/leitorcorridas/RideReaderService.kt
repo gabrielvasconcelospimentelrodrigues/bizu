@@ -177,10 +177,12 @@ class RideReaderService : AccessibilityService() {
         pendente = null
         handler.removeCallbacks(tempoEsgotado)
         Historico.marcar(this, p.momento, status)
-        if (status == "aceita") aceitasRecentes[p.assinatura] = System.currentTimeMillis()
+        val pegou = status == "aceita" || status == "interesse"
+        if (pegou) aceitasRecentes[p.assinatura] = System.currentTimeMillis()
+        if (status == "interesse") interesses[p.momento] = System.currentTimeMillis()
         if (decidiu) {
             val c = criterios()
-            if ((status == "aceita" && c.fecharAoAceitar) || (status == "recusada" && c.fecharAoRecusar)) overlay.esconder()
+            if ((pegou && c.fecharAoAceitar) || (status == "recusada" && c.fecharAoRecusar)) overlay.esconder()
         }
         Diagnostico.log(this, "-> oferta ${p.momento}: $status")
     }
@@ -197,8 +199,66 @@ class RideReaderService : AccessibilityService() {
         Diagnostico.log(this, "toque [${p.pacote}]: $txt")
         when { // recusar primeiro: "Não tenho interesse" contém "tenho interesse"
             RE_RECUSAR.containsMatchIn(txt) -> concluir("recusada", decidiu = true)
+            // "Tenho interesse" só entra na fila da Uber: vira "aceita" quando a viagem aparecer (ver acompanharUber)
+            RE_INTERESSE.containsMatchIn(txt) -> concluir("interesse", decidiu = true)
             RE_ACEITAR.containsMatchIn(txt) -> concluir("aceita", decidiu = true)
         }
+    }
+
+    // ===== Depois do toque (Uber): a viagem veio? foi cancelada? quanto pagou? (ver Desfecho) =====
+    private val interesses = mutableMapOf<Long, Long>() // momento da oferta -> quando tocou "Tenho interesse"
+    private var cancelandoEm = 0L
+    private var canceladaEm = 0L
+    private var ultimaVistaUber: Double? = null
+    private var ultimaConferidaEm = 0L
+    private var ultimoTextoDepois = ""
+
+    private fun acompanharUber(bruto: String) {
+        val texto = bruto.replace(' ', ' ') // a Uber usa espaço não separável ("R$ 6,42")
+        val agora = System.currentTimeMillis()
+
+        if (interesses.isNotEmpty()) {
+            // Diário: telas sem "R$" logo depois do "Tenho interesse" (para calibrar o que é "a viagem veio")
+            if (!texto.contains("R$") && texto != ultimoTextoDepois) {
+                ultimoTextoDepois = texto
+                Diagnostico.log(this, "[uber depois do interesse] ${texto.take(300)}")
+            }
+            if (Desfecho.viagemEmAndamento(texto)) {
+                val m = interesses.keys.max(); interesses.clear()
+                marcarDesfecho(m, "aceita", null, "Tenho interesse: a viagem veio")
+            } else interesses.entries.filter { agora - it.value > INTERESSE_MS }.map { it.key }.forEach {
+                interesses.remove(it); marcarDesfecho(it, "perdida", null, "Tenho interesse: foi para outro motorista")
+            }
+        }
+
+        if (Desfecho.cancelando(texto)) cancelandoEm = agora
+        else if (cancelandoEm > 0 && Desfecho.telaInicial(texto)) {
+            if (agora - cancelandoEm < CANCELANDO_MS)
+                Desfecho.quemCancelou(Desfecho.linhas(Historico.ler(this)), agora)
+                    ?.let { marcarDesfecho(it.momento, "cancelada", null, "motorista cancelou") }
+            cancelandoEm = 0
+        }
+        if (Desfecho.canceladaPeloPassageiro(texto) && agora - canceladaEm > 60_000L) {
+            canceladaEm = agora
+            Desfecho.quemCancelou(Desfecho.linhas(Historico.ler(this)), agora)
+                ?.let { marcarDesfecho(it.momento, "cancelada", null, "passageiro cancelou") }
+        }
+
+        // "Última viagem de Uber X R$ 6,42": confere quando o valor muda (ou a cada 15 s, a tela fica ali)
+        val v = Desfecho.ultimaViagem(texto) ?: return
+        val anterior = ultimaVistaUber
+        if (v == anterior && agora - ultimaConferidaEm < 15_000L) return
+        ultimaVistaUber = v; ultimaConferidaEm = agora
+        val novo = anterior != null && anterior != v // ao ligar o serviço, a tela ainda mostra uma viagem antiga
+        Desfecho.quemTerminou(Desfecho.linhas(Historico.ler(this)), v, novo, agora)?.let {
+            interesses.remove(it.momento)
+            marcarDesfecho(it.momento, "aceita", v, "Uber pagou R$ $v (oferta R$ ${it.valor})")
+        }
+    }
+
+    private fun marcarDesfecho(momento: Long, status: String, valorFinal: Double?, motivo: String) {
+        Historico.marcar(this, momento, status, valorFinal)
+        Diagnostico.log(this, "-> oferta $momento: $status ($motivo)")
     }
 
     /** Critérios em memória (relidos a cada 2 s: a tela é lida várias vezes por segundo). */
@@ -215,6 +275,8 @@ class RideReaderService : AccessibilityService() {
     private fun processar(pacote: String, texto: String) {
         if (destruido) return
         if (Pausa.ativa(this)) return // "Pausar" no Início: não mostra cartão nem fala
+        if (pacote == PACOTE_UBER) runCatching { acompanharUber(texto) }
+            .onFailure { Diagnostico.log(this, "ERRO ao acompanhar a viagem: $it") }
         runCatching { processarOferta(pacote, texto) }
             .onFailure { Diagnostico.log(this, "ERRO ao processar [$pacote]: $it | $texto") }
     }
@@ -326,6 +388,9 @@ class RideReaderService : AccessibilityService() {
         private const val ACEITA_SILENCIO_MS = 30 * 60_000L // viagem aceita: não vira "nova oferta"
 
         private val RE_ACEITAR = Regex("""aceitar|tenho interesse|confirmar corrida""", RegexOption.IGNORE_CASE)
+        private val RE_INTERESSE = Regex("""tenho interesse""", RegexOption.IGNORE_CASE)
+        private const val INTERESSE_MS = 150_000L   // "Tenho interesse" sem a viagem aparecer em 2,5 min: foi para outro
+        private const val CANCELANDO_MS = 90_000L   // "Quer cancelar a viagem?" e, logo depois, a tela inicial: cancelou
         private val RE_RECUSAR = Regex("""recusar|rejeitar|dispensar|ignorar|fechar|não tenho interesse""", RegexOption.IGNORE_CASE)
         // 99 (lido por imagem): telas que aparecem depois de aceitar. A calibrar com corridas reais.
         private val RE_EM_ANDAMENTO = Regex(
