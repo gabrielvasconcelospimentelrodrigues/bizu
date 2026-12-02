@@ -188,13 +188,6 @@ summary::after { content: "+"; position: absolute; right: 0; top: 14px; font: 80
 details[open] summary::after { content: "–"; }
 details p { padding-bottom: 18px; color: var(--sub); }
 
-footer { background: #140D26; color: #CFC6E8; padding: 48px 0 40px; margin-top: 40px; font-size: 14.5px; }
-footer .wrap { display: grid; gap: 24px; }
-footer .marca { color: #fff; font-size: 22px; }
-footer .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px; }
-footer h3 { font: 800 14px var(--f-corpo); letter-spacing: .06em; text-transform: uppercase; color: #fff; margin-bottom: 8px; }
-footer a { color: #fff; }
-footer .legal { border-top: 1px solid #342A52; padding-top: 20px; color: #9F94BE; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
 
 /* hero: cartão real com abas */
@@ -269,6 +262,24 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 20px; color: #9F94BE
 .passo img { animation: flutua 6s ease-in-out infinite; } .passo:nth-child(2) img { animation-delay: -2s; } .passo:nth-child(3) img { animation-delay: -4s; }
 .confianca img { animation: flutua 5s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .rev.antes { transform: none; opacity: 1; } }
+footer { background: #140D26; color: #CFC6E8; padding: 0 0 36px; margin-top: 70px; font-size: 15px; position: relative; }
+footer .wrap { display: grid; gap: 40px; }
+footer .marca { color: #fff; font-size: 24px; }
+footer h3 { font: 800 13px var(--f-corpo); letter-spacing: .08em; text-transform: uppercase; color: #fff; margin-bottom: 14px; }
+footer a { color: #CFC6E8; text-decoration: none; }
+footer nav a { display: block; padding: 5px 0; transition: color .2s, transform .2s; } footer nav a:hover { color: #fff; transform: translateX(4px); }
+.rodape-cta { display: flex; align-items: center; gap: 28px; margin-top: -44px; padding: 26px 34px; border-radius: 28px; background: linear-gradient(120deg, #6F2DCD, #8B4AE8); color: #fff; box-shadow: 0 26px 60px rgba(40,10,90,.45); }
+.rodape-cta img { width: 96px; height: auto; flex: none; margin: -40px 0 -10px; animation: flutua 5s ease-in-out infinite; }
+.rodape-cta h2 { font-size: clamp(22px, 2.6vw, 30px); color: #fff; } .rodape-cta p { margin: 6px 0 0; color: #EADFFB; font-size: 16px; } .rodape-cta > div { flex: 1; }
+.rodape-cta .btn { flex: none; color: #1E1633; }
+.rodape-grade { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 36px; }
+.rodape-marca p { margin: 12px 0 14px; max-width: 34ch; }
+.selo-and { display: inline-block; padding: 6px 12px; border-radius: 999px; background: #241A40; color: #fff; font-weight: 700; font-size: 13px; }
+.rodape-valores .v { font: 800 30px var(--f-display); color: #fff; margin: 0; } .rodape-valores .v small { font-size: 15px; color: #CFC6E8; }
+.rodape-valores .v2 { margin: 2px 0 8px; color: #fff; font-weight: 700; }
+footer .legal { border-top: 1px solid #342A52; padding-top: 22px; color: #9F94BE; font-size: 13px; max-width: none; }
+@media (max-width: 900px) { .rodape-grade { grid-template-columns: 1fr 1fr; } .rodape-marca { grid-column: 1 / -1; } .rodape-cta { flex-direction: column; text-align: center; padding-top: 12px; } .rodape-cta img { margin: -48px 0 0; } }
+@media (max-width: 480px) { .rodape-grade { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -480,11 +491,20 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 20px; color: #9F94BE
 
 <footer>
   <div class="wrap">
-    <a class="marca" href="#topo"><img src="img/logo_branco.webp" alt="" width="44" height="44">Bizu</a>
-    <div class="cols">
-      <div><h3>Suporte</h3><p>Dentro do app: Ajustes, Ajuda e suporte. Respondemos por e-mail, em geral em até 1 dia útil.</p></div>
-      <div><h3>Privacidade</h3><p>Guardamos e-mail, nome, celular e o estado da sua assinatura. Usamos só para identificar sua conta e sua assinatura. Você pode baixar ou apagar tudo no app.</p></div>
-      <div><h3>Valores</h3><p>R$ 10,90 por mês ou R$ 118,80 por ano, depois de 7 dias grátis. Preços em reais, cobrados pelo Google Play.</p></div>
+    <div class="rodape-cta">
+      <img src="img/festa.webp" alt="" width="120" height="120">
+      <div><h2>Descubra se a próxima corrida vale a pena.</h2><p>Baixe o Bizu e teste 7 dias grátis. Cancele quando quiser, antes do fim do teste.</p></div>
+      <a class="btn btn-amarelo" href="https://play.google.com/store/apps/details?id=com.leitorcorridas" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.6v16.8c0 .5.5.8.9.5l14-8.4a.6.6 0 0 0 0-1L5.9 3.1c-.4-.3-.9 0-.9.5z"/></svg>Baixar no Google Play</a>
+    </div>
+    <div class="rodape-grade">
+      <div class="rodape-marca">
+        <a class="marca" href="#topo"><img src="img/logo_branco.webp" alt="" width="44" height="44">Bizu</a>
+        <p>O palpite certo antes de aceitar a corrida. Lê a oferta da Uber ou do 99, desconta o seu custo e mostra um semáforo em segundos.</p>
+        <span class="selo-and">Só para Android 8 ou mais novo</span>
+      </div>
+      <nav aria-label="Navegue"><h3>Navegue</h3><a href="#topo">Início</a><a href="#como">Como funciona</a><a href="#app">O app por dentro</a><a href="#planos">Planos e valores</a><a href="#duvidas">Dúvidas</a></nav>
+      <nav aria-label="Ajuda e segurança"><h3>Ajuda e segurança</h3><a href="#seguranca">O que o Bizu lê e guarda</a><a href="#duvidas">Como cancelo?</a><a href="#duvidas">Apagar meus dados</a><a href="#duvidas">Falar com o suporte</a><a href="https://play.google.com/store/apps/details?id=com.leitorcorridas" rel="noopener">Página no Google Play</a></nav>
+      <div class="rodape-valores"><h3>Valores</h3><p class="v">R$ 10,90<small> /mês</small></p><p class="v2">ou R$ 118,80 por ano</p><p>Depois de 7 dias grátis, cobrados em reais pelo Google Play.</p></div>
     </div>
     <p class="legal">O Bizu é um app independente e não tem ligação com a Uber nem com o 99. Uber e 99 são marcas dos seus respectivos donos. Os valores da simulação são só um exemplo: o resultado real depende dos seus custos e das faixas que você configurar. Android e Google Play são marcas da Google LLC.</p>
   </div>
