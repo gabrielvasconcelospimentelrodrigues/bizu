@@ -27,42 +27,49 @@ de R$ 798/semana → custo ≈ **R$ 1,31/km** e meta ≈ **R$ 196/dia**. Cada mo
 ## Estrutura
 
 ```
-app/src/main/
-  java/com/leitorcorridas/
-    RideReaderService.kt   lê a tela, decide aceita/recusada, dispara cartão + áudio + histórico
-    OfferParser.kt         extrai valor, tempos, distâncias, nota, paradas e endereços do texto
-    RideEvaluator.kt       Criterios (padrões) + regra de avaliação  ← igual à função avaliar() do app.js
-    LeitorPorImagem.kt     prints e OCR (99)
-    OverlayManager.kt      cartão flutuante + mapa
-    Voz.kt                 frase falada e bipes
-    Prefs.kt               critérios (JSON) e histórico (CSV)
-    Capturas.kt, Backup.kt, Mensagens.kt, Mapas.kt, Geocodificar.kt
-    MainActivity.kt        abre a interface (WebView) e a ponte window.Android
-    Assinaturas.kt         Google Play Billing (assinatura mensal/anual com teste grátis)
-  assets/www/              a interface (HTML/JS) — também roda no navegador como calculadora
-  res/values(-night)/      tema claro/escuro: o WebView segue o tema do app, não o do celular
-app/src/test/              testes com ofertas reais da Uber e do 99
-servidor/                  valida compras e cupons, API do painel admin (Node, sem dependências)
-painel/                    painel admin e protótipo do painel do usuário
+android/                   app Android (projeto Gradle: abra esta pasta no Android Studio)
+  app/src/main/
+    java/com/leitorcorridas/
+      RideReaderService.kt   lê a tela, decide aceita/recusada, dispara cartão + áudio + histórico
+      OfferParser.kt         extrai valor, tempos, distâncias, nota, paradas e endereços do texto
+      RideEvaluator.kt       Criterios (padrões) + regra de avaliação  ← igual à função avaliar() do app.js
+      LeitorPorImagem.kt     prints e OCR (99)
+      OverlayManager.kt      cartão flutuante + mapa
+      Voz.kt                 frase falada e bipes
+      Prefs.kt               critérios (JSON) e histórico (CSV)
+      Regioes.kt, Tarifas.kt, Desfecho.kt, Capturas.kt, Backup.kt, Mensagens.kt, Mapas.kt, Geocodificar.kt
+      MainActivity.kt        abre a interface (WebView) e a ponte window.Android
+      Assinaturas.kt         Google Play Billing (assinatura mensal/anual com teste grátis)
+    res/values(-night)/      tema claro/escuro: o WebView segue o tema do app, não o do celular
+  app/src/test/              testes com ofertas reais da Uber e do 99
+web/
+  app/                     a interface (HTML/JS): usada pelo Android, pelo iPhone e no navegador
+  site/                    site institucional (um arquivo HTML)
+  painel/                  painel admin (lê o Supabase)
+ios/                       app de iPhone (Swift + a mesma interface www); ver ios/README.md
+supabase/                  tabelas, regras de acesso e funções (schema.sql)
+servidor/                  servidor Node opcional: validação de compras Google/Apple
+design/                    imagens de referência de cada tela
 ```
 
-A regra de avaliação existe em dois lugares (`RideEvaluator.kt` e `assets/www/app.js`): **mude os dois juntos**.
+A regra de avaliação existe em dois lugares (`RideEvaluator.kt` e `web/app/app.js`): **mude os dois juntos**.
 
 ## Preparar o computador (uma vez)
 
 1. **JDK 17** (Temurin) e **Android SDK** em `C:\Android` com `platform-tools`, `platforms;android-35`
    e `build-tools;35.0.0`.
-2. Arquivo `local.properties` na raiz: `sdk.dir=C\:\\Android`
+2. Arquivo `android/local.properties`: `sdk.dir=C\:\\Android`
 
 ## Gerar e instalar
 
 ```powershell
+cd android
 .\gradlew.bat test                 # testes (ofertas reais)
 .\gradlew.bat assembleDebug        # versão de teste
 .\gradlew.bat assembleRelease      # versão final assinada
 ```
 
-Os APKs saem separados por processador em `app/build/outputs/apk/<debug|release>/`:
+Os APKs saem separados por processador em `android/app/build/outputs/apk/<debug|release>/`:
 
 - `app-arm64-v8a-*.apk` → quase todos os celulares atuais (~15 MB)
 - `app-armeabi-v7a-*.apk` → celulares antigos/mais simples (~11 MB)
@@ -103,7 +110,7 @@ Cada oferta aparece como `[pacote] texto lido` e `-> RideOffer(...) => VEREDITO`
 
 ## Calculadora no navegador
 
-A pasta `assets/www` é publicada como site (https://leitor-corridas.vercel.app). No navegador ela é só
+A pasta `web/app` é publicada como site (https://leitor-corridas.vercel.app). No navegador ela é só
 a calculadora (não lê ofertas); dá para instalar na tela inicial do celular, inclusive no iPhone.
 
 ```powershell

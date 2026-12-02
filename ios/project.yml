@@ -19,7 +19,7 @@ targets:
     sources:
       - path: App
       # A MESMA interface do Android (HTML/JS), copiada para dentro do app como pasta "www"
-      - { path: ../app/src/main/assets/www, type: folder, name: www, buildPhase: resources }
+      - { path: ../web/app, type: folder, name: www, buildPhase: resources }
     dependencies:
       - package: BizuCore
       - target: BizuBroadcast

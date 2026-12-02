@@ -54,7 +54,16 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+
+    // A interface fica em web/app (a mesma do iPhone e do navegador). Entra no APK como assets/www.
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("web"))
 }
+
+val copiarWeb by tasks.registering(Sync::class) {
+    from(rootProject.file("../web/app"))
+    into(layout.buildDirectory.dir("web/www"))
+}
+tasks.named("preBuild") { dependsOn(copiarWeb) }
 
 dependencies {
     // Reconhecimento de texto no próprio celular (modelo embutido, funciona sem internet).

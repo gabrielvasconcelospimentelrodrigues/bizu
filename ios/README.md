@@ -1,6 +1,6 @@
 # Bizu para iPhone
 
-Mesma interface do Android (a pasta `app/src/main/assets/www`, dentro de um WebView) e a mesma regra de avaliação
+Mesma interface do Android (a pasta `web/app`, dentro de um WebView) e a mesma regra de avaliação
 (`BizuCore`, port em Swift do `OfferParser`/`RideEvaluator`/`BizuDiz`/`Tarifas`).
 
 > **Nada daqui foi compilado ainda.** Foi escrito sem Mac/Xcode. O primeiro `xcodegen` + Build vai mostrar erros

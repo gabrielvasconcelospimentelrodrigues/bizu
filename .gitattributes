@@ -1,6 +1,6 @@
 * text=auto
 # O gradlew é um script de Linux/Mac: precisa ficar com quebra de linha LF
-gradlew text eol=lf
+android/gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
 *.png binary

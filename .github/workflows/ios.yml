@@ -5,7 +5,7 @@ name: iOS
 on:
   push:
     branches: [main]
-    paths: ["ios/**", "app/src/main/assets/www/**", ".github/workflows/ios.yml"]
+    paths: ["ios/**", "web/app/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 
 concurrency:

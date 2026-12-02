@@ -2,9 +2,9 @@
 
 Imagens de cada tela do canvas "Bizu: novo design do app" (Claude Design), na ordem em que aparecem lá. Telas de celular em 780 px de largura (2x de 390 px); painéis web em 1280 px.
 
-**Identidade:** roxo `#6F2DCD` (escuro `#4B1F9A`), amarelo `#FFC21A`, fundo `#F5F2FB`, texto `#1E1633`, cartões brancos com raio 20–24 px, botão principal amarelo com texto `#2B2000`, fonte Plus Jakarta Sans (500 a 800). Mascote: o Jack Russell com boné roxo (`app/src/main/assets/www/img/`).
+**Identidade:** roxo `#6F2DCD` (escuro `#4B1F9A`), amarelo `#FFC21A`, fundo `#F5F2FB`, texto `#1E1633`, cartões brancos com raio 20–24 px, botão principal amarelo com texto `#2B2000`, fonte Plus Jakarta Sans (500 a 800). Mascote: o Jack Russell com boné roxo (`web/app/img/`).
 
-O código que já implementa essas telas está em `app/src/main/assets/www/` (app) e `painel/` (painéis web). Quando a imagem e o código divergirem, a imagem é a referência de design.
+O código que já implementa essas telas está em `web/app/` (app) e `painel/` (painéis web). Quando a imagem e o código divergirem, a imagem é a referência de design.
 
 | # | Tela | Imagem |
 |---|---|---|
