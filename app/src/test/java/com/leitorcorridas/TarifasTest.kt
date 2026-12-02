@@ -70,7 +70,7 @@ class TarifasTest {
 
     @Test fun historicoGravaCategoria() {
         val o = OfferParser.parse("UberX R$ 11,21 4,90 (389) +R$ 1,25 incluído 4 min (1.6 km) Rua A 18 minutos (7.7 km) Rua B Aceitar")!!
-        assertEquals(";;;UberX;7.7;18;1.25", Historico.extra(o))
+        assertEquals(";;;UberX;7.7;18;1.25;;", Historico.extra(o))
     }
 
     @Test fun metaContaAsAceitasDesdeOInicio() {

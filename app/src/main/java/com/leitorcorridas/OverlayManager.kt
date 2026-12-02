@@ -46,15 +46,15 @@ class OverlayManager(private val ctx: Context) {
     private fun dp(v: Number) = (v.toFloat() * densidade).toInt()
 
     /** Desenha na hora se já estiver na thread principal (sem esperar a fila). */
-    fun mostrar(o: RideOffer, a: Avaliacao, app: String, c: Criterios) {
-        if (Looper.myLooper() == Looper.getMainLooper()) desenhar(o, a, app, c)
-        else handler.post { desenhar(o, a, app, c) }
+    fun mostrar(o: RideOffer, a: Avaliacao, app: String, c: Criterios, regiao: List<AlertaRegiao> = emptyList()) {
+        if (Looper.myLooper() == Looper.getMainLooper()) desenhar(o, a, app, c, regiao)
+        else handler.post { desenhar(o, a, app, c, regiao) }
     }
 
     /** Quanto tempo o cartão fica na tela (Ajustes → Cartão da corrida). */
     private var tempoMs = 10_000L
 
-    private fun desenhar(o: RideOffer, a: Avaliacao, app: String, c: Criterios) {
+    private fun desenhar(o: RideOffer, a: Avaliacao, app: String, c: Criterios, regiao: List<AlertaRegiao> = emptyList()) {
         esconder()
         handler.removeCallbacksAndMessages(null)
         tempoMs = (c.tempoCartao.toLongOrNull() ?: 10L).coerceIn(3L, 60L) * 1000
@@ -128,7 +128,26 @@ class OverlayManager(private val ctx: Context) {
         faixa.addView(espaco(), LinearLayout.LayoutParams(dp(92 * escala), 1))
         cartao.addView(faixa, LinearLayout.LayoutParams(-1, altFaixa))
 
-        (if (c.mostrarFrase) mascote(a.veredito) else null)?.let { bmp ->
+        // ===== Região (aviso à parte do veredito: cor e mascote próprios) =====
+        val reg = regiao.firstOrNull()
+        regiao.forEachIndexed { i, r ->
+            val evitar = r.tipo == "evitar"
+            val l = linha().apply {
+                setBackgroundColor(if (evitar) AZUL_REGIAO else TURQUESA_REGIAO)
+                setPadding(dp(16), dp(if (i == 0) 10 else 2), dp(16), dp(if (i == regiao.lastIndex) 10 else 2))
+            }
+            val lugar = if (r.onde == "destino") "Destino" else "Embarque"
+            l.addView(texto("📍", 18f, Color.WHITE), LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(8) })
+            val col = coluna()
+            col.addView(texto("$lugar: ${r.bairro}", 15f, Color.WHITE, true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+            col.addView(texto(if (evitar) "Região que você evita" else "Região que você prefere", 12f, Color.parseColor("#E6EEFF")))
+            l.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
+            cartao.addView(l, LinearLayout.LayoutParams(-1, -2))
+        }
+
+        val bmpMascote = if (!c.mostrarFrase) null
+            else if (reg != null) mascoteRegiao(if (reg.tipo == "evitar") "dormindo" else "festa") else mascote(a.veredito)
+        bmpMascote?.let { bmp ->
             raiz.addView(ImageView(ctx).apply {
                 setImageBitmap(bmp); scaleType = ImageView.ScaleType.FIT_END
                 elevation = dp(11).toFloat(); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -332,6 +351,16 @@ class OverlayManager(private val ctx: Context) {
     private val mascotes = mutableMapOf<Veredito, Bitmap?>()
 
     /** Usa "pensativo"/"bravo" se existirem; senão, as imagens que já temos. */
+    /** Mascote do aviso de região: "dormindo" (lá não tem corrida) ou "festa" (região boa). */
+    private val mascotesRegiao = mutableMapOf<String, Bitmap?>()
+    private fun mascoteRegiao(nome: String): Bitmap? = mascotesRegiao.getOrPut(nome) {
+        runCatching {
+            ctx.assets.open("www/img/$nome.webp").use {
+                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = 2 })
+            }
+        }.getOrNull()
+    }
+
     private fun mascote(v: Veredito): Bitmap? = mascotes.getOrPut(v) {
         val nomes = when (v) {
             Veredito.BOA -> listOf("verde")
@@ -438,6 +467,9 @@ class OverlayManager(private val ctx: Context) {
         val VERDE = Color.parseColor("#12A150")
         val AMARELO = Color.parseColor("#FFC21A")
         val VERMELHO = Color.parseColor("#E5484D")
+        // Aviso de região: cores fora do semáforo (não se confunde com boa/média/ruim)
+        val AZUL_REGIAO = Color.parseColor("#1D4ED8")
+        val TURQUESA_REGIAO = Color.parseColor("#0E7490")
         val ROXO = Color.parseColor("#6F2DCD")
         val ROXO_BARRA = Color.parseColor("#8B5CF6")
         val LILAS = Color.parseColor("#C4AEF0")

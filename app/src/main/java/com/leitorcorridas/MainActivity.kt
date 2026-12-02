@@ -126,6 +126,10 @@ class Ponte(private val ctx: Context) {
     @JavascriptInterface
     fun tarifasAprendidas(): String = Tarifas.paraJson(Tarifas.aprender(Historico.ler(ctx)))
 
+    /** Bairros que apareceram nas ofertas da cidade atual: {"cidade": "...", "bairros": [{"nome", "n"}]}. */
+    @JavascriptInterface
+    fun bairrosVistos(): String = Regioes.vistosJson(ctx)
+
     /** Quantas ofertas de cada categoria o Bizu já leu (para "faltam N ofertas para aprender"). */
     @JavascriptInterface
     fun ofertasPorCategoria(): String =
@@ -247,6 +251,14 @@ class Ponte(private val ctx: Context) {
     fun exportarCsv(nome: String, conteudo: String): String = Exportar.csv(ctx, nome, conteudo)
 
     /** false se a leitura de tela estiver desligada (o cartão só aparece com ela ligada). */
+    /** Exemplo com o aviso de região (Ajustes → Regiões). */
+    @JavascriptInterface
+    fun verExemploRegiao(): Boolean {
+        val s = RideReaderService.instancia ?: return false
+        s.mostrarExemplo(comRegiao = true)
+        return true
+    }
+
     @JavascriptInterface
     fun verExemploCartao(): Boolean {
         val s = RideReaderService.instancia ?: return false

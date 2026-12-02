@@ -314,11 +314,16 @@ class RideReaderService : AccessibilityService() {
         val criterios = Prefs.carregar(this)
         val app = if (pacote == PACOTE_99) "99" else "uber"
         val avaliacao = RideEvaluator.avaliar(oferta, criterios, normalDa(criterios, app, oferta))
-        avisarComSom(oferta, avaliacao, criterios)
         if (pacote == PACOTE_UBER) { Geocodificar.aprenderCidade(this, oferta.embarque); Geocodificar.aprenderCidade(this, oferta.destino) }
-        overlay.mostrar(oferta, avaliacao, app, criterios)
-        Diagnostico.log(this, "-> [$pacote] $oferta => ${avaliacao.veredito}")
-        val momento = Historico.registrar(this, oferta, avaliacao, app)
+        // Regiões: aviso à parte do veredito (faixa e mascote próprios)
+        val cidade = Geocodificar.cidade(this)
+        Regioes.registrarVistos(this, cidade, oferta.embarque, oferta.destino)
+        val regiao = Regioes.verificar(criterios, Regioes.marcacoes(criterios, cidade), cidade, oferta)
+        avisarComSom(oferta, avaliacao, criterios, regiao)
+        overlay.mostrar(oferta, avaliacao, app, criterios, regiao)
+        Diagnostico.log(this, "-> [$pacote] $oferta => ${avaliacao.veredito}" + if (regiao.isNotEmpty()) " | região: $regiao" else "")
+        val momento = Historico.registrar(this, oferta, avaliacao, app,
+            Regioes.bairro(oferta.destino, cidade), Regioes.bairro(oferta.embarque, cidade))
         if (criterios.capturaAutomatica) salvarPrint(momento, pacote)
         if (criterios.avisoNotificacao) AvisoNotificacao.mostrar(this, oferta, avaliacao, app)
         aguardarDecisao(momento, pacote, assinatura)
@@ -344,10 +349,10 @@ class RideReaderService : AccessibilityService() {
     }
 
     /** Bipe + voz, conforme o que o motorista escolheu em Critérios → Áudio. */
-    private fun avisarComSom(o: RideOffer, a: Avaliacao, c: Criterios) {
+    private fun avisarComSom(o: RideOffer, a: Avaliacao, c: Criterios, regiao: List<AlertaRegiao> = emptyList()) {
         if (c.somAtivo) narrador.bipe(a.veredito)
         if (FraseVoz.deveFalar(a, c))
-            narrador.falar(FraseVoz.montar(o, a, c), c.vozVelocidade, atrasoMs = if (c.somAtivo) 400 else 0)
+            narrador.falar(FraseVoz.montar(o, a, c, regiao), c.vozVelocidade, atrasoMs = if (c.somAtivo) 400 else 0)
     }
 
     /**
@@ -357,12 +362,15 @@ class RideReaderService : AccessibilityService() {
     /** "Pausar" no Início: some com o cartão que estiver na tela. */
     fun esconderCartao() { if (::overlay.isInitialized) handler.post { overlay.esconder() } }
 
-    fun mostrarExemplo() {
+    /** [comRegiao] = mostra também o aviso de região (botão "Ver como fica no cartão" de Ajustes → Regiões). */
+    fun mostrarExemplo(comRegiao: Boolean = false) {
         val (app, texto) = EXEMPLOS[exemplo++ % EXEMPLOS.size]
         val o = OfferParser.parse(texto) ?: return
         val c = Prefs.carregar(this)
         val a = RideEvaluator.avaliar(o, c, normalDa(c, app, o))
-        handler.post { overlay.mostrar(o, a, app, c); avisarComSom(o, a, c) }
+        // No exemplo, o destino conta como a primeira região marcada (para ver como fica o aviso)
+        val regiao = if (!comRegiao || !c.regiaoAtiva) emptyList() else Regioes.exemplo(c, Geocodificar.cidade(this))?.let { listOf(it) } ?: emptyList()
+        handler.post { overlay.mostrar(o, a, app, c, regiao); avisarComSom(o, a, c, regiao) }
     }
     private var exemplo = 0
 

@@ -56,6 +56,8 @@ object Prefs {
         .put("tarifasManuais", runCatching { JSONObject(c.tarifasManuais) }.getOrDefault(JSONObject()))
         .put("metaAtiva", c.metaAtiva).put("metaNome", c.metaNome).put("metaTotal", c.metaTotal)
         .put("metaFeitas", c.metaFeitas).put("metaInicio", c.metaInicio).put("metaApp", c.metaApp)
+        .put("regiaoAtiva", c.regiaoAtiva).put("regiaoOnde", c.regiaoOnde)
+        .put("regioes", runCatching { JSONObject(c.regioes) }.getOrDefault(JSONObject()))
 
     /** Campo ausente = valor padrão (assim versões novas não quebram o que já estava salvo). */
     fun deJson(j: JSONObject): Criterios {
@@ -127,6 +129,9 @@ object Prefs {
             metaFeitas = j.optInt("metaFeitas", d.metaFeitas),
             metaInicio = j.optLong("metaInicio", d.metaInicio),
             metaApp = j.optString("metaApp", d.metaApp),
+            regiaoAtiva = j.optBoolean("regiaoAtiva", d.regiaoAtiva),
+            regiaoOnde = j.optString("regiaoOnde", d.regiaoOnde),
+            regioes = (j.optJSONObject("regioes") ?: JSONObject()).toString(),
         )
     }
 }
@@ -154,15 +159,18 @@ object Historico {
     private const val ARQ = "historico.csv"
 
     /** Linha: momento;valor;km;min;veredito;app (app = uber | 99 | manual). Devolve o momento (nome do print). */
-    fun registrar(ctx: Context, o: RideOffer, a: Avaliacao, app: String): Long =
-        registrarLinha(ctx, o.valor, o.kmTotal, o.minTotal, a.veredito.name, app, extra(o))
+    fun registrar(ctx: Context, o: RideOffer, a: Avaliacao, app: String, bairroDestino: String? = null, bairroEmbarque: String? = null): Long =
+        registrarLinha(ctx, o.valor, o.kmTotal, o.minTotal, a.veredito.name, app, extra(o, bairroDestino, bairroEmbarque))
 
     /**
-     * Campos 7 a 12 (status e valor pago ficam vazios até o desfecho): categoria;kmViagem;minViagem;adicional.
-     * Servem para o Bizu aprender a tarifa de cada categoria (ver Tarifas).
+     * Campos 7 a 14 (status e valor pago ficam vazios até o desfecho):
+     * categoria;kmViagem;minViagem;adicional;bairroDestino;bairroEmbarque.
+     * Categoria e km/min: o Bizu aprende a tarifa (ver Tarifas). Bairros: para saber onde a corrida termina.
      */
-    internal fun extra(o: RideOffer) =
-        ";;;${o.categoria ?: ""};${o.kmViagem};${o.minViagem};${o.adicional}"
+    internal fun extra(o: RideOffer, bairroDestino: String? = null, bairroEmbarque: String? = null): String {
+        fun limpo(s: String?) = s?.replace(';', ' ')?.replace('\n', ' ') ?: ""
+        return ";;;${o.categoria ?: ""};${o.kmViagem};${o.minViagem};${o.adicional};${limpo(bairroDestino)};${limpo(bairroEmbarque)}"
+    }
 
     @Synchronized
     fun registrarLinha(ctx: Context, valor: Double, km: Double, min: Int, veredito: String, app: String = "manual", extra: String = ""): Long {

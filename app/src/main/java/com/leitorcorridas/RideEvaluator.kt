@@ -106,6 +106,11 @@ data class Criterios(
     val metaFeitas: Int = 0,       // quantas já tinha quando ligou/atualizou a meta
     val metaInicio: Long = 0L,     // a partir de quando o Bizu conta sozinho
     val metaApp: String = "uber",  // uber | 99 | todas
+
+    // Regiões: bairros que o motorista evita ou prefere (aviso à parte, não muda o veredito). Ver Regioes.kt
+    val regiaoAtiva: Boolean = true,
+    val regiaoOnde: String = "destino", // destino | embarque | ambos
+    val regioes: String = "{}",         // {"Uberlândia": {"Shopping Park": "evitar"}}
 ) {
     val kmPorMes get() = kmPorDia * diasPorMes
 

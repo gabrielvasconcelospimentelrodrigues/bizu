@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
 /** Monta a frase falada (separado do Android para poder ser testado). Igual ao fraseVoz do app.js. */
 object FraseVoz {
 
-    fun montar(o: RideOffer, a: Avaliacao, c: Criterios = Criterios()): String {
+    fun montar(o: RideOffer, a: Avaliacao, c: Criterios = Criterios(), regiao: List<AlertaRegiao> = emptyList()): String {
         val partes = mutableListOf(
             when (a.veredito) {
                 Veredito.BOA -> "Corrida boa."
@@ -21,6 +21,11 @@ object FraseVoz {
                 Veredito.RUIM -> "Corrida ruim."
             }
         )
+        // Região evitada vem logo no começo: é o que faz o motorista pensar duas vezes
+        regiao.firstOrNull()?.let { r ->
+            val lugar = if (r.onde == "destino") "Destino" else "Embarque"
+            partes += if (r.tipo == "evitar") "$lugar em região que você evita." else "$lugar em região preferida."
+        }
         if (c.vozValor) partes += "${reais(o.valor)}."
         if (c.vozKm) partes += "${reais(a.porKm)} por quilômetro."
         if (c.vozHora) partes += "${reais(a.porHora, centavos = false)} por hora."

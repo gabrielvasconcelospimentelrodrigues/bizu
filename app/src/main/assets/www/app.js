@@ -23,13 +23,15 @@ const PADRAO = {
   categoriasUber: "UberX", categorias99: "Pop", compararCategoria: true, limiteCategoria: 15, tarifasManuais: {},
   // Meta de corridas (ex.: 100 corridas para liberar o Comfort)
   metaAtiva: false, metaNome: "Liberar o Comfort", metaTotal: 100, metaFeitas: 0, metaInicio: 0, metaApp: "uber",
+  // Regiões: {"Uberlândia": {"Shopping Park": "evitar"}} (ver Regioes.kt)
+  regiaoAtiva: true, regiaoOnde: "destino", regioes: {},
 };
 const CAMPOS_NUM = ["valorMinimo", "notaMinima", "maxKmBusca", "maxMinBusca", "maxKmTotal", "maxMinTotal",
   "precoCombustivel", "consumoKmL", "manutencaoPorKm", "custosFixos", "kmPorDia", "horasPorDia", "diasPorMes",
   "limiteCategoria", "metaTotal", "metaFeitas"];
 const CAMPOS_BOOL = ["appUber", "app99", "alertaParadas", "alertaPassageiroNovo", "mostrarKm", "mostrarHora", "mostrarLucro",
   "mostrarLucroPct", "mostrarEnderecos", "mostrarMotivos", "mostrarFrase", "mostrarDinheiro", "mostrarLucroHoje", "avisoNotificacao", "fecharAoAceitar", "fecharAoRecusar", "vozAtiva", "vozValor", "vozKm", "vozHora", "vozLucro", "vozAlertas", "somAtivo", "capturaAutomatica",
-  "compararCategoria", "metaAtiva"];
+  "compararCategoria", "metaAtiva", "regiaoAtiva"];
 const LUCRO_PCT_RUIM = 0.30, LUCRO_PCT_BOM = 0.50;
 
 const Store = {
@@ -450,6 +452,66 @@ $("listaTarifas").addEventListener("input", e => {
   m[k] = t; crit.tarifasManuais = m; mudou();
 });
 
+// ===== Regiões (bairros que evita ou prefere) =====
+const semAcento = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim().replace(/^bairro /, "");
+let bairrosCache = null;
+function bairrosVistos() {
+  if (!bairrosCache) bairrosCache = Android && Android.bairrosVistos ? lerJson(() => Android.bairrosVistos()) : {};
+  return { cidade: bairrosCache.cidade || "", bairros: bairrosCache.bairros || [] };
+}
+/** Marcações da cidade atual: {nome: "evitar" | "preferir"} */
+function marcasCidade(cidade) {
+  const r = crit.regioes || {};
+  const k = Object.keys(r).find(x => semAcento(x) === semAcento(cidade));
+  return k ? r[k] : {};
+}
+function marcarBairro(cidade, nome, tipo) {
+  const r = { ...(crit.regioes || {}) };
+  const k = Object.keys(r).find(x => semAcento(x) === semAcento(cidade)) || cidade;
+  const m = { ...(r[k] || {}) };
+  Object.keys(m).filter(x => semAcento(x) === semAcento(nome)).forEach(x => delete m[x]);
+  if (tipo) m[nome] = tipo;
+  r[k] = m; crit.regioes = r; mudou(true);
+}
+function renderRegioes() {
+  const { cidade, bairros } = bairrosVistos();
+  $("regTitulo").textContent = cidade ? `Bairros de ${cidade}` : "Bairros";
+  if (!cidade) {
+    $("regDesc").textContent = "O Bizu descobre sua cidade e os bairros na primeira oferta da Uber que ler. Depois disso a lista aparece aqui.";
+    $("listaBairros").innerHTML = ""; $("regBusca").parentElement.hidden = true; return;
+  }
+  $("regBusca").parentElement.hidden = false;
+  $("regDesc").textContent = "Os bairros das ofertas que o Bizu leu aparecem aqui, os mais frequentes primeiro. Se trocar de cidade, a lista muda sozinha.";
+  const marcas = marcasCidade(cidade), busca = semAcento($("regBusca").value);
+  const lista = bairros.map(b => ({ nome: b.nome, n: b.n }));
+  // Marcados que ainda não apareceram em oferta (digitados) também entram
+  Object.keys(marcas).forEach(nome => { if (!lista.some(b => semAcento(b.nome) === semAcento(nome))) lista.push({ nome, n: 0 }); });
+  const tipoDe = nome => { const k = Object.keys(marcas).find(x => semAcento(x) === semAcento(nome)); return k ? marcas[k] : ""; };
+  let itens = lista.filter(b => !busca || semAcento(b.nome).includes(busca));
+  itens.sort((a, b) => (tipoDe(b.nome) ? 1 : 0) - (tipoDe(a.nome) ? 1 : 0) || b.n - a.n);
+  const digitado = $("regBusca").value.trim();
+  const novo = digitado.length >= 3 && !lista.some(b => semAcento(b.nome) === semAcento(digitado));
+  const linha = (nome, sub) => { const t = tipoDe(nome);
+    return `<div class="bairro"><span><b>${escH(nome)}</b><small>${sub}</small></span>
+      <div class="tri" data-b="${escH(nome)}" role="group" aria-label="${escH(nome)}">${[["evitar", "Evitar"], ["", "—"], ["preferir", "Prefiro"]].map(([v, r]) =>
+        `<button data-v="${v}" class="${t === v ? "sel" : ""}" aria-pressed="${t === v}"${v ? "" : ' aria-label="Sem marcação"'}>${r}</button>`).join("")}</div></div>`; };
+  $("listaBairros").innerHTML = (novo ? linha(digitado, "adicionar este bairro") : "") +
+    itens.slice(0, busca ? 60 : 40).map(b => linha(b.nome, b.n ? `${b.n} ${b.n === 1 ? "oferta" : "ofertas"}` : "digitado por você")).join("") ||
+    `<p class="desc">${busca ? "Nenhum bairro com esse nome." : "Ainda nenhum bairro. Eles aparecem conforme as ofertas chegam."}</p>`;
+}
+$("listaBairros").addEventListener("click", e => {
+  const b = e.target.closest(".tri button"); if (!b) return;
+  marcarBairro(bairrosVistos().cidade, b.parentElement.dataset.b, b.dataset.v);
+  if (b.dataset.v && $("regBusca").value) $("regBusca").value = "";
+  renderRegioes();
+});
+$("regBusca").addEventListener("input", renderRegioes);
+$("btnExemploRegiao").onclick = () => {
+  const { cidade } = bairrosVistos();
+  if (!Object.values(marcasCidade(cidade)).some(Boolean)) { aviso("Marque um bairro primeiro"); return; }
+  if (!Android || !Android.verExemploRegiao()) aviso("Ligue a leitura de tela para ver o cartão");
+};
+
 // ===== Meta de corridas =====
 /** Igual a Meta.progresso no Kotlin: corridas aceitas desde o início da meta + as que já tinha. */
 function metaProgresso(hist, c) {
@@ -554,6 +616,7 @@ $("btnDiagLimpar").onclick = () => {
 const ICONE = {
   cat: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  reg: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   ass: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>',
   crit: '<path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>',
   custos: '<path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3S7.5 5.8 7.5 7.5c0 4.5 9 2.3 9 7 0 1.7-2 3-4.5 3s-4.5-1.3-4.5-3"/>',
@@ -571,6 +634,7 @@ function mostrarSub(nome, semHistorico) {
   if (nome === "dados") renderDiag();
   if (nome === "categorias") renderTarifas();
   if (nome === "meta") renderMetaProg();
+  if (nome === "regioes") { bairrosCache = null; $("regBusca").value = ""; renderRegioes(); }
   window.scrollTo(0, 0);
 }
 document.querySelectorAll(".voltar-sub").forEach(b => b.onclick = () => voltarUm(() => mostrarSub(null, true)));
@@ -599,6 +663,13 @@ function renderAjustes() {
     ["cat", "Categorias e tarifas", [...listaCat(c.categoriasUber), ...listaCat(c.categorias99).map(x => "99 " + x)].join(" · ") || "Nenhuma marcada", () => mostrarSub("categorias")],
     ["meta", "Meta de corridas", (() => { const p = metaProgresso(Store.getHistorico(), c);
       return p ? `<em class="destaque">${p.feitas} de ${p.total}</em> · ${escH(c.metaNome)}` : "Desligada"; })(), () => mostrarSub("meta")],
+    ...(Android ? [["reg", "Regiões", (() => {
+      const m = Object.values(c.regioes || {}).flatMap(x => Object.values(x || {}));
+      const ev = m.filter(x => x === "evitar").length, pr = m.filter(x => x === "preferir").length;
+      if (!c.regiaoAtiva) return "Desligado";
+      const onde = { destino: "olha o destino", embarque: "olha o embarque", ambos: "olha destino e embarque" }[c.regiaoOnde] || "";
+      return ev || pr ? `${ev ? `${ev} ${ev === 1 ? "evitada" : "evitadas"}` : ""}${ev && pr ? " · " : ""}${pr ? `${pr} ${pr === 1 ? "preferida" : "preferidas"}` : ""} · ${onde}` : "Nenhum bairro marcado";
+    })(), () => mostrarSub("regioes")]] : []),
     ["audio", "Áudio", c.vozAtiva ? `${c.somAtivo ? "Som e voz ligados" : "Voz ligada"} · ${{ todas: "fala todas", boasMedias: "fala boas e médias", boas: "fala só as boas" }[c.vozFiltro]}` : c.somAtivo ? "Só o bipe" : "Desligado", () => mostrarSub("audio")],
     ["dados", "Prints e diagnóstico", `${c.capturaAutomatica ? "Salvar print de cada oferta" : "Prints desligados"} · enviar diagnóstico`, () => mostrarSub("dados")],
   );

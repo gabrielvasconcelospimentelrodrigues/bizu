@@ -457,6 +457,23 @@
     <div id="listaTarifas"></div>
   </div>
 
+  <div class="sub" data-sub="regioes" hidden>
+    <div class="cab"><button class="voltar-sub" aria-label="Voltar">‹</button><h1>Regiões</h1></div>
+    <p class="cab-desc">Marque os bairros onde não vale a pena ir (sem corrida, sem volta paga) e os que você prefere. O aviso aparece numa faixa própria no cartão, com outro mascote. A cor da corrida não muda.</p>
+    <div class="card">
+      <label class="sw"><span><b>Avisar sobre regiões</b><small>Faixa azul com o Bizu dormindo = região que você evita. Faixa turquesa com o Bizu em festa = região que você prefere.</small></span><input type="checkbox" id="regiaoAtiva"></label>
+      <div class="rot" style="margin-top:8px">Olhar o bairro do</div>
+      <div class="icones seg" data-campo="regiaoOnde"><button data-v="destino">Destino</button><button data-v="embarque">Embarque</button><button data-v="ambos">Os dois</button></div>
+      <button class="btn contorno" id="btnExemploRegiao" style="margin-top:12px">Ver como fica no cartão</button>
+    </div>
+    <div class="card">
+      <h3 id="regTitulo">Bairros</h3>
+      <p class="desc" id="regDesc">Os bairros das ofertas que o Bizu leu aparecem aqui, os mais frequentes primeiro.</p>
+      <div class="campo" style="margin-top:10px"><input id="regBusca" placeholder="Procurar ou adicionar um bairro" autocomplete="off" aria-label="Procurar ou adicionar um bairro"></div>
+      <div id="listaBairros"></div>
+    </div>
+  </div>
+
   <div class="sub" data-sub="meta" hidden>
     <div class="cab"><button class="voltar-sub" aria-label="Voltar">‹</button><h1>Meta de corridas</h1></div>
     <p class="cab-desc">Para quem precisa fazer um número de corridas: liberar o Comfort, subir no Uber Pro, ganhar uma promoção.</p>

@@ -60,6 +60,9 @@ object Geocodificar {
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("cidade", cidade).apply()
     }
 
+    /** Cidade onde o motorista está rodando (aprendida pelos endereços da Uber). */
+    fun cidade(ctx: Context): String? = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("cidade", null)
+
     private fun completarCidade(ctx: Context, endereco: String): String {
         val cidade = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("cidade", null)
         return if (cidade != null && !endereco.contains(cidade, ignoreCase = true)) "$endereco, $cidade" else endereco
