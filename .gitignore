@@ -26,3 +26,6 @@ package-lock.json
 
 # Token do Cloudflare (só neste PC, nunca no Git)
 .cloudflare-token*
+
+# Cache do wrangler (Cloudflare)
+.wrangler/
