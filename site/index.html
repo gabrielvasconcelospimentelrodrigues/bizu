@@ -48,7 +48,8 @@ p { margin: 0; }
 .btn svg { width: 22px; height: 22px; flex: none; }
 
 /* topo */
-header.topo { background: var(--roxo); color: var(--sobre-roxo); }
+header.topo { background: transparent; color: var(--sobre-roxo); position: relative; z-index: 6; }
+main#topo { margin-top: -76px; }
 header.topo .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 76px; }
 .marca { display: flex; align-items: center; gap: 12px; text-decoration: none; font: 800 24px var(--f-display); }
 .marca img { width: 44px; height: 44px; border-radius: 12px; }
@@ -59,7 +60,7 @@ nav.menu .btn { min-height: 44px; padding: 0 20px; font-size: 15px; box-shadow: 
 @media (max-width: 760px) { nav.menu a:not(.btn) { display: none; } }
 
 /* hero */
-.hero { background: var(--roxo); color: var(--sobre-roxo); padding: 36px 0 72px; position: relative; overflow: hidden; border-radius: 0 0 48px 48px; }
+.hero { background: var(--roxo); color: var(--sobre-roxo); padding: 112px 0 72px; position: relative; overflow: hidden; border-radius: 0 0 48px 48px; }
 .hero::before { content: ""; position: absolute; width: 760px; height: 760px; right: -160px; top: -120px; border-radius: 50%; background: radial-gradient(circle, #8B4BE6 0%, rgba(111,45,205,0) 66%); }
 .hero .wrap { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
 .hero h1 { font-size: clamp(40px, 6.2vw, 76px); font-weight: 800; line-height: 1; margin-bottom: 4px; }
@@ -191,7 +192,9 @@ details p { padding-bottom: 18px; color: var(--sub); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
 
 /* hero: cartão real com abas */
-.palco { position: relative; display: grid; justify-items: center; padding-top: 8px; }
+.palco { position: relative; display: grid; justify-items: end; padding-top: 8px; margin-right: -24px; }
+@media (max-width: 900px) { .palco { margin-right: 0; justify-items: center; } .palco .abas, .palco .ex { justify-self: center; } }
+.palco .abas, .palco .ex { justify-self: end; }
 .palco::before { content: ""; position: absolute; width: min(430px, 92%); aspect-ratio: 1; border-radius: 50%; background: var(--amarelo); top: 8%; left: 50%; transform: translateX(-50%); opacity: .95; }
 .palco .cartao { position: relative; width: min(340px, 82vw); filter: drop-shadow(0 28px 40px rgba(20,8,50,.45)); }
 .palco .cartao img { width: 100%; }
