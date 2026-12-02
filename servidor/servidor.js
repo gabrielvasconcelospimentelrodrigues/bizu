@@ -3,6 +3,8 @@
 //   GOOGLE_CLIENT_ID   ID do cliente OAuth "Web" do Google (para conferir o login com Google)
 //   RESEND_KEY         chave da Resend para mandar o código por e-mail (sem ela, o código aparece só no log)
 //   EMAIL_DE           remetente, ex.: "Bizu <nao-responda@seudominio.com.br>"
+//   APPLE_BUNDLE       br.com.bizu.app (iPhone: Sign in with Apple e assinatura)
+//   APPLE_RAIZ         caminho do certificado "Apple Root CA - G3" em PEM (apple.com/certificateauthority); sem ele, a assinatura do iPhone responde 503
 //   PACOTE             com.leitorcorridas
 //   GOOGLE_CONTA       caminho do JSON da conta de serviço do Google Play (sem isso, /validar responde 503)
 //   DADOS              arquivo onde guardar os dados (padrão: dados.json)
@@ -12,11 +14,12 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { criarPlay } from "./play.js";
 import { DIA, cuponsIniciais, estadoDoGoogle, temAcesso, validarCupom, resumo } from "./nucleo.js";
+import { criarVerificadorApple, criarVerificadorJWS, estadoDaApple, efeitoDaNotificacao } from "./apple.js";
 import { sha, novoToken, novoCodigo, emailValido, validarPerfil, criarVerificadorGoogle, criarEnvioEmail, mesmoHash } from "./login.js";
 
 const SESSAO_DIAS = 90, CODIGO_MIN = 10, CODIGO_TENTATIVAS = 5, CODIGO_INTERVALO = 60_000, CODIGO_POR_HORA = 5;
 
-export function criarApp({ play, adminToken, arquivo, agora = () => Date.now(), verificarGoogle, enviarEmail }) {
+export function criarApp({ play, adminToken, arquivo, agora = () => Date.now(), verificarGoogle, enviarEmail, verificarApple, verificarJWS, appleBundle }) {
   const vazio = () => ({ contas: {}, usuarios: {}, cupons: cuponsIniciais(), sessoes: {}, codigos: {}, suporte: [] });
   const db = { ...vazio(), ...(existsSync(arquivo || "") ? JSON.parse(readFileSync(arquivo, "utf8")) : {}) };
   const salvar = () => arquivo && writeFileSync(arquivo, JSON.stringify(db, null, 1));
@@ -43,6 +46,18 @@ export function criarApp({ play, adminToken, arquivo, agora = () => Date.now(), 
     if (nomeSugerido && !c.nome) c.nomeSugerido = nomeSugerido;
     return c;
   }
+  function contaDoApple(a, nomeSugerido) {
+    let c = Object.values(db.contas).find(x => x.appleId === a.appleId);
+    if (!c && a.email && a.emailConfirmado) c = Object.values(db.contas).find(x => x.email === a.email);
+    if (!c) {
+      if (!a.email) throw new Error("A Apple não informou seu e-mail. Entre pelo código por e-mail.");
+      c = { id: randomBytes(8).toString("hex"), email: a.email, nome: "", telefone: "", provedor: "apple", criado: agora() }; db.contas[c.id] = c;
+    }
+    c.appleId = a.appleId;
+    if (nomeSugerido && !c.nome) c.nomeSugerido = String(nomeSugerido).trim().slice(0, 80);
+    return c;
+  }
+  const donoDaApple = original => Object.entries(db.usuarios).find(([, u]) => u.loja === "apple" && u.token === original);
   const removerConta = c => {
     delete db.contas[c.id]; delete db.usuarios[c.id]; delete db.codigos[c.email];
     for (const [h, s] of Object.entries(db.sessoes)) if (s.contaId === c.id) delete db.sessoes[h];
@@ -80,6 +95,14 @@ export function criarApp({ play, adminToken, arquivo, agora = () => Date.now(), 
         const c = contaDoEmail(g.email, "google", g.nome); salvar();
         return json(res, 200, { sessao: sessaoPara(c.id), conta: publica(c) });
       }
+      if (rota === "POST /v1/login/apple") {
+        if (!verificarApple) return json(res, 503, { erro: "Login com Apple não configurado." });
+        const { idToken, nome } = await corpo(req);
+        if (!idToken) return json(res, 400, { erro: "Falta o token da Apple." });
+        let c; try { c = contaDoApple(await verificarApple(idToken), nome); } catch (e) { return json(res, 401, { erro: e.message }); }
+        salvar();
+        return json(res, 200, { sessao: sessaoPara(c.id), conta: publica(c) });
+      }
       if (rota === "POST /v1/login/email") {
         const { email: bruto } = await corpo(req), email = String(bruto || "").trim().toLowerCase();
         if (!emailValido(email)) return json(res, 400, { erro: "Digite um e-mail válido." });
@@ -110,6 +133,25 @@ export function criarApp({ play, adminToken, arquivo, agora = () => Date.now(), 
         const t = ev?.subscriptionNotification?.purchaseToken;
         const dono = t && Object.entries(db.usuarios).find(([, u]) => u.token === t);
         if (dono) { Object.assign(db.usuarios[dono[0]], estadoDoGoogle(await play.assinatura(t), { agora: agora() })); salvar(); }
+        return json(res, 200, { ok: true });
+      }
+
+      // ---- Notificações da App Store (V2): a Apple assina; conferimos a assinatura antes de mexer em qualquer coisa ----
+      if (rota === "POST /v1/apple/notificacoes") {
+        if (!verificarJWS) return json(res, 503, { erro: "App Store não configurada." });
+        let n, tx, ren;
+        try {
+          n = verificarJWS((await corpo(req)).signedPayload);
+          if (appleBundle && n.data?.bundleId !== appleBundle) throw new Error("Pacote diferente.");
+          tx = verificarJWS(n.data.signedTransactionInfo);
+          ren = n.data.signedRenewalInfo ? verificarJWS(n.data.signedRenewalInfo) : null;
+        } catch (e) { return json(res, 400, { erro: e.message }); }
+        const dono = donoDaApple(String(tx.originalTransactionId));
+        if (dono) {
+          const ef = efeitoDaNotificacao(n.notificationType, n.subtype);
+          const e = estadoDaApple(ef.revogada ? { ...tx, revocationDate: tx.revocationDate || agora() } : tx, { agora: agora(), renovacao: ren, falhou: ef.falhou });
+          Object.assign(db.usuarios[dono[0]], e); salvar();
+        }
         return json(res, 200, { ok: true });
       }
 
@@ -189,6 +231,21 @@ export function criarApp({ play, adminToken, arquivo, agora = () => Date.now(), 
           if (e.produto) play.confirmar?.(e.produto, token).catch(() => {});
           return json(res, 200, { acesso: temAcesso(db.usuarios[conta.id], agora()), ...semToken(db.usuarios[conta.id]) });
         }
+        if (rota === "POST /v1/assinatura/validar-apple") {
+          if (!completo(conta)) return json(res, 403, { erro: "Complete seu cadastro (nome e celular) antes de assinar.", codigo: "perfil" });
+          if (!verificarJWS) return json(res, 503, { erro: "App Store não configurada." });
+          let tx; try { tx = verificarJWS((await corpo(req)).transacao); } catch (e) { return json(res, 400, { erro: e.message }); }
+          if (appleBundle && tx.bundleId !== appleBundle) return json(res, 400, { erro: "Compra de outro aplicativo." });
+          const original = String(tx.originalTransactionId || "");
+          const outro = donoDaApple(original);
+          if (outro && outro[0] !== conta.id) return json(res, 409, { erro: "Essa assinatura já está em outra conta do Bizu." });
+          const e = estadoDaApple(tx, { agora: agora() });
+          if (e.estado === "nenhuma") return json(res, 200, { acesso: false, estado: "nenhuma" });
+          const antes = db.usuarios[conta.id];
+          db.usuarios[conta.id] = { ...antes, ...e, token: original, criado: antes?.criado || agora() };
+          salvar();
+          return json(res, 200, { acesso: temAcesso(db.usuarios[conta.id], agora()), ...semToken(db.usuarios[conta.id]) });
+        }
         if (rota === "GET /v1/assinatura") {
           const u = db.usuarios[conta.id]; return json(res, 200, u ? { acesso: temAcesso(u, agora()), ...semToken(u) } : { acesso: false, estado: "nenhuma" });
         }
@@ -204,6 +261,9 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const play = GOOGLE_CONTA ? criarPlay({ pacote: PACOTE, contaServico: JSON.parse(readFileSync(GOOGLE_CONTA, "utf8")) }) : null;
   const verificarGoogle = GOOGLE_CLIENT_ID ? criarVerificadorGoogle({ clientId: GOOGLE_CLIENT_ID }) : null;
   const enviarEmail = criarEnvioEmail({ chave: RESEND_KEY, de: EMAIL_DE });
-  createServer(criarApp({ play, adminToken: ADMIN_TOKEN, arquivo: DADOS, verificarGoogle, enviarEmail }))
+  const { APPLE_BUNDLE, APPLE_RAIZ } = process.env;
+  const verificarApple = APPLE_BUNDLE ? criarVerificadorApple({ clientIds: [APPLE_BUNDLE] }) : null;
+  const verificarJWS = APPLE_RAIZ ? criarVerificadorJWS({ raizPem: readFileSync(APPLE_RAIZ, "utf8") }) : null;
+  createServer(criarApp({ play, adminToken: ADMIN_TOKEN, arquivo: DADOS, verificarGoogle, enviarEmail, verificarApple, verificarJWS, appleBundle: APPLE_BUNDLE }))
     .listen(+PORTA, () => console.log(`Bizu servidor na porta ${PORTA}${play ? "" : " (sem Google Play)"}${verificarGoogle ? "" : " (sem login Google)"}${RESEND_KEY ? "" : " (e-mail só no log)"}`));
 }

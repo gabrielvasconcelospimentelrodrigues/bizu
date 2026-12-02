@@ -34,10 +34,13 @@ final class Ponte: NSObject, WKScriptMessageHandler {
     weak var web: WKWebView?
     private let arm = Armazem.compartilhado
     private var relogio: Timer?
+    private let loginApple = LoginApple()
+    private var ouvinte: Task<Void, Never>?
 
     override init() {
         super.init()
         NotificationCenter.default.addObserver(forName: .bizuAtualizar, object: nil, queue: .main) { [weak self] _ in self?.empurrar() }
+        ouvinte = Assinatura.ouvirAtualizacoes()
         relogio = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.empurrar() }
     }
 
@@ -71,12 +74,22 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         case "pausar": arm.pausar(d["v"] as? Bool ?? false)
         case "copiarTexto": UIPasteboard.general.string = d["v"] as? String
         case "pedirNotificacoes":
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .timeSensitive]) { _, _ in }
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
         case "iniciarGravacao": mostrarSeletorDeGravacao()
         case "abrirAjustes":
             if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
         case "exportar": exportar(nome: d["nome"] as? String ?? "bizu.csv", conteudo: d["v"] as? String ?? "")
-        default: break   // assinatura e login: ver Assinatura.swift / Login.swift
+        case "entrarComApple":
+            loginApple.entrar { [weak self] token, nome, erro in
+                self?.chamar("bizuLoginApple", token.isEmpty ? NSNull() : token, nome, erro.isEmpty ? NSNull() : erro)
+            }
+        case "iniciarAssinatura":
+            let plano = d["plano"] as? String ?? "mensal"
+            Task { let r = await Assinatura.comprar(plano: plano); chamar("bizuAssinaturaResultado", r.estado, r.plano, r.transacao.isEmpty ? NSNull() : r.transacao) }
+        case "restaurarCompra":
+            Task { let r = await Assinatura.restaurar(); chamar("bizuAssinaturaResultado", r.estado, r.plano.isEmpty ? NSNull() : r.plano, r.transacao.isEmpty ? NSNull() : r.transacao) }
+        case "abrirAssinaturasApple": Task { await Assinatura.gerenciar() }
+        default: break
         }
         empurrar()
     }
@@ -91,6 +104,14 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         // o seletor é um botão: tocar nele abre a folha "Iniciar transmissão"
         (seletor.subviews.compactMap { $0 as? UIButton }.first)?.sendActions(for: .allTouchEvents)
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { seletor.removeFromSuperview() }
+    }
+
+    /// Chama uma função global do JS com argumentos seguros (texto, nulo...).
+    private func chamar(_ funcao: String, _ args: Any...) {
+        let lista = args.map { a -> String in
+            (try? JSONSerialization.data(withJSONObject: a, options: [.fragmentsAllowed])).flatMap { String(data: $0, encoding: .utf8) } ?? "null"
+        }.joined(separator: ",")
+        DispatchQueue.main.async { self.web?.evaluateJavaScript("typeof \(funcao)==='function'&&\(funcao)(\(lista))", completionHandler: nil) }
     }
 
     private func exportar(nome: String, conteudo: String) {
@@ -138,7 +159,7 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         listaCapturas: () => "[]", capturaBase64: () => "",
         salvarBackup: () => {}, restaurarBackup: () => {},
         // conta e assinatura (StoreKit e Sign in with Apple)
-        loginGoogleDisponivel: () => false,
+        loginGoogleDisponivel: () => false,   // no iPhone: Apple + e-mail (o Google entra se o SDK for adicionado)
         entrarComGoogle: () => envia("entrarComGoogle"),
         entrarComApple: () => envia("entrarComApple"),
         iniciarAssinatura: (plano, dias, cupom) => envia("iniciarAssinatura", { plano, dias, cupom }),
