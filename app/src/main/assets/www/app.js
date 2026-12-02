@@ -56,13 +56,7 @@ const Store = {
   // status = aceita | interesse (esperando a Uber) | perdida (foi para outro) | cancelada | recusada | "" (aguardando)
   // valor = o que a Uber pagou de fato ("Última viagem"), quando o leitor viu; oferta = o valor oferecido
   getHistorico() {
-    if (Android) {
-      return Android.getHistorico().trim().split("\n").filter(Boolean).map(l => {
-        const [ts, valor, km, min, veredito, app, status, final, categoria] = l.split(";");
-        const pago = final ? +final : +valor;
-        return { ts: +ts, valor: pago, oferta: +valor, km: +km, min: +min, veredito, app: app || "uber", status: status || "", categoria: categoria || "" };
-      });
-    }
+    if (Android) return historicoDoCsv(Android.getHistorico());
     try { return JSON.parse(localStorage.getItem("historico") || "[]"); } catch { return []; }
   },
   registrar(item) {
@@ -76,6 +70,15 @@ const Store = {
     if (Android) Android.limparHistorico(); else localStorage.removeItem("historico");
   },
 };
+
+/** Histórico do Android (CSV: momento;valor;km;min;veredito;app;status;valorPago;categoria;...) no formato da web. */
+function historicoDoCsv(texto) {
+  return String(texto || "").trim().split("\n").filter(Boolean).map(l => {
+    const [ts, valor, km, min, veredito, app, status, final, categoria] = l.trim().split(";");
+    const pago = final ? +final : +valor;
+    return { ts: +ts, valor: pago, oferta: +valor, km: +km, min: +min, veredito, app: app || "uber", status: status || "", categoria: categoria || "" };
+  }).filter(h => h.ts > 0 && h.valor >= 0);
+}
 
 // ===== Regras (iguais ao RideEvaluator.kt) =====
 const fixosMes = c => c.fixosPeriodo === "semana" ? c.custosFixos * 52 / 12 : c.custosFixos;
@@ -174,6 +177,17 @@ addEventListener("popstate", () => {
   abrir(v.tela, true);
   if (v.tela === "crit") mostrarSub(v.sub || null, true);
 });
+/**
+ * Botão voltar do Android: primeiro fecha as janelas da conta e da assinatura (pelo próprio botão delas).
+ * Devolve true se fechou algo; false = segue o voltar normal. Janela obrigatória (sem botão de fechar) não fecha.
+ */
+window.bizuVoltar = () => {
+  for (const [id, sel] of [["ass", '.voltar-as, [data-a="fechar"]'], ["cta", ".voltar-c"]]) {
+    const j = document.getElementById(id);
+    if (j && !j.hidden) { const b = j.querySelector(sel); if (b) b.click(); return true; }
+  }
+  return false;
+};
 /** O voltar só fechou uma janela: a tela de baixo continua, então devolve a entrada do histórico. */
 function empilharDeNovo() { if (pilha.length) history.pushState({ n: pilha.length }, ""); }
 
@@ -369,7 +383,7 @@ $("vozAtiva").addEventListener("change", marcarIcones);
 $("avisoNotificacao").addEventListener("change", () => { if (Android && $("avisoNotificacao").checked) Android.pedirNotificacoes(); });
 /** Ao trocar de veículo, sugere o consumo típico (se a pessoa ainda não mudou o padrão). */
 function ajustarVeiculo(antes) {
-  const tipico = { carro: 11, moto: 35 };
+  const tipico = { carro: PADRAO.consumoKmL, moto: 35 };   // carro = o mesmo padrão dos custos
   if (tipico[crit.veiculo] && crit.consumoKmL === tipico[antes]) {
     crit.consumoKmL = tipico[crit.veiculo];
     $("consumoKmL").value = String(crit.consumoKmL);
@@ -972,8 +986,10 @@ $("arqBackup").onchange = async () => {
     if (j.app !== "bizu" && j.app !== "leitor-corridas") throw new Error("não é um backup do Bizu");
     if (j.criterios) Store.setCriterios(j.criterios);
     if (j.mensagens) Msgs.salvar(j.mensagens);
-    if (j.historicoWeb) localStorage.setItem("historico", JSON.stringify(j.historicoWeb));
-    aoRestaurar("Backup restaurado");
+    // Backup do celular traz "historico" em CSV; backup do navegador traz "historicoWeb"
+    const hist = Array.isArray(j.historicoWeb) ? j.historicoWeb : j.historico ? historicoDoCsv(j.historico) : null;
+    if (hist) localStorage.setItem("historico", JSON.stringify(hist.slice(-2000)));
+    aoRestaurar(`Backup restaurado: ${hist ? hist.length : 0} corridas no histórico`);
   } catch (e) { aviso("Não consegui restaurar: " + e.message); }
 };
 /** Chamado pelo Android depois de restaurar (ou pelo navegador). */
@@ -1114,4 +1130,13 @@ abrir("inicio", true);
 // ===== PWA (só quando aberto pelo navegador via https) =====
 if (!Android && "serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js");
+}
+
+// Android 8 a 10: a leitura do 99 e os prints precisam da captura de tela do Android 11+
+if (Android && Android.leituraPorImagem && !Android.leituraPorImagem()) {
+  for (const id of ["app99", "capturaAutomatica"]) {
+    const i = $(id); if (!i) continue;
+    i.checked = false; i.disabled = true;
+    const s = i.closest("label").querySelector("small"); if (s) s.textContent = "Precisa do Android 11 ou mais novo.";
+  }
 }

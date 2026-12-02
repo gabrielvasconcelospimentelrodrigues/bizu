@@ -283,9 +283,10 @@ class RideReaderService : AccessibilityService() {
     /** Nunca derruba o serviço por causa de uma leitura estranha: registra no diário e segue. */
     private fun processar(pacote: String, texto: String) {
         if (destruido) return
-        if (Pausa.ativa(this)) return // "Pausar" no Início: não mostra cartão nem fala
+        // Mesmo pausado, acompanha a viagem que já estava em andamento (aceite, cancelamento e valor pago)
         if (pacote == PACOTE_UBER) runCatching { acompanharUber(texto) }
             .onFailure { Diagnostico.log(this, "ERRO ao acompanhar a viagem: $it") }
+        if (Pausa.ativa(this)) return // "Pausar" no Início: não mostra cartão nem fala
         runCatching { processarOferta(pacote, texto) }
             .onFailure { Diagnostico.log(this, "ERRO ao processar [$pacote]: $it | $texto") }
     }
@@ -355,22 +356,25 @@ class RideReaderService : AccessibilityService() {
             narrador.falar(FraseVoz.montar(o, a, c, regiao), c.vozVelocidade, atrasoMs = if (c.somAtivo) 400 else 0)
     }
 
-    /**
-     * Mostra o cartão (e toca o áudio) com uma oferta de exemplo — botão "Ver exemplo" no app.
-     * A cada toque mostra outra (boa, média, ruim, no padrão de custos). Endereços fictícios.
-     */
     /** "Pausar" no Início: some com o cartão que estiver na tela. */
     fun esconderCartao() { if (::overlay.isInitialized) handler.post { overlay.esconder() } }
 
-    /** [comRegiao] = mostra também o aviso de região (botão "Ver como fica no cartão" de Ajustes → Regiões). */
-    fun mostrarExemplo(comRegiao: Boolean = false) {
+    /**
+     * Mostra o cartão (e toca o áudio) com uma oferta de exemplo — botão "Ver exemplo" no app.
+     * A cada toque mostra outra (boa, média, ruim, no padrão de custos). Endereços fictícios.
+     * [comRegiao] = mostra também o aviso de região (botão "Ver como fica no cartão" de Ajustes → Regiões).
+     * Chamado pela ponte do JS (outra thread): roda tudo na thread principal, junto com as ofertas de verdade.
+     */
+    fun mostrarExemplo(comRegiao: Boolean = false) { handler.post { if (!destruido) mostrarExemploAgora(comRegiao) } }
+
+    private fun mostrarExemploAgora(comRegiao: Boolean) {
         val (app, texto) = EXEMPLOS[exemplo++ % EXEMPLOS.size]
         val o = OfferParser.parse(texto) ?: return
         val c = Prefs.carregar(this)
         val a = RideEvaluator.avaliar(o, c, normalDa(c, app, o))
         // No exemplo, o destino conta como a primeira região marcada (para ver como fica o aviso)
         val regiao = if (!comRegiao || !c.regiaoAtiva) emptyList() else Regioes.exemplo(c, Geocodificar.cidade(this))?.let { listOf(it) } ?: emptyList()
-        handler.post { overlay.mostrar(o, a, app, c, regiao); avisarComSom(o, a, c, regiao) }
+        overlay.mostrar(o, a, app, c, regiao); avisarComSom(o, a, c, regiao)
     }
     private var exemplo = 0
 

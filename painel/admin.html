@@ -1,58 +1,261 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Admin · Bizu</title><link rel="stylesheet" href="painel.css"></head>
-<body><div class="shell">
-<aside><div class="marca"><img src="img/logo.webp" alt="">Bizu <em>ADMIN</em></div><a href="#geral" data-p="geral">Visão geral</a><a href="#usuarios" data-p="usuarios">Usuários</a><a href="#falhas" data-p="falhas">Cobranças com falha</a><a href="#planos" data-p="planos">Planos e cupons</a><a href="#suporte" data-p="suporte">Suporte</a></aside>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Admin · Bizu</title><link rel="stylesheet" href="painel.css"></head>
+<body>
+<div id="telaLogin" class="login" hidden>
+ <form class="card" id="fLogin" autocomplete="on">
+  <div class="marca"><img src="img/logo.webp" alt="">Bizu <em>ADMIN</em></div>
+  <h1>Entrar</h1><p class="sub">Use o e-mail e a senha da sua conta de admin.</p>
+  <label>E-mail<input type="email" id="lEmail" required autocomplete="username"></label>
+  <label>Senha<input type="password" id="lSenha" required autocomplete="current-password"></label>
+  <p class="erro" id="lErro" role="alert"></p>
+  <button class="btn p" type="submit" id="lBotao">Entrar</button>
+ </form>
+</div>
+<div id="telaNaoAdmin" class="login" hidden>
+ <div class="card"><h1>Esta conta não é admin</h1><p class="sub" id="naEmail"></p><button class="btn" data-sair>Sair</button></div>
+</div>
+<div class="shell" id="telaPainel" hidden>
+<aside><div class="marca"><img src="img/logo.webp" alt="">Bizu <em>ADMIN</em></div><a href="#geral" data-p="geral">Visão geral</a><a href="#usuarios" data-p="usuarios">Usuários</a><a href="#planos" data-p="planos">Planos e cupons</a><a href="#suporte" data-p="suporte">Suporte</a><a href="#falhas" data-p="falhas">Cobranças com falha</a><a href="#" data-sair class="sair">Sair</a></aside>
 <main>
-<div class="aviso" id="aviso">Dados de exemplo (nada aqui é real). <button class="btn" id="conectar" style="height:34px;margin-left:8px">Conectar ao servidor</button></div>
-<section id="geral"><h1>Visão geral</h1><p class="sub">Como está o negócio hoje.</p>
- <div class="kpis"><div class="kpi"><span>Assinantes ativos</span><b id="kAtivos">412</b><small class="ok">+18 neste mês</small></div><div class="kpi"><span>Em teste grátis</span><b id="kTeste">138</b><small id="kCupom">41 com cupom de 30 dias</small></div><div class="kpi"><span>Receita mensal (MRR)</span><b id="kMrr">R$ 4.490,80</b><small id="kMrrSub">412 × R$ 10,90</small></div><div class="kpi"><span>Conversão do teste</span><b id="kConv">61%</b><small class="ok" id="kConvSub">293 de 480 nos últimos 90 dias</small></div></div>
- <div class="grid2"><div class="card"><h2>Últimos cadastros</h2><table id="ult"><tbody></tbody></table></div><div class="card"><h2>Atenção</h2><div class="l"><span>Cobranças recusadas</span><b id="aFalhas">9</b></div><div class="l"><span>Cancelamentos</span><b id="aCanc">27</b></div><div class="l"><span>Testes que terminam em 3 dias</span><b id="aFim">34</b></div></div></div></section>
-<section id="usuarios" hidden><h1>Usuários</h1><p class="sub" id="subUsuarios">586 pessoas: 138 em teste, 412 ativas, 9 com falha e 27 canceladas.</p>
- <div class="barra"><input type="search" id="busca" placeholder="Buscar por nome ou e-mail" aria-label="Buscar usuário"><select id="filtro" aria-label="Filtrar por situação"><option value="">Todas as situações</option><option>Ativo</option><option>Teste</option><option>Falha</option><option>Cancelado</option></select></div>
- <div class="card"><table><thead><tr><th>Nome</th><th>Situação</th><th>Plano</th><th>Cadastro</th><th>Próximo passo</th></tr></thead><tbody id="tab"></tbody></table></div></section>
+<div class="aviso" id="aviso" hidden></div>
+<section id="geral"><h1>Visão geral</h1><p class="sub">Como está o Bizu hoje. <button class="btn mini" data-recarregar>Atualizar</button></p>
+ <div class="kpis">
+  <div class="kpi"><span>Total de contas</span><b id="kTotal">…</b><small id="kNovos">—</small></div>
+  <div class="kpi"><span>Em teste grátis</span><b id="kTeste">…</b><small id="kFim3">—</small></div>
+  <div class="kpi"><span>Teste acabou</span><b id="kAcabou">…</b><small>sem pagamento ainda</small></div>
+  <div class="kpi"><span>Cadastros incompletos</span><b id="kIncomp">…</b><small>entraram, mas sem nome ou celular</small></div>
+  <div class="kpi"><span>Receita mensal (MRR)</span><b>—</b><small>cobrança ainda não ligada</small></div>
+ </div>
+ <div class="grid2"><div class="card"><h2>Últimos cadastros</h2><table><tbody id="ult"></tbody></table></div><div class="card"><h2>Atenção</h2><div class="l"><span>Testes que terminam em 3 dias</span><b id="aFim">—</b></div><div class="l"><span>Novos nos últimos 7 dias</span><b id="aNovos">—</b></div><div class="l"><span>Contas suspensas</span><b id="aSusp">—</b></div><div class="l"><span>Pedidos de suporte em aberto</span><b id="aSup">—</b></div></div></div></section>
+<section id="usuarios" hidden><h1>Usuários</h1><p class="sub" id="subUsuarios">Carregando…</p>
+ <div class="barra"><input type="search" id="busca" placeholder="Buscar por nome, e-mail ou celular" aria-label="Buscar usuário"><select id="filtro" aria-label="Filtrar por situação"><option value="">Todas as situações</option><option>Em teste</option><option>Teste acabou</option><option>Sem cadastro</option><option>Suspenso</option></select></div>
+ <div class="card"><table><thead><tr><th>Nome</th><th>Situação</th><th>Cadastro</th><th>Teste até</th><th>Último acesso</th></tr></thead><tbody id="tab"></tbody></table></div></section>
 <section id="detalhe" hidden><button class="btn" onclick="location.hash='#usuarios'">‹ Voltar à lista</button><h1 id="dNome" style="margin-top:16px"></h1><p class="sub" id="dMail"></p>
- <div class="grid2"><div class="card"><h2>Assinatura</h2><div id="dAss"></div></div><div class="card"><h2>Ações do admin</h2><div style="display:flex;flex-direction:column;gap:10px"><button class="btn p" data-d="Estender teste ou acesso em 7 dias">Estender teste ou acesso em 7 dias</button><button class="btn" data-d="Aplicar cupom">Aplicar cupom</button><button class="btn" data-d="Reembolsar última cobrança">Reembolsar última cobrança</button><button class="btn perigo" data-d="Suspender acesso">Suspender acesso</button></div></div></div></section>
-<section id="suporte" hidden><h1>Suporte</h1><p class="sub">Pedidos de ajuda enviados pelo app. Responda por e-mail e marque como resolvido.</p><div class="card"><table><thead><tr><th>Quem</th><th>Assunto</th><th>Mensagem</th><th></th></tr></thead><tbody id="tabS"><tr><td colspan="4">Conecte ao servidor para ver os pedidos.</td></tr></tbody></table></div></section>
-<section id="falhas" hidden><h1>Cobranças com falha</h1><p class="sub">Quem está na carência de 3 dias antes de perder o acesso.</p><div class="card"><table><thead><tr><th>Nome</th><th>Situação</th><th>Plano</th><th>Cadastro</th><th>Próximo passo</th></tr></thead><tbody id="tabF"></tbody></table></div></section>
+ <div class="grid2"><div class="card"><h2>Conta</h2><div id="dAss"></div></div><div class="card"><h2>Ações do admin</h2><div id="dAcoes" class="acoes"></div></div></div></section>
+<section id="suporte" hidden><h1>Suporte</h1><p class="sub">Pedidos de ajuda enviados pelo app. Responda por e-mail e marque como resolvido.</p>
+ <div class="barra"><label class="chk"><input type="checkbox" id="supTodos"> Mostrar resolvidos</label></div>
+ <div class="card"><table><thead><tr><th>Quem</th><th>Assunto</th><th>Mensagem</th><th></th></tr></thead><tbody id="tabS"><tr><td colspan="4">Carregando…</td></tr></tbody></table></div></section>
+<section id="falhas" hidden><h1>Cobranças com falha</h1><p class="sub">Não disponível até ligar o Google Play.</p><div class="card"><p class="sub" style="margin:0">Quando a assinatura pelo Google Play estiver no ar, aqui vão aparecer as cobranças recusadas e quem está na carência antes de perder o acesso.</p></div></section>
 <section id="planos" hidden><h1>Planos e cupons</h1><p class="sub">Preço, teste grátis e códigos promocionais.</p>
- <div class="card"><h2>Planos</h2><table><thead><tr><th>Plano</th><th>Preço</th><th>Cobrança</th><th>Teste grátis</th><th>Por mês</th></tr></thead><tbody><tr><td><b>Bizu mensal</b></td><td>R$ 10,90</td><td>a cada mês</td><td>7 dias</td><td>R$ 10,90</td></tr><tr><td><b>Bizu anual</b></td><td>R$ 118,80</td><td>a cada ano (R$ 9,90 por mês)</td><td>7 dias</td><td>R$ 9,90</td></tr></tbody></table><p class="sub" style="margin:12px 0 0">Mudar o preço vale só para novas assinaturas. O anual custa R$ 12 a menos que 12 meses no mensal (R$ 130,80).</p></div>
- <div class="card"><h2>Cupons</h2><table><thead><tr><th>Código</th><th>Benefício</th><th>Usos</th><th>Situação</th></tr></thead><tbody><tr><td><b>BIZU30</b></td><td>30 dias de teste, em vez de 7</td><td>41 de 100</td><td><span class="tag Ativo">Ativo</span></td></tr><tr><td><b>AMIGO10</b></td><td>10% de desconto no 1º mês</td><td>17 de 50</td><td><span class="tag Ativo">Ativo</span></td></tr><tr><td><b>NATAL</b></td><td>14 dias de teste, em vez de 7</td><td>50 de 50</td><td><span class="tag Cancelado">Cancelado</span></td></tr></tbody></table></div></section>
+ <div class="card"><h2>Planos <small class="nota">preço de referência</small></h2><table><thead><tr><th>Plano</th><th>Preço</th><th>Cobrança</th><th>Teste grátis</th><th>Por mês</th></tr></thead><tbody><tr><td><b>Bizu mensal</b></td><td>R$ 10,90</td><td>a cada mês</td><td>7 dias</td><td>R$ 10,90</td></tr><tr><td><b>Bizu anual</b></td><td>R$ 118,80</td><td>a cada ano (R$ 9,90 por mês)</td><td>7 dias</td><td>R$ 9,90</td></tr></tbody></table><p class="sub" style="margin:12px 0 0">Preço de referência: a cobrança ainda não está ligada (Google Play). O preço de verdade será o cadastrado no Play Console.</p></div>
+ <div class="card"><h2>Cupons</h2><table><thead><tr><th>Código</th><th>Benefício</th><th>Usos</th><th>Situação</th><th></th></tr></thead><tbody id="tabC"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div>
+ <div class="card"><h2>Novo cupom</h2><form id="fCupom" class="form-cupom">
+  <label>Código<input id="cCodigo" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]{3,20}" placeholder="EX.: BIZU30" autocomplete="off"></label>
+  <label>Dias de teste<input id="cDias" type="number" required min="1" max="365" value="30"></label>
+  <label>Limite de usos<input id="cLimite" type="number" required min="1" value="100"></label>
+  <label class="largo">Descrição<input id="cDesc" maxlength="200" placeholder="30 dias de teste, em vez de 7"></label>
+  <button class="btn p" type="submit">Criar cupom</button>
+ </form><p class="sub" style="margin:10px 0 0">Se o código já existir, os dados dele são atualizados.</p></div></section>
 </main></div>
 <script>
-const U=[["Carlos Eduardo Lima", "carlos.lima@email.com", "Ativo", "5 set 2026", "Próx. cobrança 12 dez", "Bizu mensal"], ["Marina Souza", "marina.souza@email.com", "Teste", "28 nov 2026", "Teste até 5 dez", "Bizu mensal"], ["Roberto Alves", "roberto.alves@email.com", "Falha", "25 out 2026", "Recusada em 1 dez", "Bizu mensal"], ["Juliana Prado", "ju.prado@email.com", "Ativo", "12 ago 2026", "Próx. cobrança 19 dez", "Bizu anual"], ["Anderson Reis", "anderson.reis@email.com", "Teste", "30 nov 2026", "Teste até 7 dez", "Bizu mensal"], ["Patrícia Gomes", "paty.gomes@email.com", "Cancelado", "28 jun 2026", "Acesso até 5 dez", "Bizu mensal"], ["Felipe Barros", "felipe.barros@email.com", "Ativo", "15 out 2026", "Próx. cobrança 22 dez", "Bizu mensal"], ["Luciana Matos", "lu.matos@email.com", "Teste", "01 dez 2026", "Teste até 8 dez", "Bizu mensal"]];
-const linha=(u,i)=>`<tr class="link" tabindex="0" data-i="${i}"><td><b>${u[0]}</b><br><small style="color:var(--sub)">${u[1]}</small></td><td><span class="tag ${u[2]}">${u[2]}</span></td><td>${u[5]}</td><td>${u[3]}</td><td>${u[4]}</td></tr>`;
-function lista(){ const q=busca.value.toLowerCase(), f=filtro.value; tab.innerHTML=U.map((u,i)=>[u,i]).filter(([u])=>(!f||u[2]===f)&&(!q||(u[0]+u[1]).toLowerCase().includes(q))).map(([u,i])=>linha(u,i)).join("")||'<tr><td colspan="5" style="color:var(--sub)">Ninguém encontrado.</td></tr>'; }
-busca.oninput=filtro.onchange=lista; lista();
-tabF.innerHTML=U.map((u,i)=>[u,i]).filter(([u])=>u[2]==="Falha").map(([u,i])=>linha(u,i)).join("");
-ult.innerHTML=[7,4,1,2,6,0].map(i=>`<tr class="link" data-i="${i}"><td><b>${U[i][0]}</b></td><td>${U[i][3]}</td><td><span class="tag ${U[i][2]}">${U[i][2]}</span></td></tr>`).join("");
-document.addEventListener("click",e=>{ const r=e.target.closest("tr[data-i]"); if(r){ location.hash="#u"+r.dataset.i; } const d=e.target.closest("[data-d]"); if(d) alert(d.dataset.d+"\n\n(Protótipo: a ação real depende do servidor.)"); });
-document.addEventListener("keydown",e=>{ if(e.key==="Enter"){ const r=e.target.closest&&e.target.closest("tr[data-i]"); if(r) location.hash="#u"+r.dataset.i; } });
-const secs=[...document.querySelectorAll("main section")], abas=[...document.querySelectorAll("aside a")];
-function ir(){ let h=(location.hash||"#geral").slice(1), alvo=h;
- if(/^u\d+$/.test(h)){ const u=U[+h.slice(1)]; dNome.textContent=u[0]; dMail.textContent=u[1]+" · cliente desde "+u[3]; dAss.innerHTML=[["Plano",u[5]],["Situação",u[2]],["Próximo passo",u[4]],["Pagamento","Google Play"]].map(x=>`<div class="l"><span>${x[0]}</span><b>${x[1]}</b></div>`).join(""); alvo="detalhe"; h="usuarios"; }
- secs.forEach(s=>s.hidden=s.id!==alvo); abas.forEach(a=>a.classList.toggle("on",a.dataset.p===h)); scrollTo(0,0); }
-addEventListener("hashchange",ir); ir();
-</script>
-<script>
-/* Ligação com o servidor (pasta servidor/): endereço e senha ficam só nesta aba (sessionStorage). */
-const brl=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}), dm=ts=>ts?new Date(ts).toLocaleDateString("pt-BR",{day:"numeric",month:"short",year:"numeric"}).replace(/\./g,""):"—";
-const fonePt=t=>{const d=String(t||"").replace(/^\+55/,"").replace(/\D/g,"");return d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length===10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:d};
-const UI={teste:"Teste",ativa:"Ativo",falha:"Falha",cancelada:"Cancelado",vencida:"Cancelado"};
-async function api(c,op={}){ const [url,tok]=JSON.parse(sessionStorage.bizuApi); const r=await fetch(url.replace(/\/$/,"")+c,{...op,headers:{authorization:"Bearer "+tok,"content-type":"application/json"}}); if(r.status===401) throw new Error("Senha errada."); if(!r.ok) throw new Error("O servidor respondeu "+r.status); return r.json(); }
-async function carregar(){
-  const [r,us,cu]=await Promise.all([api("/admin/resumo"),api("/admin/usuarios"),api("/admin/cupons")]);
-  kAtivos.textContent=r.ativos; kTeste.textContent=r.emTeste; kCupom.textContent=r.comCupom+" com cupom"; kMrr.textContent=brl(r.mrr); kMrrSub.textContent=r.ativos+" assinaturas ativas";
-  kConv.textContent=r.conversao==null?"—":r.conversao+"%"; kConvSub.textContent="dos testes que já acabaram"; aFalhas.textContent=r.falhas; aCanc.textContent=r.cancelados; aFim.textContent=r.testesTerminam3Dias;
-  subUsuarios.textContent=r.total+" pessoas: "+r.emTeste+" em teste, "+r.ativos+" ativas, "+r.falhas+" com falha e "+r.cancelados+" canceladas.";
-  U.length=0; us.forEach(u=>U.push([u.nome||u.email||u.id.slice(0,8),[u.email,fonePt(u.telefone)].filter(Boolean).join(" · ")||"sem cadastro",UI[u.estado]||"Teste",dm(u.criado||u.inicio),(u.estado==="teste"?"Teste até ":u.estado==="falha"?"Recusada, acesso até ":u.estado==="cancelada"?"Acesso até ":"Próx. cobrança ")+dm(u.fim),u.plano==="anual"?"Bizu anual":"Bizu mensal"]));
-  lista(); tabF.innerHTML=U.map((u,i)=>[u,i]).filter(([u])=>u[2]==="Falha").map(([u,i])=>linha(u,i)).join("");
-  ult.innerHTML=U.slice(-6).reverse().map((u,k)=>{const i=U.indexOf(u);return `<tr class="link" data-i="${i}"><td><b>${u[0]}</b></td><td>${u[3]}</td><td><span class="tag ${u[2]}">${u[2]}</span></td></tr>`}).join("");
-  document.querySelector("#planos tbody:last-of-type").innerHTML=Object.entries(cu).map(([k,c])=>`<tr><td><b>${k}</b></td><td>${c.descricao}</td><td>${c.usos} de ${c.limite}</td><td><span class="tag ${c.ativo?"Ativo":"Cancelado"}">${c.ativo?"Ativo":"Cancelado"}</span></td></tr>`).join("");
-  try{ const sp=await api("/admin/suporte"); const AS={acesso:"Não consegue entrar",codigo:"Código não chega",cobranca:"Cobrança",outro:"Outro"}; const e=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-    tabS.innerHTML=sp.length?sp.map(t=>`<tr><td><b>${e(t.nome||t.email)}</b><br><small><a href="mailto:${e(t.email)}">${e(t.email)}</a>${t.telefone?" · "+e(fonePt(t.telefone)):""}</small></td><td>${AS[t.assunto]||"Outro"}<br><small>${dm(t.criado)}</small></td><td style="max-width:360px;white-space:pre-wrap">${e(t.mensagem)}</td><td><button class="btn" data-res="${e(t.id)}">Resolvido</button></td></tr>`).join(""):'<tr><td colspan="4">Nenhum pedido em aberto.</td></tr>'; }catch(_){}
-  document.getElementById("aviso").textContent="Conectado ao servidor.";
+"use strict";
+/* Supabase do Bizu (mesmos valores de app/src/main/assets/www/config.js). A chave anon é pública por design: quem protege os dados é o RLS + eh_admin(). */
+const SB_URL = "https://qetlpvcwwfqggprvrizb.supabase.co";
+const SB_CHAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFldGxwdmN3d2ZxZ2dwcnZyaXpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNTAxNDEsImV4cCI6MjExMTcyNjE0MX0.ggWt6sgarkW1Y95Bptr-3Kf4vCW7FZeN15ja3EPaqZc";
+const TESTE_DIAS = 7, DIA = 864e5;
+const $ = id => document.getElementById(id);
+
+/* ===== utilidades (tudo que vem do banco passa por esc antes de ir para innerHTML) ===== */
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const dm = ts => { if (!ts) return "—"; const d = new Date(ts); return isNaN(d) ? "—" : d.toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" }).replace(/\./g, ""); };
+const dmh = ts => { if (!ts) return "—"; const d = new Date(ts); return isNaN(d) ? "—" : dm(ts) + ", " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
+const fonePt = t => { const d = String(t || "").replace(/^\+55/, "").replace(/\D/g, ""); return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : String(t || ""); };
+const ehUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+
+/* ===== sessão (sessionStorage: some ao fechar a aba) ===== */
+const CHAVE_SESSAO = "bizuAdminSessao";
+function lerSessao() { try { return JSON.parse(sessionStorage.getItem(CHAVE_SESSAO)); } catch (_) { return null; } }
+function gravarSessao(j) {
+  const s = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600), email: j.user && j.user.email };
+  sessionStorage.setItem(CHAVE_SESSAO, JSON.stringify(s)); return s;
 }
-document.addEventListener("click",async e=>{ const b=e.target.closest("[data-res]"); if(!b||!sessionStorage.bizuApi) return; try{ await api("/admin/suporte/"+b.dataset.res+"/resolver",{method:"POST"}); await carregar(); }catch(x){ alert("Não consegui marcar: "+x.message); } });
-conectar.onclick=async()=>{ const url=prompt("Endereço do servidor (ex.: https://bizu.exemplo.com)"); if(!url) return; const tok=prompt("Senha do admin (ADMIN_TOKEN)"); if(!tok) return; sessionStorage.bizuApi=JSON.stringify([url,tok]); try{ await carregar(); }catch(e){ sessionStorage.removeItem("bizuApi"); alert("Não deu para conectar: "+e.message); } };
-if(sessionStorage.bizuApi) carregar().catch(()=>sessionStorage.removeItem("bizuApi"));
+class ErroSessao extends Error {}
+
+async function auth(tipo, corpo) {
+  const r = await fetch(`${SB_URL}/auth/v1/token?grant_type=${tipo}`, { method: "POST", headers: { apikey: SB_CHAVE, "content-type": "application/json" }, body: JSON.stringify(corpo) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error_description || j.msg || j.message || "Erro " + r.status);
+  return gravarSessao(j);
+}
+let renovando = null;
+async function renovar() {
+  const s = lerSessao(); if (!s || !s.refresh_token) throw new ErroSessao("Sessão expirada.");
+  if (!renovando) renovando = auth("refresh_token", { refresh_token: s.refresh_token }).catch(() => { sessionStorage.removeItem(CHAVE_SESSAO); throw new ErroSessao("Sessão expirada. Entre de novo."); }).finally(() => { renovando = null; });
+  return renovando;
+}
+async function token() {
+  let s = lerSessao(); if (!s || !s.access_token) throw new ErroSessao("Entre na sua conta.");
+  if (!s.expires_at || s.expires_at * 1000 < Date.now() + 60e3) s = await renovar();
+  return s.access_token;
+}
+async function rpc(nome, params = {}, tentou = false) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${nome}`, { method: "POST", headers: { apikey: SB_CHAVE, authorization: "Bearer " + await token(), "content-type": "application/json" }, body: JSON.stringify(params) });
+  if (r.status === 401) { if (tentou) throw new ErroSessao("Sessão expirada."); await renovar(); return rpc(nome, params, true); }
+  const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (_) { j = txt; }
+  if (!r.ok) throw new Error((j && j.message) || "Erro " + r.status);
+  return j;
+}
+async function sair() {
+  const s = lerSessao(); sessionStorage.removeItem(CHAVE_SESSAO);
+  if (s && s.access_token) fetch(`${SB_URL}/auth/v1/logout`, { method: "POST", headers: { apikey: SB_CHAVE, authorization: "Bearer " + s.access_token } }).catch(() => {});
+  dados.usuarios = []; dados.cupons = []; dados.suporte = [];
+  mostrar("telaLogin");
+}
+function tratarErro(e, acao) {
+  if (e instanceof ErroSessao) { sessionStorage.removeItem(CHAVE_SESSAO); $("lErro").textContent = e.message; mostrar("telaLogin"); return; }
+  alert((acao ? acao + ": " : "") + e.message);
+}
+
+/* ===== telas ===== */
+function mostrar(id) { ["telaLogin", "telaNaoAdmin", "telaPainel"].forEach(t => $(t).hidden = t !== id); }
+
+$("fLogin").addEventListener("submit", async ev => {
+  ev.preventDefault(); $("lErro").textContent = ""; $("lBotao").disabled = true;
+  try {
+    const em = $("lEmail").value.trim().toLowerCase();
+    await auth("password", { email: em, password: $("lSenha").value });
+    $("lSenha").value = ""; await iniciar();
+  } catch (e) { $("lErro").textContent = /invalid/i.test(e.message) ? "E-mail ou senha errados." : e.message; }
+  finally { $("lBotao").disabled = false; }
+});
+
+async function iniciar() {
+  if (!lerSessao()) { mostrar("telaLogin"); return; }
+  try {
+    const ok = await rpc("eh_admin");
+    if (ok !== true) { $("naEmail").textContent = (lerSessao() || {}).email || ""; mostrar("telaNaoAdmin"); return; }
+    mostrar("telaPainel"); ir(); await carregar();
+  } catch (e) { if (e instanceof ErroSessao) { mostrar("telaLogin"); } else { mostrar("telaLogin"); $("lErro").textContent = e.message; } }
+}
+
+/* ===== dados ===== */
+const dados = { usuarios: [], cupons: [], suporte: [] };
+const TAG = { "Em teste": "Teste", "Teste acabou": "Cancelado", "Sem cadastro": "Pendente", "Suspenso": "Falha" };
+function fimTeste(u) { const i = new Date(u.teste_inicio || u.criado).getTime(); return isNaN(i) ? null : i + (TESTE_DIAS + (u.extra_dias || 0)) * DIA; }
+function situacao(u) { if (u.suspenso) return "Suspenso"; if (!u.cadastro_completo) return "Sem cadastro"; const f = fimTeste(u); return f && Date.now() < f ? "Em teste" : "Teste acabou"; }
+const tag = s => `<span class="tag ${TAG[s] || ""}">${esc(s)}</span>`;
+const nomeDe = u => u.nome || u.email || (u.id || "").slice(0, 8);
+
+async function carregar() {
+  $("aviso").hidden = true;
+  try {
+    const [us, cu] = await Promise.all([rpc("admin_usuarios"), rpc("admin_cupons")]);
+    dados.usuarios = (us || []).map(u => ({ ...u, sit: situacao(u), fim: fimTeste(u) }));
+    dados.cupons = cu || [];
+    resumo(); lista(); cupons(); ir();
+  } catch (e) { if (e instanceof ErroSessao) return tratarErro(e); $("aviso").textContent = "Não consegui carregar os dados: " + e.message; $("aviso").hidden = false; }
+  await carregarSuporte();
+}
+async function carregarSuporte() {
+  try { dados.suporte = (await rpc("admin_suporte", { p_todos: $("supTodos").checked })) || []; suporte(); }
+  catch (e) { if (e instanceof ErroSessao) return tratarErro(e); $("tabS").innerHTML = `<tr><td colspan="4">Não consegui carregar: ${esc(e.message)}</td></tr>`; }
+}
+
+function resumo() {
+  const U = dados.usuarios, agora = Date.now(), conta = s => U.filter(u => u.sit === s).length;
+  const teste = conta("Em teste"), acabou = conta("Teste acabou"), incomp = conta("Sem cadastro"), susp = conta("Suspenso");
+  const fim3 = U.filter(u => u.sit === "Em teste" && u.fim - agora <= 3 * DIA).length;
+  const novos = U.filter(u => agora - new Date(u.criado).getTime() <= 7 * DIA).length;
+  $("kTotal").textContent = U.length; $("kNovos").textContent = novos + " novos nos últimos 7 dias";
+  $("kTeste").textContent = teste; $("kFim3").textContent = fim3 + " terminam em até 3 dias";
+  $("kAcabou").textContent = acabou; $("kIncomp").textContent = incomp;
+  $("aFim").textContent = fim3; $("aNovos").textContent = novos; $("aSusp").textContent = susp;
+  $("subUsuarios").textContent = `${U.length} contas: ${teste} em teste, ${acabou} com teste acabado, ${incomp} sem cadastro completo e ${susp} suspensas.`;
+  $("ult").innerHTML = U.slice(0, 6).map(u => `<tr class="link" tabindex="0" data-u="${esc(u.id)}"><td><b>${esc(nomeDe(u))}</b></td><td>${esc(dm(u.criado))}</td><td>${tag(u.sit)}</td></tr>`).join("") || '<tr><td style="color:var(--sub)">Ninguém ainda.</td></tr>';
+}
+
+function lista() {
+  const q = $("busca").value.trim().toLowerCase(), qd = q.replace(/\D/g, ""), f = $("filtro").value;
+  const L = dados.usuarios.filter(u => (!f || u.sit === f) && (!q || ((u.nome || "") + " " + (u.email || "")).toLowerCase().includes(q) || (qd.length >= 3 && String(u.telefone || "").replace(/\D/g, "").includes(qd))));
+  $("tab").innerHTML = L.map(u => `<tr class="link" tabindex="0" data-u="${esc(u.id)}"><td><b>${esc(nomeDe(u))}</b><br><small style="color:var(--sub)">${esc([u.email, fonePt(u.telefone)].filter(Boolean).join(" · "))}</small></td><td>${tag(u.sit)}</td><td>${esc(dm(u.criado))}</td><td>${esc(u.cadastro_completo ? dm(u.fim) : "—")}</td><td>${esc(dm(u.ultimo_acesso))}</td></tr>`).join("") || '<tr><td colspan="5" style="color:var(--sub)">Ninguém encontrado.</td></tr>';
+}
+$("busca").oninput = $("filtro").onchange = lista;
+
+function detalhe(id) {
+  const u = dados.usuarios.find(x => x.id === id);
+  if (!u) { $("dNome").textContent = dados.usuarios.length ? "Usuário não encontrado" : "Carregando…"; $("dMail").textContent = ""; $("dAss").innerHTML = ""; $("dAcoes").innerHTML = ""; return; }
+  $("dNome").textContent = nomeDe(u);
+  $("dMail").textContent = (u.email || "sem e-mail") + " · conta criada em " + dm(u.criado);
+  const linhas = [["Situação", tag(u.sit), true], ["E-mail", u.email || "—"], ["Celular", u.telefone ? fonePt(u.telefone) : "—"], ["Cadastro", dm(u.criado)], ["Último acesso", dmh(u.ultimo_acesso)],
+    ["Teste início", dm(u.teste_inicio)], ["Teste fim", u.cadastro_completo ? dm(u.fim) : "— (cadastro incompleto)"], ["Dias extras", String(u.extra_dias || 0)], ["Cupom", u.cupom || "—"], ["Pagamento", "Google Play (ainda não ligado)"]];
+  $("dAss").innerHTML = linhas.map(([k, v, html]) => `<div class="l"><span>${esc(k)}</span><b>${html ? v : esc(v)}</b></div>`).join("");
+  if (!u.cadastro_completo) { $("dAcoes").innerHTML = '<p class="sub" style="margin:0">Essa pessoa ainda não completou o cadastro (nome e celular). Estender o teste ou suspender só funciona depois disso.</p>'; return; }
+  $("dAcoes").innerHTML = `<div class="linha"><button class="btn p" data-dias="7">+7 dias</button><button class="btn" data-dias="-7">−7 dias</button></div>
+   <div class="linha"><input type="number" id="dDias" min="-365" max="365" step="1" placeholder="dias (ex.: 14 ou -3)" aria-label="Dias para somar ao teste"><button class="btn" data-dias="custom">Aplicar</button></div>
+   <button class="btn ${u.suspenso ? "p" : "perigo"}" data-suspender="${u.suspenso ? "0" : "1"}">${u.suspenso ? "Reativar acesso" : "Suspender acesso"}</button>`;
+  $("dAcoes").dataset.u = u.id;
+}
+
+function cupons() {
+  $("tabC").innerHTML = dados.cupons.map(c => `<tr><td><b>${esc(c.codigo)}</b><br><small style="color:var(--sub)">criado em ${esc(dm(c.criado))}</small></td><td>${esc(c.dias)} dias de teste${c.descricao ? "<br><small style=\"color:var(--sub)\">" + esc(c.descricao) + "</small>" : ""}</td><td>${esc(c.usos)} de ${esc(c.limite)}</td><td><span class="tag ${c.ativo ? "Ativo" : "Cancelado"}">${c.ativo ? "Ativo" : "Encerrado"}</span></td><td><button class="btn mini ${c.ativo ? "perigo" : ""}" data-cupom="${esc(c.codigo)}">${c.ativo ? "Encerrar" : "Reativar"}</button></td></tr>`).join("") || '<tr><td colspan="5" style="color:var(--sub)">Nenhum cupom ainda.</td></tr>';
+}
+
+const ASSUNTO = { acesso: "Não consegue entrar", codigo: "Código não chega", cobranca: "Cobrança", outro: "Outro" };
+function suporte() {
+  const S = dados.suporte;
+  $("aSup").textContent = S.filter(t => t.status !== "resolvido").length;
+  $("tabS").innerHTML = S.map(t => {
+    const mail = `mailto:${t.email || ""}?subject=${encodeURIComponent("Bizu - protocolo " + (t.protocolo || ""))}`;
+    const aberto = t.status !== "resolvido";
+    return `<tr><td><b>${esc(t.nome || t.email)}</b><br><small><a href="${esc(mail)}">${esc(t.email)}</a>${t.telefone ? " · " + esc(fonePt(t.telefone)) : ""}</small></td><td>${esc(ASSUNTO[t.assunto] || "Outro")}<br><small style="color:var(--sub)">${esc(dmh(t.criado))} · #${esc(t.protocolo)}</small></td><td style="max-width:360px;white-space:pre-wrap;word-break:break-word">${esc(t.mensagem)}</td><td>${aberto ? `<button class="btn mini" data-res="${esc(t.id)}">Resolvido</button>` : '<span class="tag Cancelado">Resolvido</span>'}</td></tr>`;
+  }).join("") || `<tr><td colspan="4" style="color:var(--sub)">${$("supTodos").checked ? "Nenhum pedido." : "Nenhum pedido em aberto."}</td></tr>`;
+}
+$("supTodos").onchange = carregarSuporte;
+
+/* ===== ações ===== */
+async function executar(btn, fn, acao) {
+  if (btn) btn.disabled = true;
+  try { await fn(); await carregar(); } catch (e) { tratarErro(e, acao); } finally { if (btn) btn.disabled = false; }
+}
+document.addEventListener("click", ev => {
+  const t = ev.target;
+  if (t.closest("[data-sair]")) { ev.preventDefault(); sair(); return; }
+  if (t.closest("[data-recarregar]")) { carregar(); return; }
+  const r = t.closest("tr[data-u]"); if (r) { location.hash = "#u" + r.dataset.u; return; }
+  const bd = t.closest("[data-dias]");
+  if (bd) {
+    const id = $("dAcoes").dataset.u; let d = bd.dataset.dias;
+    if (d === "custom") { d = $("dDias").value.trim(); if (!/^-?\d+$/.test(d) || +d === 0 || Math.abs(+d) > 365) { alert("Digite um número de dias entre -365 e 365 (sem ser 0)."); return; } }
+    d = parseInt(d, 10);
+    executar(bd, () => rpc("admin_estender", { p_id: id, p_dias: d }), "Não consegui mudar o teste"); return;
+  }
+  const bs = t.closest("[data-suspender]");
+  if (bs) {
+    const id = $("dAcoes").dataset.u, s = bs.dataset.suspender === "1";
+    if (!confirm(s ? "Suspender o acesso dessa pessoa ao Bizu?" : "Reativar o acesso dessa pessoa?")) return;
+    executar(bs, () => rpc("admin_suspender", { p_id: id, p_suspenso: s }), s ? "Não consegui suspender" : "Não consegui reativar"); return;
+  }
+  const bc = t.closest("[data-cupom]");
+  if (bc) {
+    const c = dados.cupons.find(x => x.codigo === bc.dataset.cupom); if (!c) return;
+    if (!confirm((c.ativo ? "Encerrar" : "Reativar") + " o cupom " + c.codigo + "?")) return;
+    executar(bc, () => rpc("admin_salvar_cupom", { p_codigo: c.codigo, p_dias: c.dias, p_limite: c.limite, p_descricao: c.descricao || "", p_ativo: !c.ativo }), "Não consegui mudar o cupom"); return;
+  }
+  const br = t.closest("[data-res]");
+  if (br) { const id = parseInt(br.dataset.res, 10); executar(br, () => rpc("admin_resolver_suporte", { p_id: id }), "Não consegui marcar como resolvido"); }
+});
+document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.closest) { const r = ev.target.closest("tr[data-u]"); if (r) location.hash = "#u" + r.dataset.u; } });
+
+$("cCodigo").addEventListener("input", e => { e.target.value = e.target.value.toUpperCase(); });
+$("fCupom").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const codigo = $("cCodigo").value.trim().toUpperCase(), dias = parseInt($("cDias").value, 10), limite = parseInt($("cLimite").value, 10), desc = $("cDesc").value.trim();
+  if (!/^[A-Z0-9_-]{3,20}$/.test(codigo)) { alert("Código: 3 a 20 letras ou números."); return; }
+  if (!(dias >= 1 && dias <= 365) || !(limite >= 1)) { alert("Confira os dias (1 a 365) e o limite (1 ou mais)."); return; }
+  const existe = dados.cupons.some(c => c.codigo === codigo);
+  if (existe && !confirm("O cupom " + codigo + " já existe. Atualizar com estes dados?")) return;
+  executar(ev.submitter, async () => { await rpc("admin_salvar_cupom", { p_codigo: codigo, p_dias: dias, p_limite: limite, p_descricao: desc, p_ativo: true }); $("fCupom").reset(); }, "Não consegui salvar o cupom");
+});
+
+/* ===== navegação ===== */
+const secs = [...document.querySelectorAll("main section")], abas = [...document.querySelectorAll("aside a[data-p]")];
+function ir() {
+  let h = (location.hash || "#geral").slice(1), alvo = h;
+  if (/^u/.test(h)) { const id = h.slice(1); if (ehUuid(id)) { detalhe(id); alvo = "detalhe"; h = "usuarios"; } else { alvo = h = "usuarios"; } }
+  if (!secs.some(s => s.id === alvo)) alvo = h = "geral";
+  secs.forEach(s => s.hidden = s.id !== alvo); abas.forEach(a => a.classList.toggle("on", a.dataset.p === h));
+}
+addEventListener("hashchange", () => { ir(); scrollTo(0, 0); });
+
+iniciar();
 </script></body></html>

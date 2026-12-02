@@ -69,7 +69,11 @@ class MainActivity : Activity() {
 
     @Deprecated("Usa o histórico do WebView")
     override fun onBackPressed() {
-        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+        // Primeiro as janelas da conta/assinatura (bizuVoltar no app.js); depois o histórico do WebView
+        web.evaluateJavascript("typeof bizuVoltar==='function'&&bizuVoltar()") { r ->
+            if (r == "true") return@evaluateJavascript
+            if (web.canGoBack()) web.goBack() else finish()
+        }
     }
 }
 
@@ -88,6 +92,10 @@ class Ponte(private val ctx: Context) {
             (ctx as? MainActivity)?.js("typeof bizuLoginGoogle==='function'&&bizuLoginGoogle(${JSONObject.quote(token)},${JSONObject.quote(erro)})")
         }
     }
+
+    /** A leitura do 99 e os prints usam a captura de tela do Android 11+. */
+    @JavascriptInterface
+    fun leituraPorImagem(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
 
     /** Se o botão do Google pode ser mostrado (o ID do cliente foi preenchido). */
     @JavascriptInterface
@@ -250,8 +258,7 @@ class Ponte(private val ctx: Context) {
     @JavascriptInterface
     fun exportarCsv(nome: String, conteudo: String): String = Exportar.csv(ctx, nome, conteudo)
 
-    /** false se a leitura de tela estiver desligada (o cartão só aparece com ela ligada). */
-    /** Exemplo com o aviso de região (Ajustes → Regiões). */
+    /** Exemplo com o aviso de região (Ajustes → Regiões). false se a leitura de tela estiver desligada. */
     @JavascriptInterface
     fun verExemploRegiao(): Boolean {
         val s = RideReaderService.instancia ?: return false
@@ -259,6 +266,7 @@ class Ponte(private val ctx: Context) {
         return true
     }
 
+    /** false se a leitura de tela estiver desligada (o cartão só aparece com ela ligada). */
     @JavascriptInterface
     fun verExemploCartao(): Boolean {
         val s = RideReaderService.instancia ?: return false

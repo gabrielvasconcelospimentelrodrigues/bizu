@@ -42,15 +42,31 @@ object Backup {
         a.startActivity(Intent.createChooser(envio, "Salvar backup em…"))
     }
 
+    /** [{ts, valor, oferta, km, min, veredito, app, status, categoria}] → linhas "momento;valor;km;min;veredito;app;status;valorPago;categoria". */
+    fun historicoDaWeb(a: JSONArray): String = buildString {
+        for (i in 0 until a.length()) {
+            val h = a.optJSONObject(i) ?: continue
+            val ts = h.optLong("ts"); if (ts <= 0) continue
+            val pago = h.optDouble("valor", 0.0)
+            val oferta = h.optDouble("oferta", pago).takeUnless { it.isNaN() } ?: pago
+            val final = if (oferta != pago) pago.toString() else ""
+            append(listOf(ts, oferta, h.optDouble("km", 0.0), h.optInt("min"), h.optString("veredito"),
+                h.optString("app", "uber"), h.optString("status"), final, h.optString("categoria")).joinToString(";")).append('\n')
+        }
+    }
+
     /** Restaura a partir do arquivo escolhido. Devolve a mensagem para mostrar ao motorista. */
     fun restaurar(ctx: Context, uri: Uri): String = runCatching {
         val texto = ctx.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
         val j = JSONObject(texto)
         require(j.optString("app") in setOf("bizu", "leitor-corridas")) { "esse arquivo não é um backup do Bizu" }
         j.optJSONObject("criterios")?.let { Prefs.salvar(ctx, Prefs.deJson(it)) }
-        j.optString("historico", "").takeIf { it.isNotBlank() }?.let { Historico.substituir(ctx, it) }
+        // Backup do celular traz "historico" em CSV; backup do navegador traz "historicoWeb" (lista de objetos)
+        val historico = j.optString("historico", "").takeIf { it.isNotBlank() }
+            ?: j.optJSONArray("historicoWeb")?.let { historicoDaWeb(it) }
+        historico?.let { Historico.substituir(ctx, it) }
         j.optJSONArray("mensagens")?.let { a -> Mensagens.salvar(ctx, List(a.length()) { a.getString(it) }) }
-        val linhas = j.optString("historico").lines().count { it.isNotBlank() }
+        val linhas = historico.orEmpty().lines().count { it.isNotBlank() }
         "Backup restaurado: critérios, mensagens e $linhas corridas no histórico"
     }.getOrElse { "Não consegui restaurar: ${it.message}" }
 }

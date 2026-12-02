@@ -1,7 +1,7 @@
 // Bizu — assinatura: 7 dias grátis, depois R$ 10,90/mês ou R$ 118,80/ano (R$ 9,90/mês).
 // ATENÇÃO: a cobrança real (Google Play Billing) ainda não está ligada. Enquanto não existir a ponte
 // Android.iniciarAssinatura(plano, dias, cupom), tudo é SIMULADO no aparelho (localStorage) e o app
-// NÃO bloqueia ninguém (ENFORCAR = false). Os cupons abaixo também são só de teste: o certo é validar no servidor.
+// NÃO bloqueia ninguém (ENFORCAR = false). Os cupons ficam no Supabase (tabela cupons): o app só pergunta se um código vale.
 (function () {
   const ENFORCAR = false;
   // Endereço do servidor (pasta servidor/). Vazio = tudo local, sem validar a compra nem os cupons de verdade.
@@ -12,7 +12,6 @@
   const OBRIGATORIO = !!(SERVIDOR || (CFGA.supabaseUrl && CFGA.supabaseChave));
   const DIAS_TESTE = 7, CARENCIA = 3;
   const PRECO = { mensal: 10.90, anual: 118.80 };
-  const CUPONS = { BIZU30: 30 };
   const DIA = 864e5, KEY = "bizuAssinatura", VISTA = "bizuOfertaVista";
   const B = window.Android;
   const api = (caminho, corpo) => {
@@ -52,6 +51,7 @@
   const L = (k, v) => `<div class="l"><span>${k}</span><b>${v}</b></div>`;
   const acesso = s => {
     const agora = Date.now();
+    if (s.suspenso) return false;
     if (s.estado === "teste" || s.estado === "ativa" || s.estado === "cancelada") return agora < s.fim;
     if (s.estado === "falha") return agora < s.fim + CARENCIA * DIA;
     return false;
@@ -76,7 +76,7 @@
           <div class="passo-t"><i style="background:#12A150"></i><div><b>Hoje</b><span>Você libera o Bizu completo: cartão, lucro, histórico e backup.</span></div></div>
           <div class="passo-t"><i style="background:#F5B100"></i><div><b>${fmt(aviso)}</b><span>Eu te aviso antes do teste acabar.</span></div></div>
           <div class="passo-t"><i style="background:#6F2DCD"></i><div><b>${fmt(fim)}</b><span>${cobra}</span></div></div></div>
-        ${ctx.cupomAberto ? `<div class="campo-as"><input id="inCupom" aria-label="Código do cupom" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off"><button class="sec" style="padding:0 18px" data-a="cupom-ok">Aplicar</button></div>${ctx.erro ? `<p class="erro-as" role="alert">${ctx.erro}</p>` : ""}` : ""}
+        ${ctx.cupomAberto ? `<div class="campo-as"><input id="inCupom" aria-label="Código do cupom" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off"><button class="sec" style="padding:0 18px" data-a="cupom-ok">Aplicar</button></div>${ctx.erro ? `<p class="erro-as" role="alert">${String(ctx.erro).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";")}</p>` : ""}` : ""}
         <button class="cta" data-a="pagar">Começar ${d} dias grátis</button>
         <p class="mini">Cobrança pelo Google Play. Cancele quando quiser em Assinaturas.</p>
         <div class="linhas"><button class="link" data-a="cupom">${ctx.cupom ? "Trocar cupom" : "Tem um cupom?"}</button><button class="link" data-a="restaurar">Restaurar compra</button>
@@ -138,6 +138,11 @@
         ${r.length ? `<div class="quadro">${r.map(p => L(fmt(p.ts), `${brl(p.valor)} · ${p.plano}`)).join("")}</div>` : '<p class="sub">Nenhum pagamento ainda. Durante o teste grátis nada é cobrado.</p>'}
         <p class="mini">Os recibos oficiais ficam no Google Play, em Pagamentos e assinaturas.</p></div></div>`;
     },
+    suspensa() {
+      return `<div class="tela">${topo("dormindo", "", true)}<div class="corpo"><h1>Sua conta está suspensa</h1>
+        <p class="sub">O acesso ao Bizu foi pausado pela equipe. Se acha que é engano, fale com o suporte que a gente resolve.</p>
+        <button class="cta roxo" data-a="suporte" style="margin-top:auto">Falar com o suporte</button></div></div>`;
+    },
     acabou() {
       return `<div class="tela">${topo("dormindo", "", true)}<div class="corpo"><h1>Seu teste acabou</h1><p class="sub">O Bizu foi dormir. Assine para ele voltar a ler as ofertas e dar o palpite certo.</p>${planosHTML()}
         <button class="cta" data-a="pagar" style="margin-top:auto">Assinar agora</button><button class="link" data-a="restaurar">Restaurar compra</button>
@@ -149,9 +154,11 @@
 
   /** Início do teste guardado no servidor (1º cadastro). Sair/entrar ou reinstalar não dá um teste novo. */
   const inicioDoServidor = () => { const c = window.Bizu && Bizu.conta && Bizu.conta(); return c && c.testeInicio ? Math.min(c.testeInicio, Date.now()) : null; }; // relógio do servidor pode estar adiantado
+  const diasDoServidor = () => { const c = window.Bizu && Bizu.conta && Bizu.conta(); return c && c.testeDias ? c.testeDias : 0; };
   function gravarTeste() {
     const ini = inicioDoServidor() || Date.now();
-    const s = { estado: "teste", plano: ctx.plano, inicio: ini, fim: ini + ctx.dias * DIA, cupom: ctx.cupom, pagamentos: [] };
+    const d = Math.max(ctx.dias, diasDoServidor());
+    const s = { estado: "teste", plano: ctx.plano, inicio: ini, fim: ini + d * DIA, cupom: ctx.cupom, pagamentos: [] };
     gravar(s); abrir("aprovado");
   }
   function iniciar() {
@@ -180,19 +187,35 @@
     fechar, oferta: () => abrir("oferta", { cupomAberto: false }), minha: () => abrir("minha"), recibos: () => abrir("recibos"), trocar: () => abrir("trocar"), cancelar: () => abrir("cancelar"),
     pagar: () => {
       // Cobrança ainda desligada (ENFORCAR = false): com o cadastro feito, o teste grátis começa direto.
-      const ir = () => (OBRIGATORIO && !ENFORCAR ? gravarTeste() : abrir("pagamento"));
+      const ir = () => {
+        const ini = inicioDoServidor(), acabou = ini && Date.now() >= ini + Math.max(ctx.dias, diasDoServidor()) * DIA;
+        if (OBRIGATORIO && !ENFORCAR && !acabou) return gravarTeste();
+        if (B && B.iniciarAssinatura) return abrir("pagamento");
+        aviso("A assinatura é feita pelo app Bizu no Android, pelo Google Play.");
+      };
       if (window.Bizu && Bizu.servidor) Bizu.garantirConta(ir); else ir();
     }, confirmar: iniciar,
     cupom: () => { ctx.cupomAberto = !ctx.cupomAberto; ctx.erro = ""; desenhar(); const i = $i(); i && i.focus(); },
     "cupom-ok": async () => {
       const c = ($i().value || "").trim().toUpperCase();
-      let r = CUPONS[c] ? { ok: true, dias: CUPONS[c] } : { ok: false, erro: "Esse cupom não existe ou já venceu." };
-      if (SERVIDOR) { try { r = await api("/v1/cupom", { codigo: c }); } catch { r = { ok: false, erro: "Sem internet para conferir o cupom." }; } }
+      if (!c) return;
+      let r = { ok: false, erro: "Para usar um cupom, entre na sua conta." };
+      const conferir = async () => {
+        try { r = SERVIDOR ? await api("/v1/cupom", { codigo: c }) : await Bizu.api("/v1/cupom", { codigo: c }); }
+        catch { r = { ok: false, erro: "Sem internet para conferir o cupom." }; }
+      };
+      if (SERVIDOR) await conferir();
+      else if (window.Bizu && Bizu.servidor) {
+        // O cupom fica gravado na conta: precisa estar logado e com cadastro
+        if (!(Bizu.conta() || {}).perfilCompleto) { el.hidden = true; return Bizu.garantirConta(() => { abrir("oferta", { cupomAberto: true }); const i = $i(); if (i) i.value = c; }); }
+        await conferir();
+      }
       if (r.ok) { ctx.cupom = c; ctx.dias = r.dias; ctx.cupomAberto = false; ctx.erro = ""; } else ctx.erro = r.erro || "Esse cupom não existe ou já venceu.";
       desenhar();
     },
-    "trocar-ok": () => { const s = ler(); s.plano = ctx.plano; gravar(s); abrir("minha"); },
-    "cancelar-ok": () => { const s = ler(); s.estado = "cancelada"; gravar(s); abrir("minha"); },
+    "trocar-ok": () => { if (ler().estado === "ativa" && B && B.abrirAssinaturasPlay) { aviso("Troque o plano no Google Play"); return B.abrirAssinaturasPlay(); } const s = ler(); s.plano = ctx.plano; gravar(s); abrir("minha"); },
+    "cancelar-ok": () => { if (ler().estado === "ativa" && B && B.abrirAssinaturasPlay) { aviso("Cancele no Google Play, em Assinaturas"); return B.abrirAssinaturasPlay(); } const s = ler(); s.estado = "cancelada"; gravar(s); abrir("minha"); },
+    suporte: () => { if (window.Bizu && Bizu.abrirSuporte) Bizu.abrirSuporte("acesso"); },
     gerenciar: () => { if (B && B.abrirAssinaturasPlay) B.abrirAssinaturasPlay(); else window.open("https://play.google.com/store/account/subscriptions", "_blank"); },
     restaurar: () => { if (B && B.restaurarCompra) B.restaurarCompra(); else aviso("Nenhuma compra encontrada nesta conta"); },
   };
@@ -201,7 +224,7 @@
   el.addEventListener("click", e => {
     const b = e.target.closest("[data-a]"); if (!b) return;
     const [a, v] = b.dataset.a.split(":");
-    if (a === "plano") { ctx.plano = v; if (ctx.tela === "trocar") { desenhar(); } else desenhar(); }
+    if (a === "plano") { ctx.plano = v; desenhar(); }
     else if (a === "forma") { ctx.forma = v; desenhar(); }
     else if (acoes[a]) acoes[a]();
   });
@@ -215,19 +238,16 @@
     if (!b) { b = document.createElement("button"); b.id = "bannerAss"; b.onclick = () => abrir("minha"); ini.prepend(b); }
     b.className = s.estado === "falha" ? "alerta" : ""; b.innerHTML = `<span>${texto}</span><span class="ver">${s.estado === "nenhuma" ? "Começar" : "Ver plano"}</span>`;
   }
-  const crit = null; // "Minha assinatura" agora é um item do menu de Ajustes (app.js)
-  if (crit) {
-    const c = document.createElement("div"); c.className = "card";
-    c.innerHTML = '<h3>Minha assinatura</h3><p class="desc">Plano, teste grátis, pagamentos e recibos.</p><button class="btn sec" id="btnMinhaAss">Abrir minha assinatura</button>';
-    crit.prepend(c); c.querySelector("button").onclick = () => abrir("minha");
-  }
 
   function verificar() {
     const s = ler();
-    if (s.estado === "teste" && Date.now() >= s.fim && !(B && B.iniciarAssinatura)) { s.estado = "ativa"; s.fim += s.plano === "anual" ? 365 * DIA : 30 * DIA; (s.pagamentos = s.pagamentos || []).push({ ts: Date.now(), valor: PRECO[s.plano], plano: s.plano }); gravar(s); }
+    if (s.estado === "teste" && Date.now() >= s.fim && !(B && B.iniciarAssinatura)) { s.estado = "vencida"; gravar(s); }  // navegador: não há cobrança, o teste só termina
+    if (window.Bizu && Bizu.atualizarConta) Bizu.atualizarConta();   // cupom, dias de cortesia e suspensão vêm da conta
     if (SERVIDOR && s.estado !== "nenhuma") sincronizar().then(ok => { if (ok) atualizarBanner(); });                  // o servidor é a fonte da verdade
     else if (B && B.restaurarCompra && s.estado !== "nenhuma" && Date.now() >= s.fim) B.restaurarCompra();           // confere no Google Play
     atualizarBanner();
+    if (s.suspenso) { if (el.hidden || ctx.tela !== "suspensa") abrir("suspensa"); return; }
+    if (ctx.tela === "suspensa" && !el.hidden) fechar();
     if (ENFORCAR && !acesso(s) && el.hidden) abrir("acabou");
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) verificar(); });
@@ -237,15 +257,21 @@
   const jaVista = () => { try { return localStorage.getItem(VISTA) === "1"; } catch { return true; } };
   // Conta lida do servidor: o teste segue a data de lá (não começa de novo).
   document.addEventListener("bizu-conta", e => {
-    const c = e.detail, s = ler();
-    if (!c || !c.testeInicio || !c.perfilCompleto || (s.estado !== "nenhuma" && s.estado !== "teste")) return;
-    const d = s.estado === "teste" && s.inicio && s.fim ? Math.round((s.fim - s.inicio) / DIA) : DIAS_TESTE;
-    if (s.estado === "teste" && Math.abs(s.inicio - c.testeInicio) < 60e3) return;
-    const ini = Math.min(c.testeInicio, Date.now());
-    gravar({ ...s, estado: "teste", plano: s.plano || ctx.plano, inicio: ini, fim: ini + d * DIA, pagamentos: s.pagamentos || [] });
+    const c = e.detail; let s = ler();
+    if (!c) return;
+    if (!!c.suspenso !== !!s.suspenso) { s = { ...s, suspenso: !!c.suspenso }; gravar(s); verificar(); }
+    if (!c.testeInicio || !c.perfilCompleto || !["nenhuma", "teste", "vencida"].includes(s.estado)) return;   // pago: quem manda é a loja
+    const ini = Math.min(c.testeInicio, Date.now()), fim = ini + (c.testeDias || DIAS_TESTE) * DIA;
+    const estado = Date.now() < fim ? "teste" : "vencida";
+    if (s.estado === estado && s.inicio === ini && s.fim === fim) return;
+    gravar({ ...s, estado, plano: s.plano || ctx.plano, inicio: ini, fim, cupom: c.cupom || s.cupom || null, pagamentos: s.pagamentos || [] });
     atualizarBanner();
   });
   const ofertar = () => {
+    if (OBRIGATORIO && navigator.onLine === false && !(window.Bizu && Bizu.logado())) {
+      aviso("Sem internet: o cadastro fica para quando você conectar.");
+      window.addEventListener("online", ofertar, { once: true }); return;
+    }
     // Cadastro obrigatório: sem conta, ninguém usa o app (com teste salvo no aparelho, só pede para entrar de novo).
     if (OBRIGATORIO && window.Bizu && !Bizu.logado()) { if (ler().estado === "nenhuma") abrir("oferta"); else Bizu.garantirConta(() => {}); return; }
     if (OBRIGATORIO && window.Bizu && !(Bizu.conta() || {}).perfilCompleto) { Bizu.garantirConta(() => {}); return; }

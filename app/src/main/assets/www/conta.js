@@ -45,12 +45,13 @@
   const celular = t => { const d = String(t || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, ""); return d ? "+55" + d : ""; };
   async function contaSupa() {
     const s = lerSes();
-    const r = await supa(`/rest/v1/perfis?id=eq.${encodeURIComponent(s.uid)}&select=nome,telefone,teste_inicio`);
+    const r = await supa(`/rest/v1/perfis?id=eq.${encodeURIComponent(s.uid)}&select=nome,telefone,teste_inicio,extra_dias,suspenso,cupom`);
     if (r.s === 401) { guardar(""); guardarConta(null); return { _s: 401, codigo: "login" }; }
     if (r.s !== 200) return { _s: r.s, erro: "Não consegui falar com o servidor." };
     const p = (r.j || [])[0] || {};
     return { _s: 200, email: s.email, nome: p.nome || "", telefone: p.telefone || "", perfilCompleto: !!(p.nome && p.telefone),
-      testeInicio: p.teste_inicio ? Date.parse(p.teste_inicio) : null }; // gravado pelo servidor no 1º cadastro
+      testeInicio: p.teste_inicio ? Date.parse(p.teste_inicio) : null, // gravado pelo servidor no 1º cadastro
+      testeDias: 7 + (p.extra_dias || 0), suspenso: !!p.suspenso, cupom: p.cupom || null }; // cupom e cortesia do admin somam dias
   }
   async function entrouSupa(r, erro) {
     if (r.s !== 200 || !r.j || !r.j.access_token) return { _s: r.s, erro };
@@ -100,6 +101,11 @@
       return r.s >= 200 && r.s < 300 ? { _s: 200 } : { _s: r.s, erro: "Não consegui apagar agora." };
     }
     if (caminho === "/v1/conta") return contaSupa();
+    if (caminho === "/v1/cupom") {
+      const r = await supa("/rest/v1/rpc/usar_cupom", { p_codigo: corpo.codigo });
+      if (r.s === 200) { const c = await contaSupa(); if (c._s === 200) guardarConta(c); return { _s: 200, ok: true, dias: r.j }; }
+      return { _s: r.s, ok: false, erro: (r.j && r.j.message) || "Não consegui conferir o cupom." };
+    }
     if (caminho === "/v1/sair") { await supa("/auth/v1/logout", {}); return { _s: 200 }; }
     return { _s: 404 };
   }
@@ -331,5 +337,12 @@
   renderCard();
 
   function abrirSuporte(assunto) { ctx.assunto = assunto || "outro"; ctx.de2 = "fora"; ctx.msg = ""; abrir("suporte"); }
-  window.Bizu = { abrirSuporte, servidor: ATIVO ? (SERVIDOR || SUPA) : "", api, garantirConta: garantir, logado: () => !!sessao(), conta: lerConta };
+  /** Relê a conta (dias de teste, cupom, suspensão) no máximo a cada 10 minutos. Sem internet, fica com a que já tem. */
+  let relida = 0;
+  async function atualizarConta() {
+    if (!ATIVO || !sessao() || Date.now() - relida < 600000) return;
+    relida = Date.now();
+    try { const c = await api("/v1/conta"); if (c._s === 200) guardarConta(c); } catch {}
+  }
+  window.Bizu = { abrirSuporte, servidor: ATIVO ? (SERVIDOR || SUPA) : "", api, garantirConta: garantir, logado: () => !!sessao(), conta: lerConta, atualizarConta };
 })();
