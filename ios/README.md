@@ -3,8 +3,9 @@
 Mesma interface do Android (a pasta `web/app`, dentro de um WebView) e a mesma regra de avaliação
 (`BizuCore`, port em Swift do `OfferParser`/`RideEvaluator`/`BizuDiz`/`Tarifas`).
 
-> **Nada daqui foi compilado ainda.** Foi escrito sem Mac/Xcode. O primeiro `xcodegen` + Build vai mostrar erros
-> pequenos de compilação; é esperado. O que já foi testado: o servidor (`servidor/`, 27 testes) e o JavaScript.
+> **Compila sem Mac:** a cada mudança, um Mac do GitHub roda os testes do `BizuCore` e compila o app e a extensão
+> sem assinatura (`.github/workflows/ios.yml`, grátis em repositório público). Ainda **não foi testado num iPhone**:
+> para isso é preciso a conta Apple Developer (TestFlight).
 
 ## Como o iPhone lê a oferta (diferente do Android)
 O iOS não tem "serviço de acessibilidade" que leia outro app. O jeito permitido é a **gravação de tela**:
