@@ -457,7 +457,7 @@ const semAcento = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowe
 let bairrosCache = null;
 function bairrosVistos() {
   if (!bairrosCache) bairrosCache = Android && Android.bairrosVistos ? lerJson(() => Android.bairrosVistos()) : {};
-  return { cidade: bairrosCache.cidade || "", bairros: bairrosCache.bairros || [] };
+  return { cidade: bairrosCache.cidade || "", bairros: bairrosCache.bairros || [], baixando: !!bairrosCache.baixando };
 }
 /** Marcações da cidade atual: {nome: "evitar" | "preferir"} */
 function marcasCidade(cidade) {
@@ -474,21 +474,23 @@ function marcarBairro(cidade, nome, tipo) {
   r[k] = m; crit.regioes = r; mudou(true);
 }
 function renderRegioes() {
-  const { cidade, bairros } = bairrosVistos();
+  const { cidade, bairros, baixando } = bairrosVistos();
+  // Baixando a lista do mapa: confere de novo daqui a pouco, se a tela ainda estiver aberta
+  if (baixando) setTimeout(() => { if ($("listaBairros").offsetParent) { bairrosCache = null; renderRegioes(); } }, 4000);
   $("regTitulo").textContent = cidade ? `Bairros de ${cidade}` : "Bairros";
   if (!cidade) {
     $("regDesc").textContent = "O Bizu descobre sua cidade e os bairros na primeira oferta da Uber que ler. Depois disso a lista aparece aqui.";
     $("listaBairros").innerHTML = ""; $("regBusca").parentElement.hidden = true; return;
   }
   $("regBusca").parentElement.hidden = false;
-  $("regDesc").textContent = "Os bairros das ofertas que o Bizu leu aparecem aqui, os mais frequentes primeiro. Se trocar de cidade, a lista muda sozinha.";
+  $("regDesc").textContent = (baixando ? "Baixando os bairros da cidade… " : "") + "Os bairros que mais aparecem nas suas ofertas vêm primeiro. Procure qualquer bairro da cidade na busca.";
   const marcas = marcasCidade(cidade), busca = semAcento($("regBusca").value);
-  const lista = bairros.map(b => ({ nome: b.nome, n: b.n }));
+  const lista = bairros.map(b => ({ nome: b.nome, n: b.n, mapa: !!b.mapa }));
   // Marcados que ainda não apareceram em oferta (digitados) também entram
   Object.keys(marcas).forEach(nome => { if (!lista.some(b => semAcento(b.nome) === semAcento(nome))) lista.push({ nome, n: 0 }); });
   const tipoDe = nome => { const k = Object.keys(marcas).find(x => semAcento(x) === semAcento(nome)); return k ? marcas[k] : ""; };
   let itens = lista.filter(b => !busca || semAcento(b.nome).includes(busca));
-  itens.sort((a, b) => (tipoDe(b.nome) ? 1 : 0) - (tipoDe(a.nome) ? 1 : 0) || b.n - a.n);
+  itens.sort((a, b) => (tipoDe(b.nome) ? 1 : 0) - (tipoDe(a.nome) ? 1 : 0) || b.n - a.n || a.nome.localeCompare(b.nome, "pt-BR"));
   const digitado = $("regBusca").value.trim();
   const novo = digitado.length >= 3 && !lista.some(b => semAcento(b.nome) === semAcento(digitado));
   const linha = (nome, sub) => { const t = tipoDe(nome);
@@ -496,7 +498,7 @@ function renderRegioes() {
       <div class="tri" data-b="${escH(nome)}" role="group" aria-label="${escH(nome)}">${[["evitar", "Evitar"], ["", "—"], ["preferir", "Prefiro"]].map(([v, r]) =>
         `<button data-v="${v}" class="${t === v ? "sel" : ""}" aria-pressed="${t === v}"${v ? "" : ' aria-label="Sem marcação"'}>${r}</button>`).join("")}</div></div>`; };
   $("listaBairros").innerHTML = (novo ? linha(digitado, "adicionar este bairro") : "") +
-    itens.slice(0, busca ? 60 : 40).map(b => linha(b.nome, b.n ? `${b.n} ${b.n === 1 ? "oferta" : "ofertas"}` : "digitado por você")).join("") ||
+    itens.slice(0, busca ? 60 : 40).map(b => linha(b.nome, b.n ? `${b.n} ${b.n === 1 ? "oferta" : "ofertas"}` : b.mapa ? "ainda sem oferta" : "digitado por você")).join("") ||
     `<p class="desc">${busca ? "Nenhum bairro com esse nome." : "Ainda nenhum bairro. Eles aparecem conforme as ofertas chegam."}</p>`;
 }
 $("listaBairros").addEventListener("click", e => {

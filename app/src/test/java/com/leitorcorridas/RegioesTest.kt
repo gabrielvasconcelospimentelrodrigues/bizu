@@ -63,4 +63,16 @@ class RegioesTest {
         assertEquals(";;;UberX;8.9;16;0.0;Shopping Park;Cidade Jardim",
             Historico.extra(oferta, "Shopping Park", "Cidade Jardim"))
     }
+
+    @Test fun corridaParaOutraCidadeNaoTrocaACidade() {
+        assertEquals("Uberlândia", Regioes.cidadeDaMaioria(listOf("Uberlandia", "Uberlândia", "Araguari")))
+        assertEquals("Araguari", Regioes.cidadeDaMaioria(listOf("Uberlândia", "Araguari", "Araguari")))
+        assertEquals("Araguari", Regioes.cidadeDaMaioria(listOf("Uberlândia", "Araguari"))) // empate: a mais recente
+        assertNull(Regioes.cidadeDaMaioria(emptyList()))
+    }
+
+    @Test fun bairrosDoMapa() {
+        assertEquals(listOf("Água Limpa", "Brasil", "Tibery"),
+            Regioes.limparNomes(listOf("Tibery", "Brasil", "Uberlândia", "tibery ", " Água Limpa", "", "AB"), cid))
+    }
 }

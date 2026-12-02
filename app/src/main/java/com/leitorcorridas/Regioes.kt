@@ -78,6 +78,14 @@ object Regioes {
         }.sortedBy { if (it.tipo == "evitar") 0 else 1 }
     }
 
+    /** A cidade que mais aparece (sem ligar para acento); empate: a mais recente. Devolve a grafia mais recente. */
+    fun cidadeDaMaioria(recentes: List<String>): String? {
+        if (recentes.isEmpty()) return null
+        val conta = recentes.groupingBy { normalizar(it) }.eachCount()
+        val max = conta.values.max()
+        return recentes.asReversed().first { conta[normalizar(it)] == max }
+    }
+
     // ===== Bairros vistos (a lista dos Ajustes se monta sozinha, por cidade) =====
     private const val PREFS = "regioes_vistas"
 
@@ -112,14 +120,92 @@ object Regioes {
         }
     }
 
-    /** {"cidade": "Uberlândia", "bairros": [{"nome": "Tibery", "n": 12}, ...]} da cidade atual (mais vistos primeiro). */
+    /**
+     * {"cidade": "Uberlândia", "baixando": false, "bairros": [{"nome": "Tibery", "n": 12}, {"nome": "Morumbi", "n": 0, "mapa": true}]}
+     * Primeiro os vistos nas ofertas (mais vistos primeiro), depois os do mapa que ainda não apareceram.
+     */
     fun vistosJson(ctx: Context): String {
         val cidade = Geocodificar.cidade(ctx) ?: return JSONObject().put("cidade", "").put("bairros", JSONArray()).toString()
         semearDoDiario(ctx, cidade)
+        baixarBairros(ctx, cidade)
         val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val j = runCatching { JSONObject(p.getString(normalizar(cidade), "{}")!!) }.getOrDefault(JSONObject())
+        val k = normalizar(cidade)
+        val j = runCatching { JSONObject(p.getString(k, "{}")!!) }.getOrDefault(JSONObject())
         val lista = j.keys().asSequence().map { it to j.optInt(it) }.sortedByDescending { it.second }
             .fold(JSONArray()) { arr, (nome, n) -> arr.put(JSONObject().put("nome", nome).put("n", n)) }
-        return JSONObject().put("cidade", cidade).put("bairros", lista).toString()
+        val vistos = j.keys().asSequence().map(::normalizar).toMutableSet()
+        val mapa = runCatching { JSONArray(p.getString("mapa:$k", "[]")!!) }.getOrDefault(JSONArray())
+        for (i in 0 until mapa.length()) {
+            val nome = mapa.optString(i)
+            if (vistos.add(normalizar(nome))) lista.put(JSONObject().put("nome", nome).put("n", 0).put("mapa", true))
+        }
+        return JSONObject().put("cidade", cidade).put("baixando", baixando.contains(k)).put("bairros", lista).toString()
+    }
+
+    // ===== Todos os bairros da cidade, do mapa (OpenStreetMap), uma vez por cidade =====
+    private val fila = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val baixando = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private const val UA = "Bizu/1.0 (app pessoal de motorista)"
+    private val SERVIDORES = listOf(
+        "https://overpass-api.de/api/interpreter",
+        "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    )
+
+    /** Baixa em segundo plano. Já baixou: não faz nada (refaz depois de 90 dias). Falhou: tenta de novo depois de 1 hora. */
+    fun baixarBairros(ctx: Context, cidade: String) {
+        val k = normalizar(cidade)
+        val p = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val agora = System.currentTimeMillis()
+        if (p.contains("mapa:$k") && agora - p.getLong("mapaEm:$k", 0) < 90L * 86_400_000) return
+        if (agora - p.getLong("mapaTentou:$k", 0) < 3_600_000) return
+        if (!baixando.add(k)) return
+        p.edit().putLong("mapaTentou:$k", agora).apply()
+        fila.execute {
+            try {
+                val nomes = buscarNoMapa(cidade)
+                if (nomes.isNotEmpty()) p.edit().putString("mapa:$k", JSONArray(nomes).toString()).putLong("mapaEm:$k", agora).apply()
+                android.util.Log.i("LEITOR", "regiões: ${nomes.size} bairros do mapa")
+            } catch (e: Exception) {
+                android.util.Log.w("LEITOR", "regiões: mapa falhou: $e")
+            } finally { baixando.remove(k) }
+        }
+    }
+
+    private fun get(url: String, corpo: String? = null): String {
+        val con = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+            setRequestProperty("User-Agent", UA); setRequestProperty("Accept-Language", "pt-BR")
+            connectTimeout = 10_000; readTimeout = 60_000
+            if (corpo != null) { requestMethod = "POST"; doOutput = true; outputStream.use { it.write(corpo.toByteArray()) } }
+        }
+        return con.inputStream.bufferedReader().use { it.readText() }
+    }
+
+    /** Retângulo da cidade pelo Nominatim, depois os bairros dentro dele pelo Overpass (tenta dois servidores). */
+    private fun buscarNoMapa(cidade: String): List<String> {
+        val enc = { s: String -> java.net.URLEncoder.encode(s, "UTF-8") }
+        val r = JSONArray(get("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&featureType=city&city=" + enc(cidade)))
+        if (r.length() == 0) return emptyList()
+        val bb = r.getJSONObject(0).getJSONArray("boundingbox") // sul, norte, oeste, leste
+        val caixa = "(${bb.getString(0)},${bb.getString(2)},${bb.getString(1)},${bb.getString(3)})"
+        val filtro = """["place"~"^(suburb|neighbourhood|quarter)$"]$caixa;"""
+        val q = "[out:json][timeout:50];(node$filtro way$filtro rel$filtro);out tags;"
+        var erro: Exception? = null
+        for (s in SERVIDORES) {
+            try { return nomesDoMapa(get(s, "data=" + enc(q)), cidade) } catch (e: Exception) { erro = e }
+        }
+        throw erro ?: IllegalStateException("sem servidor")
+    }
+
+    /** Nomes únicos (sem repetir por acento), em ordem alfabética, sem a própria cidade. */
+    private fun nomesDoMapa(json: String, cidade: String): List<String> {
+        val el = JSONObject(json).getJSONArray("elements")
+        return limparNomes((0 until el.length()).mapNotNull { el.getJSONObject(it).optJSONObject("tags")?.optString("name") }, cidade)
+    }
+
+    fun limparNomes(nomes: List<String>, cidade: String): List<String> {
+        val vistos = mutableSetOf(normalizar(cidade))
+        return nomes.map { it.trim() }
+            .filter { it.length in 3..60 && vistos.add(normalizar(it)) }
+            .sortedWith(compareBy(java.text.Collator.getInstance(java.util.Locale("pt", "BR"))) { it })
     }
 }

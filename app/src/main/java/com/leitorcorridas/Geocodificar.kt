@@ -51,14 +51,25 @@ object Geocodificar {
     // ===== Cidade: o 99 às vezes manda o endereço sem a cidade =====
     private const val PREFS = "mapa"
 
-    /** Aprende a cidade pelo último pedaço de endereços completos (ex.: "..., Tibery, Uberlândia"). */
+    /**
+     * Aprende a cidade pelo último pedaço de endereços completos (ex.: "..., Tibery, Uberlândia").
+     * Vale a cidade que mais apareceu nos últimos [RECENTES] endereços: uma corrida para outra cidade não troca tudo.
+     */
     fun aprenderCidade(ctx: Context, endereco: String?) {
         val partes = endereco?.split(',')?.map { it.trim() } ?: return
         if (partes.size < 3) return
         val cidade = partes.last()
-        if (cidade.length in 3..40 && cidade.none(Char::isDigit))
-            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("cidade", cidade).apply()
+        if (cidade.length !in 3..40 || cidade.any(Char::isDigit)) return
+        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val recentes = (p.getString("recentes", "")!!.split('|').filter { it.isNotBlank() } + cidade).takeLast(RECENTES)
+        val antes = p.getString("cidade", null)
+        val agora = Regioes.cidadeDaMaioria(recentes) ?: return
+        p.edit().putString("recentes", recentes.joinToString("|")).putString("cidade", agora).apply()
+        if (antes == null || Regioes.normalizar(antes) != Regioes.normalizar(agora)) Regioes.baixarBairros(ctx, agora)
     }
+
+    private const val RECENTES = 20
+
 
     /** Cidade onde o motorista está rodando (aprendida pelos endereços da Uber). */
     fun cidade(ctx: Context): String? = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("cidade", null)
