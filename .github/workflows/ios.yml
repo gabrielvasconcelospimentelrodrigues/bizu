@@ -1,0 +1,47 @@
+# Compila o app de iPhone num Mac do GitHub (grátis em repositório público), sem assinatura e sem conta Apple.
+# Serve para achar e corrigir erros de compilação antes de existir um Mac ou a conta de desenvolvedor.
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", "app/src/main/assets/www/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Testes do núcleo (BizuCore)
+        working-directory: ios/BizuCore
+        run: swift test
+
+      - name: Gerar o projeto (XcodeGen)
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen
+
+      - name: Compilar o app e a extensão (sem assinatura)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project Bizu.xcodeproj -scheme Bizu -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+
+      - name: Guardar o log da compilação
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: ios/build.log
+          if-no-files-found: ignore
