@@ -59,11 +59,11 @@ nav.menu .btn { min-height: 44px; padding: 0 20px; font-size: 15px; box-shadow: 
 @media (max-width: 760px) { nav.menu a:not(.btn) { display: none; } }
 
 /* hero */
-.hero { background: var(--roxo); color: var(--sobre-roxo); padding: 28px 0 88px; position: relative; overflow: hidden; border-radius: 0 0 48px 48px; }
+.hero { background: var(--roxo); color: var(--sobre-roxo); padding: 36px 0 72px; position: relative; overflow: hidden; border-radius: 0 0 48px 48px; }
 .hero::before { content: ""; position: absolute; width: 760px; height: 760px; right: -160px; top: -120px; border-radius: 50%; background: radial-gradient(circle, #8B4BE6 0%, rgba(111,45,205,0) 66%); }
 .hero .wrap { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
-.hero h1 { font-size: clamp(40px, 6vw, 68px); font-weight: 800; }
-.hero h1 em { font-style: normal; color: var(--amarelo); }
+.hero h1 { font-size: clamp(44px, 6.6vw, 80px); font-weight: 800; line-height: .98; }
+.hero h1 em { font-style: normal; color: var(--sobre-amarelo); background: var(--amarelo); padding: 0 .14em; border-radius: .16em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .hero .lide { margin-top: 20px; font-size: 19px; max-width: 34ch; color: rgba(255,255,255,.92); font-weight: 500; }
 .hero .acoes { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 14px; }
 .hero .nota { margin-top: 18px; font-size: 14px; color: rgba(255,255,255,.82); font-weight: 600; }
@@ -167,6 +167,78 @@ footer h3 { font: 800 14px var(--f-corpo); letter-spacing: .06em; text-transform
 footer a { color: #fff; }
 footer .legal { border-top: 1px solid #342A52; padding-top: 20px; color: #9F94BE; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+
+/* hero: cartão real com abas */
+.palco { position: relative; display: grid; justify-items: center; padding-top: 8px; }
+.palco::before { content: ""; position: absolute; width: min(430px, 92%); aspect-ratio: 1; border-radius: 50%; background: var(--amarelo); top: 8%; left: 50%; transform: translateX(-50%); opacity: .95; }
+.palco .cartao { position: relative; width: min(340px, 82vw); filter: drop-shadow(0 28px 40px rgba(20,8,50,.45)); }
+.palco .cartao img { width: 100%; }
+.cartao .tela { display: none; } .cartao .tela[data-on="1"] { display: block; }
+.abas { position: relative; display: flex; gap: 8px; margin-top: 22px; padding: 6px; border-radius: 30px; background: rgba(20,8,50,.35); }
+.abas button { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: transparent; color: #fff; font: 800 15px var(--f-corpo); cursor: pointer; }
+.abas button i { width: 14px; height: 14px; border-radius: 50%; display: block; }
+.abas button[aria-selected="true"] { background: #fff; color: #1E1633; }
+.palco .ex { position: relative; margin-top: 12px; font-size: 12.5px; color: rgba(255,255,255,.8); }
+@media (max-width: 380px) { .abas button { padding: 0 11px; font-size: 14px; } }
+
+/* celular interativo */
+.celular { position: relative; width: min(350px, 100%); border-radius: 48px; padding: 11px; background: #1E1633; box-shadow: 0 34px 70px rgba(30,22,51,.32), inset 0 0 0 2px #3A2D5C; margin-inline: auto; }
+.celular::before { content: ""; position: absolute; z-index: 3; top: 20px; left: 50%; width: 84px; height: 22px; margin-left: -42px; border-radius: 12px; background: #1E1633; }
+.vidro { position: relative; height: 660px; border-radius: 38px; overflow: hidden; background: #F5F2FB; }
+.vidro .pane { position: absolute; inset: 0 0 74px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; opacity: 0; visibility: hidden; transform: translateX(18px); transition: opacity .28s, transform .28s, visibility .28s; padding-top: 30px; }
+.vidro .pane::-webkit-scrollbar { display: none; }
+.vidro .pane[data-on="1"] { opacity: 1; visibility: visible; transform: none; }
+.vidro .pane img { width: 100%; display: block; }
+.vidro .nav { position: absolute; inset: auto 0 0 0; height: 74px; background: #fff; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px 8px; }
+.vidro .nav button { border: 0; background: none; display: grid; justify-items: center; align-content: center; gap: 2px; border-radius: 18px; font: 700 11.5px var(--f-corpo); color: #6B6485; cursor: pointer; }
+.vidro .nav button svg { width: 22px; height: 22px; }
+.vidro .nav button[aria-selected="true"] { color: var(--roxo-esc); background: #EFE8FB; }
+.dica { margin-top: 14px; text-align: center; font-size: 13.5px; font-weight: 700; color: var(--sub); display: flex; align-items: center; justify-content: center; gap: 8px; }
+.dica i { width: 22px; height: 34px; border: 2px solid var(--sub); border-radius: 12px; position: relative; display: block; }
+.dica i::after { content: ""; position: absolute; left: 50%; top: 6px; width: 4px; height: 8px; margin-left: -2px; border-radius: 2px; background: var(--sub); animation: rola 1.6s ease-in-out infinite; }
+@keyframes rola { 0%,100% { transform: translateY(0); opacity: 1; } 60% { transform: translateY(8px); opacity: .3; } }
+.celular.curto .vidro { height: auto; }
+.dois { display: grid; grid-template-columns: .8fr 1.2fr; gap: 56px; align-items: center; }
+.dois.inverso { grid-template-columns: 1.2fr .8fr; }
+@media (max-width: 860px) { .dois, .dois.inverso { grid-template-columns: 1fr; gap: 36px; } .dois.inverso .celular { order: -1; } }
+.pontos { margin-top: 26px; display: grid; gap: 14px; }
+.ponto { display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding: 14px; border-radius: 20px; border: 2px solid transparent; cursor: pointer; text-align: left; background: none; font: inherit; color: inherit; width: 100%; transition: background .2s, border-color .2s; }
+.ponto:hover { background: var(--card); }
+.ponto[aria-pressed="true"] { background: var(--card); border-color: var(--roxo); box-shadow: var(--sombra); }
+.ponto .ico { width: 44px; height: 44px; border-radius: 14px; background: var(--roxo-claro); display: grid; place-items: center; color: var(--roxo); }
+.ponto .ico svg { width: 22px; height: 22px; }
+:root[data-theme="dark"] .ponto .ico { color: #CDB8F7; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ponto .ico { color: #CDB8F7; } }
+.ponto h3 { font-size: 21px; margin-bottom: 4px; }
+.ponto p { color: var(--sub); font-size: 16px; }
+.sim-sec { background: var(--roxo-claro); border-radius: 48px; width: min(1180px, 100% - 24px); margin-inline: auto; padding: 72px 0; }
+.sim-sec .sim { margin-top: 0; box-shadow: var(--sombra); }
+.sim .valor, .sim .num b { transition: color .2s; }
+.sim .selo.pop { animation: pop .35s ease-out; }
+@keyframes pop { 0% { transform: scale(.7); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes sobe { from { transform: translateY(26px); opacity: .35; } to { transform: none; opacity: 1; } }
+@keyframes entra-cartao { from { transform: translateY(40px) rotate(-3deg) scale(.94); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes troca { from { transform: translateX(34px) rotate(2deg); opacity: .3; } to { transform: none; opacity: 1; } }
+@keyframes flutua { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes preenche { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.hero h1 { animation: sobe .7s .05s both; } .hero .lide { animation: sobe .7s .18s both; } .hero .acoes { animation: sobe .7s .3s both; } .hero .nota { animation: sobe .7s .4s both; }
+.palco .cartao { animation: entra-cartao .9s .2s cubic-bezier(.2,.9,.3,1.1) both; }
+.cartao .tela[data-on="1"] { animation: troca .45s cubic-bezier(.2,.9,.3,1) both; }
+.palco::before { animation: flutua 7s ease-in-out infinite; }
+.chip { position: absolute; z-index: 2; background: #fff; color: #1E1633; font: 800 14px var(--f-corpo); padding: 8px 14px; border-radius: 16px; box-shadow: 0 10px 24px rgba(20,8,50,.3); animation: flutua 5s ease-in-out infinite; white-space: nowrap; }
+.chip b { color: #178A4C; }
+.chip.c1 { left: -6%; top: 34%; } .chip.c2 { right: -4%; top: 58%; animation-delay: -2.2s; }
+@media (max-width: 520px) { .chip.c1 { left: -2%; } .chip.c2 { right: -2%; } .chip { font-size: 12.5px; padding: 6px 11px; } }
+.abas button { position: relative; overflow: hidden; }
+.abas button .barra { position: absolute; left: 12px; right: 12px; bottom: 3px; height: 3px; border-radius: 2px; background: var(--roxo); transform-origin: left; transform: scaleX(0); }
+.abas.rodando button[aria-selected="true"] .barra { animation: preenche 4.5s linear forwards; }
+.rev { transition: transform .7s cubic-bezier(.2,.8,.2,1), opacity .7s; }
+.rev.antes { transform: translateY(30px); opacity: .45; }
+.passo, .recurso { transition: transform .25s, box-shadow .25s; }
+.passo:hover, .recurso:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(40,20,80,.14); }
+.passo img { animation: flutua 6s ease-in-out infinite; } .passo:nth-child(2) img { animation-delay: -2s; } .passo:nth-child(3) img { animation-delay: -4s; }
+.confianca img { animation: flutua 5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .rev.antes { transform: none; opacity: 1; } }
 </style>
 </head>
 <body>
@@ -174,7 +246,7 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 20px; color: #9F94BE
   <div class="wrap">
     <a class="marca" href="#topo" aria-label="Bizu, início"><img src="img/logo_branco.webp" alt="" width="44" height="44">Bizu</a>
     <nav class="menu" aria-label="Principal">
-      <a href="#como">Como funciona</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a>
+      <a href="#app">O app</a><a href="#como">Como funciona</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a>
       <a class="btn btn-amarelo" href="#baixar">Baixar o app</a>
     </nav>
   </div>
@@ -187,14 +259,66 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 20px; color: #9F94BE
       <h1>O palpite certo antes de <em>aceitar</em> a corrida.</h1>
       <p class="lide">O Bizu lê a oferta da Uber ou do 99, desconta o seu custo e mostra um semáforo em segundos. Você decide, com a conta na mão.</p>
       <div class="acoes">
-        <a class="btn btn-amarelo" href="#baixar">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.6v16.8c0 .5.5.8.9.5l14-8.4a.6.6 0 0 0 0-1L5.9 3.1c-.4-.3-.9 0-.9.5z"/></svg>Baixar no Google Play</a>
-        <a class="btn btn-contorno" href="#planos">Ver planos</a>
+        <a class="btn btn-amarelo" href="#baixar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.6v16.8c0 .5.5.8.9.5l14-8.4a.6.6 0 0 0 0-1L5.9 3.1c-.4-.3-.9 0-.9.5z"/></svg>Baixar no Google Play</a>
+        <a class="btn btn-contorno" href="#app">Ver o app por dentro</a>
       </div>
       <p class="nota">Só para Android. 7 dias grátis para testar.</p>
     </div>
+    <div class="palco">
+      <span class="chip c1" aria-hidden="true">R$ 2,22 por km</span>
+      <span class="chip c2" aria-hidden="true">Lucro <b>+R$ 9,17</b></span>
+      <div class="cartao" id="cartaoHero" aria-live="polite">
+        <div class="tela" data-k="verde" data-on="1"><img src="img/cartao-verde.webp" alt="Cartão do Bizu em verde: corrida boa, R$ 22,40, lucro de R$ 9,17. O Bizu diz: pode ir." width="900" height="1334"></div>
+        <div class="tela" data-k="amarelo" data-on="0"><img src="img/cartao-amarelo.webp" alt="Cartão do Bizu em amarelo: corrida média, R$ 14,90, lucro de R$ 1,80. O Bizu diz: o lucro está apertado." width="900" height="1334"></div>
+        <div class="tela" data-k="vermelho" data-on="0"><img src="img/cartao-vermelho.webp" alt="Cartão do Bizu em vermelho: corrida ruim, R$ 8,90, prejuízo de R$ 0,93. O Bizu diz: melhor passar." width="900" height="1376"></div>
+      </div>
+      <div class="abas rodando" role="tablist" aria-label="Veja os três vereditos">
+        <button role="tab" aria-selected="true" data-k="verde"><i style="background:var(--verde)"></i>Verde<span class="barra"></span></button>
+        <button role="tab" aria-selected="false" data-k="amarelo"><i style="background:var(--media)"></i>Amarelo<span class="barra"></span></button>
+        <button role="tab" aria-selected="false" data-k="vermelho"><i style="background:var(--ruim)"></i>Vermelho<span class="barra"></span></button>
+      </div>
+      <p class="ex">Cartões de exemplo do app, com endereços e valores ilustrativos.</p>
+    </div>
+  </div>
+</div>
+
+<section id="app">
+  <div class="wrap dois">
+    <div>
+      <div class="celular" id="celular"><div class="vidro"><div class="pane" data-k="inicio" data-on="1"><img src="img/tela-inicio.webp" alt="Aba Início do Bizu: leitura ligada, última oferta, lucro e meta do dia, últimos 7 dias, Uber e 99 lado a lado." width="780" height="2765"></div><div class="pane" data-k="historico" data-on="0"><img src="img/tela-historico.webp" alt="Aba Histórico do Bizu: ofertas mostradas, aceitas e recusadas, com resumo por período." width="780" height="3736"></div><div class="pane" data-k="mensagens" data-on="0"><img src="img/tela-mensagens.webp" alt="Aba Mensagens do Bizu: frases prontas para copiar e colar no chat." width="780" height="2602"></div><div class="pane" data-k="ajustes" data-on="0"><img src="img/tela-ajustes.webp" alt="Aba Ajustes do Bizu: apps, veículo, metas, custos, alertas, cartão e áudio." width="780" height="2552"></div><nav class="nav" aria-label="Abas do app de exemplo"><button aria-selected="true" data-k="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button><button aria-selected="false" data-k="historico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Histórico</button><button aria-selected="false" data-k="mensagens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.7 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg>Mensagens</button><button aria-selected="false" data-k="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Ajustes</button></nav></div></div>
+      <p class="dica"><i aria-hidden="true"></i>Toque nas abas e role a tela do celular</p>
+    </div>
+    <div>
+      <p class="rotulo">O app por dentro</p>
+      <h2>Sua conta do dia, sem planilha.</h2>
+      <p class="intro">Depois de pagar combustível, manutenção e custos fixos, quanto sobrou de verdade? Escolha uma aba e veja.</p>
+      <div class="pontos"><button class="ponto" aria-pressed="true" data-k="inicio"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span><h3>Início</h3><p>Lucro e meta do dia, a última oferta, os 7 dias e o duelo Uber contra 99.</p></span></button><button class="ponto" aria-pressed="false" data-k="historico"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span><span><h3>Histórico</h3><p>Ofertas mostradas, aceitas e recusadas, com resumo por período e planilha para exportar.</p></span></button><button class="ponto" aria-pressed="false" data-k="mensagens"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.7 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg></span><span><h3>Mensagens</h3><p>Frases prontas para copiar e mandar ao passageiro, com atalho na notificação.</p></span></button><button class="ponto" aria-pressed="false" data-k="ajustes"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></span><span><h3>Ajustes</h3><p>Seu carro, suas metas e seus custos. O Bizu aprende o que é bom para você.</p></span></button></div>
+    </div>
+  </div>
+</section>
+
+<section id="como">
+  <div class="wrap">
+    <p class="rotulo">Como funciona</p>
+    <h2>Três segundos entre a oferta e a sua decisão.</h2>
+    <p class="intro">O Bizu fica em segundo plano. Quando uma chamada aparece, ele faz a conta por você.</p>
+    <div class="passos">
+      <article class="passo"><img src="img/lupa.webp" alt="" width="84" height="84"><span class="n">1</span><h3>Ele lê a oferta</h3><p>Valor, distância, tempo, nota do passageiro e paradas, direto da tela da Uber ou do 99.</p></article>
+      <article class="passo"><img src="img/ativo.webp" alt="" width="84" height="84"><span class="n">2</span><h3>Ele faz a conta</h3><p>Compara com o seu custo real: combustível, manutenção e custos fixos. O que sobra é o seu lucro.</p></article>
+      <article class="passo"><img src="img/verde.webp" alt="" width="84" height="84"><span class="n">3</span><h3>Você vê e ouve o veredito</h3><p>Um cartão por cima do app mostra verde, amarelo ou vermelho. Se quiser, o Bizu também fala o resumo.</p></article>
+    </div>
+  </div>
+</section>
+
+<section style="padding:0 0 84px">
+  <div class="sim-sec">
+    <div class="wrap dois inverso">
+      <div>
+        <p class="rotulo">Faça a conta</p>
+        <h2>Mexa nos números e veja o semáforo mudar.</h2>
+        <p class="intro">É a mesma lógica do app: a pior nota entre R$ por km e R$ por hora decide a cor, e corrida que dá prejuízo fica vermelha.</p>
+      </div>
     <div class="sim" role="group" aria-labelledby="simT">
-      <img class="mascote" src="img/ativo.webp" alt="" width="112" height="112">
       <h2 id="simT">Experimente: uma oferta de exemplo</h2>
       <div class="faixa-v" id="faixaV" aria-live="polite">
         <div class="selo" id="selo" aria-hidden="true">✓</div>
@@ -213,18 +337,6 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 20px; color: #9F94BE
       </div>
       <p class="rodape">Simulação com as faixas padrão do app (R$ 1,40 a R$ 2,00 por km, R$ 25 a R$ 40 por hora) e custo de R$ 1,31 por km. No app, você ajusta tudo ao seu carro.</p>
     </div>
-  </div>
-</div>
-
-<section id="como">
-  <div class="wrap">
-    <p class="rotulo">Como funciona</p>
-    <h2>Três segundos entre a oferta e a sua decisão.</h2>
-    <p class="intro">O Bizu fica em segundo plano. Quando uma chamada aparece, ele faz a conta por você.</p>
-    <div class="passos">
-      <article class="passo"><img src="img/lupa.webp" alt="" width="84" height="84"><span class="n">1</span><h3>Ele lê a oferta</h3><p>Valor, distância, tempo, nota do passageiro e paradas, direto da tela da Uber ou do 99.</p></article>
-      <article class="passo"><img src="img/ativo.webp" alt="" width="84" height="84"><span class="n">2</span><h3>Ele faz a conta</h3><p>Compara com o seu custo real: combustível, manutenção e custos fixos. O que sobra é o seu lucro.</p></article>
-      <article class="passo"><img src="img/verde.webp" alt="" width="84" height="84"><span class="n">3</span><h3>Você vê e ouve o veredito</h3><p>Um cartão por cima do app mostra verde, amarelo ou vermelho. Se quiser, o Bizu também fala o resumo.</p></article>
     </div>
   </div>
 </section>
@@ -264,7 +376,8 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 20px; color: #9F94BE
     <p class="rotulo">Planos</p>
     <h2>Teste 7 dias grátis. Depois, escolha como pagar.</h2>
     <p class="intro">Um plano só, com tudo liberado. Cancele quando quiser, antes do fim do teste, e não paga nada.</p>
-    <div class="aviso-app" role="note">
+    <div class="dois inverso" style="align-items:start;margin-top:28px"><div>
+    <div class="aviso-app" role="note" style="margin-top:0">
       <img src="img/festa.webp" alt="" width="64" height="64">
       <div><b>A assinatura é feita dentro do app.</b><span>Baixe o Bizu no Google Play, entre com sua conta e escolha o plano. Este site não vende nem cobra.</span></div>
     </div>
@@ -292,6 +405,9 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 20px; color: #9F94BE
         <li>Escolha mensal ou anual. <span>A cobrança é feita pelo Google Play, só depois do teste.</span></li>
       </ol>
       <p style="margin-top:14px;color:var(--sub);font-size:15px">Tem um cupom? Digite no app, na hora de assinar.</p>
+    </div>
+    </div>
+    <div class="celular curto"><div class="vidro"><img src="img/app-teste.webp" alt="Tela de assinatura do app: 7 dias grátis, plano mensal de R$ 10,90 ou anual de R$ 9,90 por mês." width="780" height="920"></div></div>
     </div>
     <div class="cta-baixar" id="baixar">
       <a class="btn btn-amarelo" href="https://play.google.com/store/apps/details?id=com.leitorcorridas" rel="noopener">
@@ -346,7 +462,7 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 20px; color: #9F94BE
     var v = Math.max(nk, nh); if (lucro <= 0) v = 2;
     var cores = [["var(--verde)", "#fff", "✓", "Boa corrida"], ["var(--media)", "#2B2000", "!", "Corrida média"], ["var(--ruim)", "#fff", "✕", "Corrida ruim"]];
     var f = $("faixaV"); f.style.setProperty("--c-v", cores[v][0]); f.style.setProperty("--t-v", cores[v][1]);
-    $("selo").textContent = cores[v][2]; $("vTxt").textContent = cores[v][3]; $("vValor").textContent = brl(valor);
+    var _s = $("selo"); if (_s.textContent !== cores[v][2]) { _s.classList.remove("pop"); void _s.offsetWidth; _s.classList.add("pop"); } _s.textContent = cores[v][2]; $("vTxt").textContent = cores[v][3]; $("vValor").textContent = brl(valor);
     function num(id, txt, n) { var e = $(id); e.dataset.c = NOMES[n]; e.firstElementChild.textContent = txt; }
     num("nKm", brl(porKm), nk); num("nHora", brl(porHora), nh); num("nLucro", (lucro < 0 ? "-" : "") + brl(Math.abs(lucro)), nl);
     var m = [];
@@ -357,6 +473,20 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 20px; color: #9F94BE
   }
   ["iValor", "iKm", "iMin"].forEach(function (id) { $(id).addEventListener("input", atualizar); });
   atualizar();
+
+  var abas = document.querySelectorAll('.abas button'), telas = document.querySelectorAll('#cartaoHero .tela'), grupo = document.querySelector('.abas'), ordem = ['verde', 'amarelo', 'vermelho'], idx = 0, timer = null;
+  function mostrarCartao(k) { abas.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.k === k)); }); telas.forEach(function (t) { t.dataset.on = t.dataset.k === k ? '1' : '0'; }); grupo.classList.remove('rodando'); void grupo.offsetWidth; if (timer) grupo.classList.add('rodando'); }
+  abas.forEach(function (b) { b.addEventListener('click', function () { clearInterval(timer); timer = null; mostrarCartao(b.dataset.k); idx = ordem.indexOf(b.dataset.k); }); });
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) { timer = setInterval(function () { idx = (idx + 1) % 3; mostrarCartao(ordem[idx]); }, 4500); } else { grupo.classList.remove('rodando'); }
+  var panes = document.querySelectorAll('#celular .pane'), botoes = document.querySelectorAll('#celular .nav button'), pontos = document.querySelectorAll('.ponto');
+  function irApp(k) { panes.forEach(function (p) { p.dataset.on = p.dataset.k === k ? '1' : '0'; if (p.dataset.k === k) p.scrollTop = 0; }); botoes.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.k === k)); }); pontos.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.k === k)); }); }
+  botoes.forEach(function (b) { b.addEventListener('click', function () { irApp(b.dataset.k); }); });
+  pontos.forEach(function (b) { b.addEventListener('click', function () { irApp(b.dataset.k); }); });
+  if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var alvos = document.querySelectorAll('section h2, .rotulo, .passo, .recurso, .plano, .como-assinar, details, .celular, .sim, .aviso-app');
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.remove('antes'); io.unobserve(e.target); } }); }, { threshold: .12 });
+    alvos.forEach(function (a) { var r = a.getBoundingClientRect(); a.classList.add('rev'); if (r.top > window.innerHeight) { a.classList.add('antes'); io.observe(a); } });
+  }
 })();
 </script>
 </body>
