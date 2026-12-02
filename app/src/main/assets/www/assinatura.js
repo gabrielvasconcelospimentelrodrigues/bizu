@@ -14,6 +14,8 @@
   const PRECO = { mensal: 10.90, anual: 118.80 };
   const DIA = 864e5, KEY = "bizuAssinatura", VISTA = "bizuOfertaVista";
   const B = window.Android;
+  // iPhone: a compra e a cobrança são da App Store (StoreKit); não mostramos Pix nem cupom do Bizu (regra da Apple).
+  const IOS = window.BIZU_PLATAFORMA === "ios", LOJA = IOS ? "App Store" : "Google Play";
   const api = (caminho, corpo) => {
     const h = { "content-type": "application/json" }; let t = ""; try { t = localStorage.getItem("bizuSessao") || ""; } catch {}
     if (t) h.authorization = "Bearer " + t;
@@ -23,7 +25,7 @@
   async function sincronizar(token) {
     if (!SERVIDOR) return false;
     try {
-      const r = token ? await api("/v1/assinatura/validar", { token, cupom: ctx.cupom || (ler().cupom || "") }) : await api("/v1/assinatura");
+      const r = token ? await (IOS ? api("/v1/assinatura/validar-apple", { transacao: token }) : api("/v1/assinatura/validar", { token, cupom: ctx.cupom || (ler().cupom || "") })) : await api("/v1/assinatura");
       if (!r || !r.estado) return false;
       if (r.estado === "nenhuma") { const s = ler(); if (s.estado !== "nenhuma") { s.estado = "vencida"; gravar(s); } return true; }
       gravar({ ...ler(), estado: r.estado, plano: r.plano, inicio: r.inicio, fim: r.extraAte && r.extraAte > r.fim ? r.extraAte : r.fim, cupom: r.cupom || null });
@@ -78,8 +80,8 @@
           <div class="passo-t"><i style="background:#6F2DCD"></i><div><b>${fmt(fim)}</b><span>${cobra}</span></div></div></div>
         ${ctx.cupomAberto ? `<div class="campo-as"><input id="inCupom" aria-label="Código do cupom" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off"><button class="sec" style="padding:0 18px" data-a="cupom-ok">Aplicar</button></div>${ctx.erro ? `<p class="erro-as" role="alert">${String(ctx.erro).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";")}</p>` : ""}` : ""}
         <button class="cta" data-a="pagar">Começar ${d} dias grátis</button>
-        <p class="mini">Cobrança pelo Google Play. Cancele quando quiser em Assinaturas.</p>
-        <div class="linhas"><button class="link" data-a="cupom">${ctx.cupom ? "Trocar cupom" : "Tem um cupom?"}</button><button class="link" data-a="restaurar">Restaurar compra</button>
+        <p class="mini">Cobrança pela ${LOJA}. Cancele quando quiser em Assinaturas.</p>
+        <div class="linhas">${IOS ? "" : `<button class="link" data-a="cupom">${ctx.cupom ? "Trocar cupom" : "Tem um cupom?"}</button>`}<button class="link" data-a="restaurar">Restaurar compra</button>
         ${ENFORCAR || OBRIGATORIO ? "" : '<button class="link" data-a="fechar">Agora não</button>'}</div></div></div>`;
     },
     pagamento() {
@@ -87,9 +89,9 @@
       return `<div class="tela">${voltar("oferta")}<div class="corpo" style="padding-top:8px"><h1>Forma de pagamento</h1><p class="sub">Escolha como pagar depois dos ${ctx.dias} dias grátis.</p>
         <div class="quadro">${L(nomePlano(ctx.plano), precoTxt(ctx.plano))}${L("Teste grátis", plural(ctx.dias))}${L("Primeira cobrança", fmt(Date.now() + ctx.dias * DIA))}${L("Hoje você paga", "R$ 0,00")}</div>
         <div role="radiogroup" aria-label="Forma de pagamento" style="display:flex;flex-direction:column;gap:10px">
-          ${op("play", "Google Play", "O jeito mais simples: usa o cartão da sua conta Google.")}
-          ${op("pix", "Pix Automático", "Você autoriza uma vez e eu cobro todo mês no Pix.", true)}
-          ${op("cartao", "Cartão de crédito", "Cobrado todo mês no mesmo cartão.", true)}</div>
+          ${op("play", LOJA, IOS ? "Usa o cartão do seu Apple ID." : "O jeito mais simples: usa o cartão da sua conta Google.")}
+          ${IOS ? "" : op("pix", "Pix Automático", "Você autoriza uma vez e eu cobro todo mês no Pix.", true)}
+          ${IOS ? "" : op("cartao", "Cartão de crédito", "Cobrado todo mês no mesmo cartão.", true)}</div>
         <button class="cta" data-a="confirmar" style="margin-top:auto">Continuar</button>
         <p class="mini">Ao continuar, você aceita os Termos de uso e a Política de privacidade.</p></div></div>`;
     },
@@ -112,16 +114,16 @@
         : e === "ativa" ? `<div class="status-box ok"><small>ASSINATURA ATIVA</small><h2>${nomePlano(s.plano)}</h2><div class="ext"><span>Próxima cobrança em ${fmt(s.fim)}</span></div></div>`
         : e === "falha" ? `<div class="status-box falha"><small>COBRANÇA RECUSADA</small><h2>Atualize o pagamento</h2><div class="ext"><span>Acesso liberado até ${fmt(s.fim + CARENCIA * DIA)}</span></div></div>`
         : `<div class="status-box"><small>CANCELADA</small><h2>Acesso até ${fmt(s.fim)}</h2></div>`;
-      const linhas = e === "teste" ? L("Plano", nomePlano(s.plano)) + L("Depois do teste", precoTxt(s.plano)) + L("Primeira cobrança", fmt(s.fim)) + L("Pagamento", "Google Play")
+      const linhas = e === "teste" ? L("Plano", nomePlano(s.plano)) + L("Depois do teste", precoTxt(s.plano)) + L("Primeira cobrança", fmt(s.fim)) + L("Pagamento", LOJA)
         : e === "cancelada" ? L("Plano", nomePlano(s.plano)) + L("Sem nova cobrança", "Cancelada")
-        : L("Plano", nomePlano(s.plano)) + L("Valor", precoTxt(s.plano)) + L(e === "falha" ? "Última tentativa" : "Próxima cobrança", fmt(s.fim)) + L("Pagamento", "Google Play");
+        : L("Plano", nomePlano(s.plano)) + L("Valor", precoTxt(s.plano)) + L(e === "falha" ? "Última tentativa" : "Próxima cobrança", fmt(s.fim)) + L("Pagamento", LOJA);
       const up = s.plano === "mensal" && e !== "cancelada" ? `<div class="quadro" style="display:flex;align-items:center;gap:12px;padding:14px 16px"><div style="flex:1"><b>Plano anual por ${brl(PRECO.anual / 12)} por mês</b><div class="sub" style="font-size:13px;margin-top:3px">Pague ${brl(PRECO.anual)} uma vez por ano e economize ${brl(PRECO.mensal * 12 - PRECO.anual)}.</div></div><button class="sec" style="height:44px;padding:0 18px" data-a="trocar">Ver</button></div>` : "";
       return `<div class="tela">${voltar("fechar")}<div class="corpo" style="padding-top:8px"><h1>Minha assinatura</h1>${box}<div class="quadro">${linhas}</div>${up}
-        <button class="cta roxo" data-a="gerenciar">Gerenciar no Google Play</button>
+        <button class="cta roxo" data-a="gerenciar">Gerenciar na ${LOJA}</button>
         <button class="sec" data-a="restaurar">Restaurar compra</button>
         <button class="sec" data-a="recibos">Pagamentos e recibos</button>
         ${e === "cancelada" ? '<button class="cta" data-a="oferta">Voltar a assinar</button>' : '<button class="perigo" data-a="cancelar">Cancelar assinatura</button>'}
-        <p class="mini">Para cancelar, abra Assinaturas no Google Play antes da cobrança para não ser cobrado.</p></div></div>`;
+        <p class="mini">Para cancelar, abra Assinaturas na ${LOJA} antes da cobrança para não ser cobrado.</p></div></div>`;
     },
     trocar() {
       return `<div class="tela">${voltar("minha")}<div class="corpo" style="padding-top:8px"><h1>Trocar de plano</h1><p class="sub">A mudança vale na próxima cobrança.</p>${planosHTML()}
@@ -136,7 +138,7 @@
       const r = ler().pagamentos || [];
       return `<div class="tela">${voltar("minha")}<div class="corpo" style="padding-top:8px"><h1>Pagamentos e recibos</h1>
         ${r.length ? `<div class="quadro">${r.map(p => L(fmt(p.ts), `${brl(p.valor)} · ${p.plano}`)).join("")}</div>` : '<p class="sub">Nenhum pagamento ainda. Durante o teste grátis nada é cobrado.</p>'}
-        <p class="mini">Os recibos oficiais ficam no Google Play, em Pagamentos e assinaturas.</p></div></div>`;
+        <p class="mini">Os recibos oficiais ficam na ${LOJA}${IOS ? ", em Ajustes → Apple ID → Assinaturas" : ", em Pagamentos e assinaturas"}.</p></div></div>`;
     },
     suspensa() {
       return `<div class="tela">${topo("dormindo", "", true)}<div class="corpo"><h1>Sua conta está suspensa</h1>
@@ -162,7 +164,7 @@
     gravar(s); abrir("aprovado");
   }
   function iniciar() {
-    if (B && B.iniciarAssinatura) { aviso("Abrindo o Google Play…"); B.iniciarAssinatura(ctx.plano, ctx.dias, ctx.cupom || ""); return; }  // a resposta volta em bizuAssinaturaResultado
+    if (B && B.iniciarAssinatura) { aviso("Abrindo a " + LOJA + "…"); B.iniciarAssinatura(ctx.plano, ctx.dias, ctx.cupom || ""); return; }  // a resposta volta em bizuAssinaturaResultado
     gravarTeste();   // sem ponte (navegador): simulado
   }
   // Resposta do Google Play (chamada pelo Android): "ok" | "cancelado" | "erro" | "restaurada" | "nenhuma"
@@ -170,7 +172,7 @@
     const s = ler();
     if (estado === "ok") { if (plano) ctx.plano = plano; gravarTeste(); if (await sincronizar(token)) { atualizarBanner(); if (ctx.tela === "aprovado") desenhar(); } }
     else if (estado === "cancelado") aviso("Assinatura não concluída");
-    else if (estado === "erro") aviso("Não consegui falar com o Google Play. Tente de novo.");
+    else if (estado === "erro") aviso("Não consegui falar com a " + LOJA + ". Tente de novo.");
     else if (estado === "restaurada") {
       if (token && await sincronizar(token)) { aviso("Assinatura encontrada"); atualizarBanner(); if (!el.hidden) abrir("minha"); return; }
       if (s.estado === "nenhuma" || s.estado === "vencida") { s.estado = "ativa"; s.plano = s.plano || "mensal"; s.inicio = Date.now(); s.fim = Date.now() + (s.plano === "anual" ? 365 : 30) * DIA; gravar(s); }
@@ -178,7 +180,7 @@
       aviso("Assinatura encontrada"); atualizarBanner(); if (!el.hidden) abrir("minha");
     } else if (estado === "nenhuma") {
       if (s.estado !== "nenhuma" && Date.now() >= s.fim) { s.estado = "vencida"; gravar(s); if (ENFORCAR) abrir("acabou"); }
-      else if (!el.hidden) aviso("Nenhuma assinatura nesta conta Google");
+      else if (!el.hidden) aviso(IOS ? "Nenhuma assinatura neste Apple ID" : "Nenhuma assinatura nesta conta Google");
       atualizarBanner();
     }
   };
@@ -190,8 +192,9 @@
       const ir = () => {
         const ini = inicioDoServidor(), acabou = ini && Date.now() >= ini + Math.max(ctx.dias, diasDoServidor()) * DIA;
         if (OBRIGATORIO && !ENFORCAR && !acabou) return gravarTeste();
+        if (IOS) return iniciar();                       // iPhone: direto para a App Store
         if (B && B.iniciarAssinatura) return abrir("pagamento");
-        aviso("A assinatura é feita pelo app Bizu no Android, pelo Google Play.");
+        aviso("A assinatura é feita pelo app Bizu no celular, pela loja de apps.");
       };
       if (window.Bizu && Bizu.servidor) Bizu.garantirConta(ir); else ir();
     }, confirmar: iniciar,
@@ -213,8 +216,8 @@
       if (r.ok) { ctx.cupom = c; ctx.dias = r.dias; ctx.cupomAberto = false; ctx.erro = ""; } else ctx.erro = r.erro || "Esse cupom não existe ou já venceu.";
       desenhar();
     },
-    "trocar-ok": () => { if (ler().estado === "ativa" && B && B.abrirAssinaturasPlay) { aviso("Troque o plano no Google Play"); return B.abrirAssinaturasPlay(); } const s = ler(); s.plano = ctx.plano; gravar(s); abrir("minha"); },
-    "cancelar-ok": () => { if (ler().estado === "ativa" && B && B.abrirAssinaturasPlay) { aviso("Cancele no Google Play, em Assinaturas"); return B.abrirAssinaturasPlay(); } const s = ler(); s.estado = "cancelada"; gravar(s); abrir("minha"); },
+    "trocar-ok": () => { if (ler().estado === "ativa" && B && B.abrirAssinaturasPlay) { aviso("Troque o plano na " + LOJA); return B.abrirAssinaturasPlay(); } const s = ler(); s.plano = ctx.plano; gravar(s); abrir("minha"); },
+    "cancelar-ok": () => { if (ler().estado === "ativa" && B && B.abrirAssinaturasPlay) { aviso("Cancele na " + LOJA + ", em Assinaturas"); return B.abrirAssinaturasPlay(); } const s = ler(); s.estado = "cancelada"; gravar(s); abrir("minha"); },
     suporte: () => { if (window.Bizu && Bizu.abrirSuporte) Bizu.abrirSuporte("acesso"); },
     gerenciar: () => { if (B && B.abrirAssinaturasPlay) B.abrirAssinaturasPlay(); else window.open("https://play.google.com/store/account/subscriptions", "_blank"); },
     restaurar: () => { if (B && B.restaurarCompra) B.restaurarCompra(); else aviso("Nenhuma compra encontrada nesta conta"); },

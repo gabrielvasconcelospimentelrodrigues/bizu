@@ -1,5 +1,6 @@
 // ===== Armazenamento: usa o app Android se existir, senão o navegador =====
-const Android = window.Android; // injetado pelo MainActivity (WebView)
+const Android = window.Android; // injetado pelo MainActivity (WebView) ou, no iPhone, pelo shim do app iOS
+const IOS = window.BIZU_PLATAFORMA === "ios";
 
 // Mesmos padrões do Criterios (RideEvaluator.kt). 0 = alerta desligado.
 const PADRAO = {
@@ -918,7 +919,7 @@ function renderConexao() {
     const travado = estado === "travado";
     el.innerHTML = `<div class="hero escuro"><span class="eyebrow">${travado ? "A leitura travou" : "Preciso da sua ajuda"}</span>
       <h2>${travado ? "Levei um susto! Me religa?" : "Estou dormindo. Ligue a leitura!"}</h2>
-      <p>${travado ? "Isso acontece às vezes depois de atualizar. Desligue e ligue o Bizu em Acessibilidade." : "Sem ela eu não vejo as ofertas da Uber e do 99."}</p>
+      <p>${travado ? "Isso acontece às vezes depois de atualizar. Desligue e ligue o Bizu em Acessibilidade." : IOS ? "Toque em Ligar leitura e depois em Iniciar transmissão. Sem ela eu não vejo as ofertas da Uber e do 99." : "Sem ela eu não vejo as ofertas da Uber e do 99."}</p>
       <div class="hero-acoes"><button class="acao" id="btnLigar">${travado ? "Religar leitura" : "Ligar leitura"}</button></div>
       <img class="masc" src="img/${travado ? "susto" : "dormindo"}.webp" alt=""></div>`;
     $("btnLigar").onclick = () => mostrarGuia(travado);
@@ -1070,7 +1071,7 @@ function marcarFeito(id) { feitos[id] = true; try { localStorage.setItem("setupF
 function passosSetup() {
   if (!Android) return [];
   const p = [
-    { id: "leitura", titulo: "Leitura de tela", dica: "Acessibilidade → Apps transferidos → Bizu → ligar",
+    { id: "leitura", titulo: "Leitura de tela", dica: IOS ? "Gravação de tela → Bizu → Iniciar transmissão" : "Acessibilidade → Apps transferidos → Bizu → ligar",
       ok: () => Android.estadoServico() === "on", abrir: () => mostrarGuia(Android.estadoServico() === "travado") },
     { id: "bateria", titulo: "Bateria sem restrição", dica: "Para o celular não desligar o leitor no meio do dia",
       ok: () => Android.bateriaLiberada(), abrir: () => Android.liberarBateria() },
@@ -1104,6 +1105,14 @@ if (!Android) { $("backupAuto").hidden = true; $("backupAutoDica").hidden = true
 
 /** Guia de 3 passos antes de abrir a Acessibilidade (o Android não deixa o app ligar sozinho). */
 function mostrarGuia(travado) {
+  if (IOS) {   // no iPhone a "leitura" é a gravação de tela do Bizu
+    $("guiaTitulo").textContent = "Ligar a leitura em 3 toques";
+    const L = $("guia").querySelectorAll(".passos li");
+    const txt = [["Toque em Ligar", "Vai abrir a lista de gravação de tela"], ["Escolha Bizu", "Deixe o microfone desligado"], ["Iniciar transmissão", "Depois é só abrir o Uber ou o 99"]];
+    L.forEach((li, i) => { li.querySelector("b").textContent = txt[i][0]; li.querySelector(".mock").textContent = txt[i][1]; });
+    $("guiaIr").textContent = "Ligar a leitura";
+    $("guia").hidden = false; return;
+  }
   $("guiaTitulo").textContent = travado ? "Religar em 3 toques" : "Ligar em 3 toques";
   $("guiaP3").textContent = travado ? "Desligue a chave e ligue de novo" : "Ligue a chave e toque em Permitir";
   $("guia").hidden = false;

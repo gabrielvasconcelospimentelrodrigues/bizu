@@ -51,3 +51,16 @@ Não há senha, então quase tudo se resolve entrando de novo (código por e-mai
 - Quem apaga a conta pode se cadastrar de novo e ganhar outro teste grátis com outro e-mail e outro número; o celular único por conta reduz, mas não elimina isso.
 - Pix Automático e cartão fora do Google Play não existem ainda (precisariam de um gateway como Mercado Pago ou Stripe).
 - RTDN aceita qualquer chamada, mas só relê o estado direto no Google, então não dá para forjar acesso.
+
+
+## iPhone (Apple)
+Variáveis: `APPLE_BUNDLE` (ex.: `br.com.bizu.app`) liga o login com Apple; `APPLE_RAIZ` (PEM do *Apple Root CA - G3*) liga a assinatura.
+Sem elas as rotas respondem 503 e o Android segue normal.
+
+| Rota | O que faz |
+|---|---|
+| `POST /v1/login/apple` `{idToken, nome}` | Confere o token da Apple (chaves públicas, destino, validade) e entra/cria a conta pelo ID da Apple |
+| `POST /v1/assinatura/validar-apple` `{transacao}` | Confere a transação assinada (cadeia até a raiz da Apple + ES256), exige cadastro completo e impede dividir uma assinatura entre contas |
+| `POST /v1/apple/notificacoes` | Notificações V2 da App Store (renovou, cancelou, falhou, reembolso) mudam o estado sem o app aberto |
+
+Cupons do Bizu não valem no iPhone (a Apple tem *offer codes* próprios). Testes: `node --test` (precisa do `openssl` para gerar certificados de mentira).

@@ -82,6 +82,8 @@
       return entrouSupa(await supa("/auth/v1/verify", { type: "email", email: corpo.email, token: corpo.codigo }), "Código errado ou vencido. Peça outro.");
     if (caminho === "/v1/login/google")
       return entrouSupa(await supa("/auth/v1/token?grant_type=id_token", { provider: "google", id_token: corpo.idToken }), "Não consegui entrar com o Google.");
+    if (caminho === "/v1/login/apple")   // iPhone: precisa ligar o provedor Apple no Supabase
+      return entrouSupa(await supa("/auth/v1/token?grant_type=id_token", { provider: "apple", id_token: corpo.idToken }), "Não consegui entrar com a Apple.");
     if (caminho === "/v1/suporte") {
       const r = await supa("/rest/v1/rpc/abrir_suporte", { p_email: corpo.email, p_assunto: corpo.assunto, p_mensagem: corpo.mensagem,
         p_nome: corpo.nome || null, p_telefone: corpo.telefone || null });
@@ -126,6 +128,8 @@
   const ctx = { tela: "", email: "", depois: null, conta: null, espera: 0, timer: 0 };
 
   const G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+  const APPLE = '<span aria-hidden="true" style="font-size:24px;line-height:1;margin-top:-3px"></span>'; // logo da Apple (só existe nas fontes da Apple, que é onde esse botão aparece)
+  const appleOk = () => !!(B && B.entrarComApple && window.BIZU_PLATAFORMA === "ios");
   const googleOk = () => !!(B && B.entrarComGoogle && B.loginGoogleDisponivel && B.loginGoogleDisponivel());
   const topo = (img, curto) => `<div class="topo${curto ? " curto" : ""}"><img src="img/${img}.webp" alt=""></div>`;
   const voltar = a => `<button class="voltar-c" data-a="${a}">‹ Voltar</button>`;
@@ -138,8 +142,10 @@
       const g = googleOk();
       return `<div class="tela">${topo("ativo")}<div class="corpo"><h1>Entre para começar seu teste grátis</h1>
         <p class="sub">É rápido e o Bizu fica guardado na sua conta: se trocar de celular, é só entrar de novo.</p>
-        ${g ? `<button class="btn-g" data-a="google">${G}Continuar com Google</button><div class="ou">ou</div>` : ""}
-        <button class="${g ? "sec" : "cta"}" data-a="email">Entrar com e-mail</button>${erro}
+        ${appleOk() ? `<button class="btn-a" data-a="apple">${APPLE}Continuar com a Apple</button>` : ""}
+        ${g ? `<button class="btn-g" data-a="google">${G}Continuar com Google</button>` : ""}
+        ${g || appleOk() ? '<div class="ou">ou</div>' : ""}
+        <button class="${g || appleOk() ? "sec" : "cta"}" data-a="email">Entrar com e-mail</button>${erro}
         <button class="link" data-a="ajuda" style="margin-top:auto">Não consigo entrar</button>${LEGAL}</div></div>`;
     },
     email() {
@@ -247,6 +253,7 @@
     fechar, entrar: () => abrir("entrar"), email: () => abrir("email"),
     async outroEmail() { if (SUPA) { try { await supa("/auth/v1/logout", {}); } catch {} } guardar(""); guardarConta(null); renderCard(); ctx.email = ""; ctx.criar = true; abrir("email"); },
     google: () => { msg(""); B.entrarComGoogle(); },
+    apple: () => { msg(""); B.entrarComApple(); },
     verSenha() { const i = document.getElementById("inSenha"), b = document.getElementById("btnVerSenha"); const ver = i.type === "password"; i.type = ver ? "text" : "password"; b.textContent = ver ? "Esconder senha" : "Mostrar senha"; },
     trocarModo() { const e = document.getElementById("inEmail"); ctx.email = e ? e.value.trim() : ctx.email; ctx.criar = ctx.criar === false; abrir("email"); },
     async enviar() {
@@ -295,6 +302,13 @@
     if (erroAndroid === "cancelado") return;
     if (erroAndroid) return msg(erroAndroid === "sem_config" ? "O login com Google ainda não foi configurado. Use o e-mail." : "Não consegui entrar com o Google. Tente de novo ou use o e-mail.");
     try { const j = await api("/v1/login/google", { idToken }); if (j.sessao) entrou(j); else msg(j.erro || "Não consegui entrar com o Google."); } catch { offline(); }
+  };
+
+  // Resposta do iPhone ao "Continuar com a Apple" (nome só vem no 1º login)
+  window.bizuLoginApple = async (idToken, nome, erroIos) => {
+    if (erroIos === "cancelado") return;
+    if (erroIos) return msg("Não consegui entrar com a Apple. Tente de novo ou use o e-mail.");
+    try { const j = await api("/v1/login/apple", { idToken, nome }); if (j.sessao) entrou(j); else msg(j.erro || "Não consegui entrar com a Apple."); } catch { offline(); }
   };
 
   /** Garante conta logada e com cadastro completo; só então roda `depois`. Sem servidor, roda direto (modo local). */
