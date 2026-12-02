@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   compilar:
-    runs-on: macos-15
+    runs-on: macos-15-intel   # os Macs arm64 grátis vivem lotados; o Intel costuma ter vaga
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
