@@ -120,6 +120,26 @@ class OfferParserTest {
         assertFalse(OfferParser.parse(base + "Destino novo")!!.passageiroNovo)
     }
 
+    // Textos reais da Uber (01/12): as bolhas "+R$" do mapa vinham antes do valor e eram lidas como o preço.
+    @Test fun bolhasDePrecoDinamicoNaoSaoOValor() {
+        val o = OfferParser.parse("+R$ 6,75 +R$ 6,75 1-4 min 1-5 min Priority Exclusivo R$ 15,66 Est. de R$1,26/km 4,91 (965) " +
+            "Verificado +R$ 2,01 incluída para retirada prioritária 8 min (3.5 km) Rua Vitória Régia, Cidade Jardim 16 minutos (8.9 km) Av. Lidormira Aceitar")!!
+        assertEquals(15.66, o.valor, 0.001)
+        assertEquals(12.4, o.kmTotal, 0.001)
+        assertEquals(8.28, OfferParser.parse("+R$ 13,50 +R$ 11,50 UberX R$ 8,28 Est. de R$1/km 4,98 (1361) Verificado +R$ 1,50 incluído " +
+            "7 min (3.5 km) Rua do Poeta 8 minutos (4.8 km) R. do Calistemon, 125 Tenho interesse")!!.valor, 0.001)
+        assertEquals(14.06, OfferParser.parse("+R$ 2 1-14 min UberX Exclusivo R$ 14,06 Est. de R$1,03/km 4,76 (106) 3 min (0.9 km) " +
+            "Rua das Flautas 19 minutos (12.8 km) Rua do Gato-Palheiro Aceitar")!!.valor, 0.001)
+    }
+
+    @Test fun avisoDeZonaDinamicaNaoEhOferta() {
+        assertNull(OfferParser.parse("+R$ 1,25 +R$ 1,25 de preço dinâmico nas viagens nesta região 20 min (11,9 km) de distância Inicie a navegação"))
+    }
+
+    @Test fun cartaoSumindoNaoEhOfertaNova() {
+        assertNull(OfferParser.parse("UberX Exclusivo R$ 10,81 Est. de R$1,52/km 4,97 (179) 1 min (0 km) Aceitar"))
+    }
+
     @Test fun semValorRetornaNull() {
         assertNull(OfferParser.parse("Procurando viagens..."))
     }

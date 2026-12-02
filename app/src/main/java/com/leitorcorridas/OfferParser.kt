@@ -28,7 +28,9 @@ data class RideOffer(
 object OfferParser {
 
     // "R$ 14,90" / "R$14.90" / "R$ 1.234,56"
-    private val reValor = Regex("""R\$\s*([\d.]+,\d{2}|\d+(?:[.,]\d{1,2})?)""")
+    // "+R$ 6,75" não é o valor: são as bolhas de preço dinâmico do mapa da Uber (ficam na tela junto com a oferta)
+    // e os adicionais ("+R$ 2,01 incluída").
+    private val reValor = Regex("""(?<!\+\s{0,2})R\$\s*([\d.]+,\d{2}|\d+(?:[.,]\d{1,2})?)""")
 
     // "4 min (1,3 km)", "11 minutos (4.2 km)", "1 h 05 min (32,1 km)" ou "4 min (506 m)"
     private val reTempoDist = Regex(
@@ -87,6 +89,8 @@ object OfferParser {
         // Normalmente: 1º par = busca, 2º par = viagem.
         // Se só houver um par, tratamos como viagem (busca = 0).
         val (busca, viagem) = if (pares.size >= 2) pares[0] to pares[1] else (0 to 0.0) to pares[0]
+        // "1 min (0 km) Aceitar": cartão da Uber sumindo pela metade, não é uma oferta nova.
+        if (viagem.second <= 0.0) return null
 
         val nota = (reNotaDepois.find(t) ?: reNotaAntes.find(t) ?: reNotaAvaliacoes.find(t) ?: reNotaCorridas.find(t))
             ?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull()

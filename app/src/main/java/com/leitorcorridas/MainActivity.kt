@@ -144,7 +144,10 @@ class Ponte(private val ctx: Context) {
     fun pausado(): Boolean = Pausa.ativa(ctx)
 
     @JavascriptInterface
-    fun pausar(sim: Boolean) = Pausa.definir(ctx, sim)
+    fun pausar(sim: Boolean) {
+        Pausa.definir(ctx, sim)
+        if (sim) RideReaderService.instancia?.esconderCartao()
+    }
 
     @JavascriptInterface
     fun abrirAcessibilidade() {

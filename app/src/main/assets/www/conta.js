@@ -6,7 +6,10 @@
   const sessao = () => { try { return localStorage.getItem(SES) || ""; } catch { return ""; } };
   const guardar = t => { try { t ? localStorage.setItem(SES, t) : localStorage.removeItem(SES); } catch {} };
   const lerConta = () => { try { return JSON.parse(localStorage.getItem(CONTA)); } catch { return null; } };
-  const guardarConta = c => { try { c ? localStorage.setItem(CONTA, JSON.stringify(c)) : localStorage.removeItem(CONTA); } catch {} };
+  const guardarConta = c => {
+    try { c ? localStorage.setItem(CONTA, JSON.stringify(c)) : localStorage.removeItem(CONTA); } catch {}
+    if (c) document.dispatchEvent(new CustomEvent("bizu-conta", { detail: c })); // assinatura.js usa o início do teste
+  };
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const aviso = t => (window.aviso ? window.aviso(t) : 0);
 
@@ -25,8 +28,8 @@
       uid: j.user && j.user.id, email: j.user && j.user.email }));
   }
   async function supa(caminho, corpo, metodo, extra) {
-    const s = lerSes();
-    const h = Object.assign({ apikey: SUPA_CHAVE, "content-type": "application/json", authorization: "Bearer " + ((s && s.access) || SUPA_CHAVE) }, extra || {});
+    const s = lerSes(), login = caminho.startsWith("/auth/v1/") && !caminho.startsWith("/auth/v1/logout");
+    const h = Object.assign({ apikey: SUPA_CHAVE, "content-type": "application/json", authorization: "Bearer " + ((!login && s && s.access) || SUPA_CHAVE) }, extra || {});
     const r = await fetch(SUPA + caminho, { method: metodo || (corpo !== undefined ? "POST" : "GET"), headers: h, body: corpo !== undefined ? JSON.stringify(corpo) : undefined });
     return { s: r.status, j: await r.json().catch(() => null) };
   }
@@ -35,17 +38,19 @@
     const s = lerSes(); if (!s || !s.refresh) return false;
     if (Date.now() < s.exp - 60000) return true;
     const r = await supa("/auth/v1/token?grant_type=refresh_token", { refresh_token: s.refresh });
-    if (r.s !== 200 || !r.j || !r.j.access_token) { guardar(""); guardarConta(null); return false; }
+    if (r.s === 400 || r.s === 401) { guardar(""); guardarConta(null); return false; }
+    if (r.s !== 200 || !r.j || !r.j.access_token) throw new Error("sem conexão com o Supabase"); // tenta de novo depois
     guardarSes(r.j); return true;
   }
   const celular = t => { const d = String(t || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, ""); return d ? "+55" + d : ""; };
   async function contaSupa() {
     const s = lerSes();
-    const r = await supa(`/rest/v1/perfis?id=eq.${encodeURIComponent(s.uid)}&select=nome,telefone`);
+    const r = await supa(`/rest/v1/perfis?id=eq.${encodeURIComponent(s.uid)}&select=nome,telefone,teste_inicio`);
     if (r.s === 401) { guardar(""); guardarConta(null); return { _s: 401, codigo: "login" }; }
     if (r.s !== 200) return { _s: r.s, erro: "Não consegui falar com o servidor." };
     const p = (r.j || [])[0] || {};
-    return { _s: 200, email: s.email, nome: p.nome || "", telefone: p.telefone || "", perfilCompleto: !!(p.nome && p.telefone) };
+    return { _s: 200, email: s.email, nome: p.nome || "", telefone: p.telefone || "", perfilCompleto: !!(p.nome && p.telefone),
+      testeInicio: p.teste_inicio ? Date.parse(p.teste_inicio) : null }; // gravado pelo servidor no 1º cadastro
   }
   async function entrouSupa(r, erro) {
     if (r.s !== 200 || !r.j || !r.j.access_token) return { _s: r.s, erro };
@@ -157,7 +162,8 @@
       return `<div class="tela">${topo("festa", true)}<div class="corpo"><h1>Falta pouco! Complete seu cadastro</h1><p class="sub">Assim eu sei com quem estou falando e posso te avisar antes do teste acabar.</p>
         <div><label for="inNome">Nome completo</label><input id="inNome" autocomplete="name" placeholder="Maria da Silva" value="${esc(c.nome || c.nomeSugerido)}"></div>
         <div><label for="inTel">Celular com DDD</label><input id="inTel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678" value="${esc(mascara(c.telefone ? c.telefone.replace(/^\+55/, "") : ""))}"></div>${erro}
-        <button class="cta" data-a="salvar" id="btnSalvar">Salvar e começar o teste</button>${LEGAL}</div></div>`;
+        <button class="cta" data-a="salvar" id="btnSalvar">Salvar e começar o teste</button>
+        <button class="link" data-a="outroEmail">Usar outro e-mail</button><button class="link" data-a="ajuda">Precisa de ajuda?</button>${LEGAL}</div></div>`;
     },
     ajuda() {
       const item = (t, d) => `<div class="card-c"><h3>${t}</h3><p>${d}</p></div>`;
@@ -233,6 +239,7 @@
       } catch { offline(); ocupar("btnSup", false, "Enviar"); }
     },
     fechar, entrar: () => abrir("entrar"), email: () => abrir("email"),
+    async outroEmail() { if (SUPA) { try { await supa("/auth/v1/logout", {}); } catch {} } guardar(""); guardarConta(null); renderCard(); ctx.email = ""; ctx.criar = true; abrir("email"); },
     google: () => { msg(""); B.entrarComGoogle(); },
     verSenha() { const i = document.getElementById("inSenha"), b = document.getElementById("btnVerSenha"); const ver = i.type === "password"; i.type = ver ? "text" : "password"; b.textContent = ver ? "Esconder senha" : "Mostrar senha"; },
     trocarModo() { const e = document.getElementById("inEmail"); ctx.email = e ? e.value.trim() : ctx.email; ctx.criar = ctx.criar === false; abrir("email"); },
@@ -275,7 +282,7 @@
     },
   };
   el.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && acoes[b.dataset.a]) acoes[b.dataset.a](b); });
-  el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { const p = { email: "enviar", codigo: "confirmar", perfil: "salvar" }[ctx.tela]; p && acoes[p](); } });
+  el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { const p = { email: "enviar", codigo: "confirmar", perfil: "salvar" }[ctx.tela]; const b = document.getElementById({ email: "btnEnviar", codigo: "btnConf", perfil: "btnSalvar" }[ctx.tela]); if (p && !(b && b.disabled)) acoes[p](); } });
 
   // Resposta do Android ao "Continuar com Google"
   window.bizuLoginGoogle = async (idToken, erroAndroid) => {
@@ -324,5 +331,5 @@
   renderCard();
 
   function abrirSuporte(assunto) { ctx.assunto = assunto || "outro"; ctx.de2 = "fora"; ctx.msg = ""; abrir("suporte"); }
-  window.Bizu = { abrirSuporte, servidor: ATIVO ? (SERVIDOR || SUPA) : "", api, garantirConta: garantir, logado: () => !!sessao() };
+  window.Bizu = { abrirSuporte, servidor: ATIVO ? (SERVIDOR || SUPA) : "", api, garantirConta: garantir, logado: () => !!sessao(), conta: lerConta };
 })();

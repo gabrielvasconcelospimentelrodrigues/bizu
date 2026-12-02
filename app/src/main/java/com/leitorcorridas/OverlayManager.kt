@@ -97,7 +97,7 @@ class OverlayManager(private val ctx: Context) {
         fun espaco() = View(ctx)
         fun reais(v: Double, sinal: Boolean = false) =
             (if (sinal) (if (v < 0) "−" else "+") else (if (v < 0) "−" else "")) + "R$ %.2f".format(kotlin.math.abs(v)).replace('.', ',')
-        fun reaisInt(v: Double) = (if (v < 0) "−" else "") + "R$ %.0f".format(kotlin.math.abs(v))
+        fun reaisInt(v: Double) = Math.round(v).let { n -> (if (n < 0) "−" else "") + "R$ " + kotlin.math.abs(n) } // arredonda antes do sinal (−0,40 → R$ 0)
         fun dec(v: Double, casas: Int = 1) = "%.${casas}f".format(v).replace('.', ',')
         val mt = { v: Number -> LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(v) } }
 

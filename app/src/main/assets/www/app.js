@@ -98,12 +98,12 @@ function avaliar(o, c) {
   let veredito = pior(corKm, corHora);
   const ruim = t => { veredito = "RUIM"; motivos.push(t); };
   const alerta = t => { veredito = pior(veredito, "MEDIA"); motivos.push(t); };
-  if (c.valorMinimo > 0 && o.valor < c.valorMinimo) ruim(`valor abaixo de ${brl(c.valorMinimo)}`);
+  if (c.valorMinimo > 0 && o.valor < c.valorMinimo) ruim(`valor abaixo de R$ ${dec(c.valorMinimo)}`);
   if (lucro <= 0) ruim("dá prejuízo");
-  if (o.nota != null && o.nota < c.notaMinima) alerta(`nota do passageiro ${o.nota.toFixed(2)}`);
-  if (c.maxKmBusca > 0 && o.kmBusca > c.maxKmBusca) alerta(`embarque longe (${o.kmBusca.toFixed(1)} km)`);
+  if (o.nota != null && o.nota < c.notaMinima) alerta(`nota do passageiro ${dec(o.nota)}`);
+  if (c.maxKmBusca > 0 && o.kmBusca > c.maxKmBusca) alerta(`embarque longe (${dec(o.kmBusca, 1)} km)`);
   if (c.maxMinBusca > 0 && o.minBusca > c.maxMinBusca) alerta(`embarque demorado (${o.minBusca} min)`);
-  if (c.maxKmTotal > 0 && kmTotal > c.maxKmTotal) alerta(`corrida longa (${kmTotal.toFixed(1)} km)`);
+  if (c.maxKmTotal > 0 && kmTotal > c.maxKmTotal) alerta(`corrida longa (${dec(kmTotal, 1)} km)`);
   if (c.maxMinTotal > 0 && minTotal > c.maxMinTotal) alerta(`corrida demorada (${minTotal} min)`);
   if (c.alertaParadas && o.paradas > 0) alerta(o.paradas === 1 ? "tem 1 parada" : `tem ${o.paradas} paradas`);
   if (c.alertaPassageiroNovo && o.passageiroNovo) alerta("passageiro novo");
@@ -124,10 +124,10 @@ function aviso(t) { const a = $("aviso"); a.textContent = t; a.classList.add("ve
 const TITULOS = { hist: "Histórico", msg: "Mensagens", crit: "Ajustes" };
 function abrir(aba, semHistorico) {
   const antes = abaAtiva();
-  if (!semHistorico && (aba === "calc" || aba === "setup") && antes !== aba) history.pushState({ tela: aba, volta: antes }, "");
+  if (!semHistorico && (aba === "calc" || aba === "setup") && antes !== aba) empilhar();
   document.body.dataset.tela = aba;
   $("marca").hidden = !!TITULOS[aba]; $("tituloAba").hidden = !TITULOS[aba]; $("tituloAba").textContent = TITULOS[aba] || "";
-  if (aba === "crit") mostrarSub(null, true);
+  if (aba === "crit") mostrarSub(null, true); else document.body.dataset.sub = "";
   document.querySelectorAll("section").forEach(s => s.classList.toggle("ativo", s.id === aba));
   document.querySelectorAll("nav a").forEach(a => a.classList.toggle("ativo", a.getAttribute("href") === "#" + aba));
   if (aba === "hist") renderHistorico();
@@ -138,8 +138,33 @@ function abrir(aba, semHistorico) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll("nav a").forEach(a => a.addEventListener("click", e => {
-  e.preventDefault(); abrir(a.getAttribute("href").slice(1));
+  e.preventDefault(); limparPilha(); abrir(a.getAttribute("href").slice(1));
 }));
+
+// ===== Voltar: cada tela aberta por cima (Simular, Permissões, subtela de Ajustes) guarda de onde veio =====
+const pilha = [];
+let ignorarPop = 0;
+function empilhar() {
+  pilha.push({ tela: abaAtiva() || "inicio", sub: document.body.dataset.sub || "" });
+  history.pushState({ n: pilha.length }, "");
+}
+/** Troca de aba pela barra de baixo: esquece as telas abertas (sem deixar "voltar" mortos no histórico). */
+function limparPilha() {
+  if (!pilha.length) return;
+  ignorarPop = 1; const n = pilha.length; pilha.length = 0; history.go(-n);
+}
+function voltarUm(padrao) { if (pilha.length) history.back(); else padrao(); }
+addEventListener("popstate", () => {
+  if (ignorarPop) { ignorarPop = 0; return; }
+  // Janelas por cima (guia, print): o voltar só fecha a janela
+  if (!$("visor").hidden) { $("visor").hidden = true; $("visorImg").src = ""; empilharDeNovo(); return; }
+  if (!$("guia").hidden) { $("guia").hidden = true; empilharDeNovo(); return; }
+  const v = pilha.pop(); if (!v) return;
+  abrir(v.tela, true);
+  if (v.tela === "crit") mostrarSub(v.sub || null, true);
+});
+/** O voltar só fechou uma janela: a tela de baixo continua, então devolve a entrada do histórico. */
+function empilharDeNovo() { if (pilha.length) history.pushState({ n: pilha.length }, ""); }
 
 // ===== Cartão de corrida (calculadora e histórico) =====
 function selo(app) {
@@ -182,7 +207,7 @@ const SUBTITULO = { BOA: "Pode aceitar", MEDIA: "Pense antes", RUIM: "Melhor pas
 const MASCOTE = { BOA: "verde", MEDIA: "lupa", RUIM: "susto" };
 const sinal = v => (v < 0 ? "−" : "+") + brl(Math.abs(v));
 const menos = v => (v < 0 ? "−" : "") + brl(Math.abs(v));
-const reaisInt = v => (v < 0 ? "−" : "") + "R$ " + Math.round(Math.abs(v));
+const reaisInt = v => { const n = Math.round(v); return (n < 0 ? "−" : "") + "R$ " + Math.abs(n); }; // igual ao OverlayManager
 
 function cartaoResultado(a, o, c, app = "manual") {
   const d = dinheiro(a, c), pct = `${Math.round(a.lucroPct * 100)}%`.replace("-", "−");
@@ -427,20 +452,15 @@ const ICONE = {
   perm: '<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
 };
 function mostrarSub(nome, semHistorico) {
-  if (nome && !semHistorico) history.pushState({ tela: "crit", sub: nome }, "");
+  if (nome && !semHistorico) empilhar();
   $("ajHub").hidden = !!nome;
   document.querySelectorAll("#crit .sub").forEach(d => d.hidden = d.dataset.sub !== nome);
   document.body.dataset.sub = nome || "";
   if (nome === "dados") renderDiag();
   window.scrollTo(0, 0);
 }
-document.querySelectorAll(".voltar-sub").forEach(b => b.onclick = () => history.state && history.state.sub ? history.back() : mostrarSub(null, true));
-document.querySelectorAll(".voltar").forEach(b => b.onclick = () => history.state && history.state.tela === abaAtiva() ? history.back() : abrir(b.dataset.ir));
-addEventListener("popstate", e => {
-  const st = e.state || {};
-  if (abaAtiva() === "crit") mostrarSub(st.sub || null, true);
-  else if (abaAtiva() === "calc" || abaAtiva() === "setup") abrir(st.tela && st.tela !== abaAtiva() ? st.tela : "inicio", true);
-});
+document.querySelectorAll(".voltar-sub").forEach(b => b.onclick = () => voltarUm(() => mostrarSub(null, true)));
+document.querySelectorAll(".voltar").forEach(b => b.onclick = () => voltarUm(() => abrir(b.dataset.ir)));
 
 function renderAjustes() {
   const c = crit, A = window.bizuAssinatura;
@@ -453,7 +473,8 @@ function renderAjustes() {
   if (A) {
     const st = A.ler(), d = st.fim ? Math.max(0, Math.ceil((st.fim - Date.now()) / DIA_MS)) : 0;
     const resumo = { teste: `<em class="destaque">Teste grátis</em> · faltam ${d} ${d === 1 ? "dia" : "dias"}`, ativa: `<em class="destaque">Ativa</em> · ${st.plano === "anual" ? "Bizu anual" : "Bizu mensal"}`,
-      cancelada: `Cancelada · acesso até ${new Date(st.fim).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "")}`, falha: `<em class="alerta">Cobrança recusada</em> · atualize o pagamento` }[st.estado] || "Teste grátis de 7 dias";
+      cancelada: `Cancelada · acesso até ${new Date(st.fim).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "")}`, falha: `<em class="alerta">Cobrança recusada</em> · atualize o pagamento`,
+      vencida: `<em class="alerta">Teste terminou</em> · assine para continuar` }[st.estado] || "Teste grátis de 7 dias";
     itens.push(["ass", "Minha assinatura", resumo, () => A.abrir(st.estado === "nenhuma" || !st.estado ? "oferta" : "minha")]);
   }
   itens.push(
@@ -511,7 +532,7 @@ function renderResumoHist(lista, doPeriodo) {
   if (!ofertas.length) fala = "Nenhuma oferta lida nesse período ainda.";
   else if (!aceitas.length) fala = "Você ainda não aceitou nenhuma corrida nesse período.";
   else if (ruinsA) fala = `Você aceitou ${plural(ruinsA, "corrida ruim", "corridas ruins")}. Confira o cartão antes de aceitar.`;
-  else if (boasA === boas) fala = `Você aceitou ${boas === 1 ? "a corrida boa" : `as ${boas} corridas boas`} e nenhuma ruim. Ótimo!`;
+  else if (boas && boasA === boas) fala = `Você aceitou ${boas === 1 ? "a corrida boa" : `as ${boas} corridas boas`} e nenhuma ruim. Ótimo!`;
   else if (boasA) fala = `Você aceitou ${boasA} de ${plural(boas, "corrida boa", "corridas boas")} e nenhuma ruim.`;
   else fala = `Você aceitou ${plural(aceitas.length, "corrida média", "corridas médias")} e nenhuma ruim.`;
   const soma = k => aceitas.reduce((s, x) => s + x[k], 0);
@@ -569,7 +590,7 @@ function cartaoHist(x, comPrint) {
 
 // ===== Início =====
 const lucroDe = (l, c) => l.reduce((s, x) => s + x.valor - x.km * custoKm(c), 0);
-const r0 = v => (v < 0 ? "−" : "") + brl(Math.abs(v)).replace(/,\d\d$/, "");
+const r0 = v => { const n = Math.round(v); return (n < 0 ? "−" : "") + "R$ " + Math.abs(n).toLocaleString("pt-BR"); };
 const DIA_MS = 86400000;
 function haQuanto(ts) {
   const m = Math.round((Date.now() - ts) / 60000);
@@ -863,7 +884,7 @@ function renderSetup() {
   });
   return passos.every(p => p.ok());
 }
-$("btnSetupOk").onclick = () => history.state && history.state.tela === "setup" ? history.back() : abrir("inicio");
+$("btnSetupOk").onclick = () => voltarUm(() => abrir("inicio"));
 
 const abaAtiva = () => document.querySelector("section.ativo")?.id;
 // Cópia automática do Android só existe no app instalado (no navegador/iPhone, não).

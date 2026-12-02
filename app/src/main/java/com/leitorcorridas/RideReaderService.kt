@@ -112,6 +112,8 @@ class RideReaderService : AccessibilityService() {
             return
         }
         if (!criterios().app99) { lendoPorImagem = false; return }
+        // Pausado: não tira print (economiza bateria); só confere de novo depois.
+        if (Pausa.ativa(this)) { handler.postDelayed(cicloImagem, INTERVALO_IMAGEM_MS); return }
         porImagem.ler { texto ->
             if (destruido) return@ler
             // O 99 não avisa o toque em "Aceitar": procura sinais de corrida em andamento na tela.
@@ -281,6 +283,9 @@ class RideReaderService : AccessibilityService() {
      * Mostra o cartão (e toca o áudio) com uma oferta de exemplo — botão "Ver exemplo" no app.
      * A cada toque mostra outra (boa, média, ruim, no padrão de custos). Endereços fictícios.
      */
+    /** "Pausar" no Início: some com o cartão que estiver na tela. */
+    fun esconderCartao() { if (::overlay.isInitialized) handler.post { overlay.esconder() } }
+
     fun mostrarExemplo() {
         val (app, texto) = EXEMPLOS[exemplo++ % EXEMPLOS.size]
         val o = OfferParser.parse(texto) ?: return

@@ -28,7 +28,7 @@ create policy "mudar o próprio perfil" on public.perfis
   for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
 
 create or replace function public.perfis_atualizado() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   new.atualizado := now();
   return new;
@@ -63,6 +63,10 @@ declare
 begin
   if p_email !~ '^[^\s@]+@[^\s@]+\.[^\s@]{2,}$' then raise exception 'e-mail inválido'; end if;
   if length(coalesce(p_mensagem, '')) not between 10 and 2000 then raise exception 'mensagem muito curta ou longa'; end if;
+  -- Contra quem tenta encher a tabela: no máximo 5 pedidos por e-mail por hora
+  if (select count(*) from public.suporte where email = lower(p_email) and criado > now() - interval '1 hour') >= 5 then
+    raise exception 'muitos pedidos seguidos, tente mais tarde';
+  end if;
   p := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));
   insert into public.suporte (protocolo, email, assunto, mensagem, nome, telefone, usuario)
   values (p, lower(p_email), coalesce(nullif(p_assunto, ''), 'outro'), p_mensagem,
@@ -81,3 +85,12 @@ $$;
 
 revoke all on function public.apagar_minha_conta() from public, anon;
 grant execute on function public.apagar_minha_conta() to authenticated;
+
+-- ===== Teste grátis: começa uma vez só, no primeiro cadastro (sair/entrar ou reinstalar não renova) =====
+alter table public.perfis add column if not exists teste_inicio timestamptz not null default now();
+
+-- O app só pode gravar nome, celular e e-mail; a data do teste é do servidor.
+revoke insert, update on public.perfis from authenticated;
+grant insert (id, email, nome, telefone) on public.perfis to authenticated;
+-- "id" entra porque o upsert do app regrava a chave; o RLS (auth.uid() = id) impede trocar para outra pessoa.
+grant update (id, email, nome, telefone) on public.perfis to authenticated;

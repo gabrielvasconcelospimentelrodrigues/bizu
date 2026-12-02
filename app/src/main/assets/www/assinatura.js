@@ -95,10 +95,11 @@
     },
     aprovado() {
       const s = ler();
-      return `<div class="tela">${topo("festa", "", true)}<div class="corpo"><h1>Tudo certo, bem-vindo!</h1>
-        <p class="sub">Seu teste grátis começou. Você tem ${plural(dias(s.fim))} para usar o Bizu completo.</p>
+      const volta = s.inicio && Date.now() - s.inicio > 3600e3, resta = dias(s.fim);
+      return `<div class="tela">${topo("festa", "", true)}<div class="corpo"><h1>${volta ? "Bem-vindo de volta!" : "Tudo certo, bem-vindo!"}</h1>
+        <p class="sub">${volta ? (resta ? `Seu teste grátis continua: faltam ${plural(resta)}.` : "Seu teste grátis já terminou.") : `Seu teste grátis começou. Você tem ${plural(resta)} para usar o Bizu completo.`}</p>
         <div class="quadro">${L("Plano", nomePlano(s.plano))}${L("Primeira cobrança", fmt(s.fim))}${L("Valor", precoTxt(s.plano))}</div>
-        ${B && B.iniciarAssinatura ? "" : '<p class="mini">Modo de teste: nenhuma cobrança real foi feita.</p>'}
+        ${B && B.iniciarAssinatura && ENFORCAR ? "" : '<p class="mini">Modo de teste: nenhuma cobrança real foi feita.</p>'}
         <button class="cta roxo" data-a="fechar" style="margin-top:auto">Usar o Bizu</button></div></div>`;
     },
     minha() {
@@ -139,14 +140,18 @@
     },
     acabou() {
       return `<div class="tela">${topo("dormindo", "", true)}<div class="corpo"><h1>Seu teste acabou</h1><p class="sub">O Bizu foi dormir. Assine para ele voltar a ler as ofertas e dar o palpite certo.</p>${planosHTML()}
-        <button class="cta" data-a="pagar" style="margin-top:auto">Assinar agora</button><button class="link" data-a="restaurar">Restaurar compra</button></div></div>`;
+        <button class="cta" data-a="pagar" style="margin-top:auto">Assinar agora</button><button class="link" data-a="restaurar">Restaurar compra</button>
+        ${ENFORCAR ? "" : '<button class="link" data-a="fechar">Continuar usando por enquanto</button>'}</div></div>`;
     },
   };
 
   function desenhar() { el.innerHTML = (T[ctx.tela] || T.oferta)(); }
 
+  /** Início do teste guardado no servidor (1º cadastro). Sair/entrar ou reinstalar não dá um teste novo. */
+  const inicioDoServidor = () => { const c = window.Bizu && Bizu.conta && Bizu.conta(); return c && c.testeInicio ? Math.min(c.testeInicio, Date.now()) : null; }; // relógio do servidor pode estar adiantado
   function gravarTeste() {
-    const s = { estado: "teste", plano: ctx.plano, inicio: Date.now(), fim: Date.now() + ctx.dias * DIA, cupom: ctx.cupom, pagamentos: [] };
+    const ini = inicioDoServidor() || Date.now();
+    const s = { estado: "teste", plano: ctx.plano, inicio: ini, fim: ini + ctx.dias * DIA, cupom: ctx.cupom, pagamentos: [] };
     gravar(s); abrir("aprovado");
   }
   function iniciar() {
@@ -230,9 +235,20 @@
 
   // Primeira oferta: logo depois do onboarding (ou, se ele já foi visto, na primeira abertura com esta versão)
   const jaVista = () => { try { return localStorage.getItem(VISTA) === "1"; } catch { return true; } };
+  // Conta lida do servidor: o teste segue a data de lá (não começa de novo).
+  document.addEventListener("bizu-conta", e => {
+    const c = e.detail, s = ler();
+    if (!c || !c.testeInicio || !c.perfilCompleto || (s.estado !== "nenhuma" && s.estado !== "teste")) return;
+    const d = s.estado === "teste" && s.inicio && s.fim ? Math.round((s.fim - s.inicio) / DIA) : DIAS_TESTE;
+    if (s.estado === "teste" && Math.abs(s.inicio - c.testeInicio) < 60e3) return;
+    const ini = Math.min(c.testeInicio, Date.now());
+    gravar({ ...s, estado: "teste", plano: s.plano || ctx.plano, inicio: ini, fim: ini + d * DIA, pagamentos: s.pagamentos || [] });
+    atualizarBanner();
+  });
   const ofertar = () => {
     // Cadastro obrigatório: sem conta, ninguém usa o app (com teste salvo no aparelho, só pede para entrar de novo).
     if (OBRIGATORIO && window.Bizu && !Bizu.logado()) { if (ler().estado === "nenhuma") abrir("oferta"); else Bizu.garantirConta(() => {}); return; }
+    if (OBRIGATORIO && window.Bizu && !(Bizu.conta() || {}).perfilCompleto) { Bizu.garantirConta(() => {}); return; }
     if (ler().estado === "nenhuma" && (OBRIGATORIO || !jaVista())) abrir("oferta");
   };
   document.addEventListener("bizu-intro-fim", ofertar);
