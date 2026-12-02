@@ -40,7 +40,7 @@ Tudo pronto para copiar e colar no Play Console. Siga na ordem em que o Console 
 - **Imagem de destaque:** 1024×500
 - **Capturas do celular:** de 2 a 8 (Início, cartão verde/amarelo/vermelho, Histórico, Ajustes). Use as ofertas de exemplo: nada de endereço real de passageiro.
 - **Categoria:** Mapas e navegação · **E-mail de contato:** o e-mail de suporte
-- **Política de privacidade:** https://bizu-site-neon.vercel.app/privacidade.html (ou o domínio definitivo)
+- **Política de privacidade:** https://bizu.site/privacidade
 
 ## 3. Conteúdo do app
 ### Acesso ao app (para o revisor)

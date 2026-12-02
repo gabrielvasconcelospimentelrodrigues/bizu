@@ -110,7 +110,7 @@ Cada oferta aparece como `[pacote] texto lido` e `-> RideOffer(...) => VEREDITO`
 
 ## Calculadora no navegador
 
-A pasta `web/app` é publicada como site (https://leitor-corridas.vercel.app). No navegador ela é só
+A pasta `web/app` é publicada como site (https://app.bizu.site, no Cloudflare Pages). No navegador ela é só
 a calculadora (não lê ofertas); dá para instalar na tela inicial do celular, inclusive no iPhone.
 
 ```powershell

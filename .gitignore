@@ -23,3 +23,6 @@ package-lock.json
 # Token do Supabase (só neste PC, nunca no Git)
 .supabase-token*
 .smtp*
+
+# Token do Cloudflare (só neste PC, nunca no Git)
+.cloudflare-token*
