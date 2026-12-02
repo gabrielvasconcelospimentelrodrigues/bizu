@@ -62,7 +62,9 @@ nav.menu .btn { min-height: 44px; padding: 0 20px; font-size: 15px; box-shadow: 
 .hero { background: var(--roxo); color: var(--sobre-roxo); padding: 36px 0 72px; position: relative; overflow: hidden; border-radius: 0 0 48px 48px; }
 .hero::before { content: ""; position: absolute; width: 760px; height: 760px; right: -160px; top: -120px; border-radius: 50%; background: radial-gradient(circle, #8B4BE6 0%, rgba(111,45,205,0) 66%); }
 .hero .wrap { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
-.hero h1 { font-size: clamp(44px, 6.6vw, 80px); font-weight: 800; line-height: .98; }
+.hero h1 { font-size: clamp(40px, 6.2vw, 76px); font-weight: 800; line-height: 1; margin-bottom: 4px; }
+.hero h1 span { display: block; white-space: nowrap; }
+@media (max-width: 480px) { .hero h1 { font-size: 11.6vw; } .hero > .wrap > div { min-width: 0; } }
 .hero h1 em { font-style: normal; color: var(--sobre-amarelo); background: var(--amarelo); padding: 0 .14em; border-radius: .16em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .hero .lide { margin-top: 20px; font-size: 19px; max-width: 34ch; color: rgba(255,255,255,.92); font-weight: 500; }
 .hero .acoes { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 14px; }
@@ -257,7 +259,7 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 20px; color: #9F94BE
 <div class="hero">
   <div class="wrap">
     <div>
-      <h1>O palpite certo antes de <em>aceitar</em> a corrida.</h1>
+      <h1><span>O palpite certo</span> <span>antes de <em>aceitar</em></span> <span>a corrida.</span></h1>
       <p class="lide">O Bizu lê a oferta da Uber ou do 99, desconta o seu custo e mostra um semáforo em segundos. Você decide, com a conta na mão.</p>
       <div class="acoes">
         <a class="btn btn-amarelo" href="#baixar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.6v16.8c0 .5.5.8.9.5l14-8.4a.6.6 0 0 0 0-1L5.9 3.1c-.4-.3-.9 0-.9.5z"/></svg>Baixar no Google Play</a>
