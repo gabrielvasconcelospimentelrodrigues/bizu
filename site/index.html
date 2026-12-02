@@ -111,10 +111,24 @@ section h2 { font-size: clamp(32px, 4.4vw, 48px); font-weight: 800; max-width: 1
 .passo .n { font: 800 14px var(--f-corpo); color: var(--roxo); }
 @media (max-width: 860px) { .passos { grid-template-columns: 1fr; } }
 
-.recursos { margin-top: 44px; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
+.recursos { margin-top: 44px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+@media (max-width: 900px) { .recursos { grid-template-columns: repeat(2, 1fr); } } @media (max-width: 560px) { .recursos { grid-template-columns: 1fr; } }
 .recurso { padding: 22px 22px 24px; border-radius: 22px; border: 2px solid var(--line); background: var(--card); }
 .recurso h3 { font-size: 21px; margin-bottom: 8px; }
 .recurso p { color: var(--sub); font-size: 16px; }
+
+.ico { width: 68px; height: 68px; border-radius: 18px; background: #F1EAFC; display: grid; place-items: center; margin-bottom: 14px; }
+.ico svg { width: 44px; height: 44px; overflow: visible; }
+.ico .l1 { animation: luz 3.6s infinite; } .ico .l2 { animation: luz 3.6s 1.2s infinite; } .ico .l3 { animation: luz 3.6s 2.4s infinite; }
+@keyframes luz { 0%, 28%, 100% { opacity: .22; } 8%, 20% { opacity: 1; } }
+.ico .seta { animation: sobe-seta 2s ease-in-out infinite; } @keyframes sobe-seta { 0%, 100% { transform: translateY(3px); } 50% { transform: translateY(-3px); } }
+.ico .sino { transform-origin: 24px 8px; animation: balanca 3s ease-in-out infinite; } @keyframes balanca { 0%, 55%, 100% { transform: rotate(0); } 62% { transform: rotate(14deg); } 70% { transform: rotate(-12deg); } 78% { transform: rotate(8deg); } 86% { transform: rotate(-4deg); } }
+.ico .ponto { animation: pulsa 1.6s ease-in-out infinite; transform-origin: 36px 10px; } @keyframes pulsa { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); } }
+.ico .anel { animation: enche 4s ease-in-out infinite; } @keyframes enche { 0% { stroke-dashoffset: 100; } 55%, 85% { stroke-dashoffset: 28; } 100% { stroke-dashoffset: 100; } }
+.ico .o1, .ico .o2 { animation: onda 1.8s ease-in-out infinite; opacity: .2; } .ico .o2 { animation-delay: .3s; }
+@keyframes onda { 0%, 100% { opacity: .2; } 40% { opacity: 1; } }
+.ico .b1, .ico .b2, .ico .b3 { transform-box: fill-box; transform-origin: bottom; animation: barra 3s ease-in-out infinite; } .ico .b2 { animation-delay: .25s; } .ico .b3 { animation-delay: .5s; }
+@keyframes barra { 0%, 100% { transform: scaleY(.35); } 45%, 75% { transform: scaleY(1); } }
 .bolinhas { display: inline-flex; gap: 6px; margin-bottom: 14px; }
 .bolinhas i { width: 14px; height: 14px; border-radius: 50%; display: block; }
 
@@ -349,12 +363,12 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 20px; color: #9F94BE
     <p class="rotulo">O que vem no cartão</p>
     <h2>Cada número com a cor do que ele vale.</h2>
     <div class="recursos">
-      <article class="recurso"><div class="bolinhas" aria-hidden="true"><i style="background:var(--verde)"></i><i style="background:var(--media)"></i><i style="background:var(--ruim)"></i></div><h3>Semáforo</h3><p>Verde, amarelo ou vermelho olhando R$ por km e R$ por hora. Vale a pior das duas notas.</p></article>
-      <article class="recurso"><h3>Lucro de verdade</h3><p>Desconta combustível, manutenção e custos fixos. Corrida que dá prejuízo fica vermelha, mesmo parecendo cara.</p></article>
-      <article class="recurso"><h3>Alertas que importam</h3><p>Avisa de paradas, passageiro novo, nota baixa, embarque longe e corrida muito longa ou demorada.</p></article>
-      <article class="recurso"><h3>Meta do dia</h3><p>Mostra quanto falta para cobrir seus custos do dia e quanto já sobrou de lucro.</p></article>
-      <article class="recurso"><h3>Voz e bipe</h3><p>Um bipe por cor e uma voz que fala o resumo. Você escolhe o que falar e para quais corridas.</p></article>
-      <article class="recurso"><h3>Histórico</h3><p>Guarda as ofertas mostradas, aceitas e recusadas, com resumo por período e planilha para exportar.</p></article>
+      <article class="recurso"><div class="ico ico-sem" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="20" height="40" rx="10" fill="#fff" stroke="#6F2DCD" stroke-width="2.5"/><circle class="l1" cx="24" cy="14" r="4.2" fill="#DC3545"/><circle class="l2" cx="24" cy="24" r="4.2" fill="#F5B100"/><circle class="l3" cx="24" cy="34" r="4.2" fill="#12A150"/></svg></div><h3>Semáforo</h3><p>Verde, amarelo ou vermelho olhando R$ por km e R$ por hora. Vale a pior das duas notas.</p></article>
+      <article class="recurso"><div class="ico ico-luc" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="22" cy="28" r="14" fill="#fff" stroke="#6F2DCD" stroke-width="2.5"/><text x="22" y="34" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="17" fill="#6F2DCD" stroke="none">R$</text><g class="seta"><path d="M38 16V4M32 10l6-6 6 6" stroke="#12A150" stroke-width="3"/></g></svg></div><h3>Lucro de verdade</h3><p>Desconta combustível, manutenção e custos fixos. Corrida que dá prejuízo fica vermelha, mesmo parecendo cara.</p></article>
+      <article class="recurso"><div class="ico ico-ale" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="sino"><path d="M24 6c-7 0-12 5-12 12v8l-4 6h32l-4-6v-8c0-7-5-12-12-12z" fill="#fff" stroke="#6F2DCD" stroke-width="2.5"/><path d="M20 38a4 4 0 0 0 8 0" stroke="#6F2DCD" stroke-width="2.5"/></g><circle class="ponto" cx="36" cy="10" r="5" fill="#DC3545" stroke="none"/></svg></div><h3>Alertas que importam</h3><p>Avisa de paradas, passageiro novo, nota baixa, embarque longe e corrida muito longa ou demorada.</p></article>
+      <article class="recurso"><div class="ico ico-met" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="17" stroke="#E4DAF7" stroke-width="6"/><circle class="anel" cx="24" cy="24" r="17" stroke="#6F2DCD" stroke-width="6" transform="rotate(-90 24 24)" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/><path d="M17 24.5l5 5 9-10" stroke="#12A150" stroke-width="3.2"/></svg></div><h3>Meta do dia</h3><p>Mostra quanto falta para cobrir seus custos do dia e quanto já sobrou de lucro.</p></article>
+      <article class="recurso"><div class="ico ico-voz" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 19h7l10-8v26l-10-8H8z" fill="#fff" stroke="#6F2DCD" stroke-width="2.5"/><path class="o1" d="M31 18a8 8 0 0 1 0 12" stroke="#6F2DCD" stroke-width="2.8"/><path class="o2" d="M36 12a16 16 0 0 1 0 24" stroke="#6F2DCD" stroke-width="2.8"/></svg></div><h3>Voz e bipe</h3><p>Um bipe por cor e uma voz que fala o resumo. Você escolhe o que falar e para quais corridas.</p></article>
+      <article class="recurso"><div class="ico ico-his" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="9" fill="#fff" stroke="#6F2DCD" stroke-width="2.5"/><rect class="b1" x="13" y="24" width="6" height="12" rx="2" fill="#B9A0EA" stroke="none"/><rect class="b2" x="21" y="16" width="6" height="20" rx="2" fill="#6F2DCD" stroke="none"/><rect class="b3" x="29" y="20" width="6" height="16" rx="2" fill="#12A150" stroke="none"/></svg></div><h3>Histórico</h3><p>Guarda as ofertas mostradas, aceitas e recusadas, com resumo por período e planilha para exportar.</p></article>
     </div>
   </div>
 </section>
