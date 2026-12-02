@@ -106,8 +106,6 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { seletor.removeFromSuperview() }
     }
 
-    private func nulo(_ s: String) -> Any { s.isEmpty ? NSNull() : s }
-
     /// Chama uma função global do JS com argumentos seguros (texto, nulo...).
     private func chamar(_ funcao: String, _ args: Any...) {
         let lista = args.map { a -> String in
@@ -171,3 +169,6 @@ final class Ponte: NSObject, WKScriptMessageHandler {
     })();
     """#
 }
+
+/// Texto vazio vira `null` no JavaScript.
+private func nulo(_ s: String) -> Any { s.isEmpty ? NSNull() : s }
