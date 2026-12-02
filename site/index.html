@@ -568,7 +568,7 @@ footer .legal { border-top: 1px solid #342A52; padding-top: 22px; color: #9F94BE
     $("oValor").textContent = brl(valor); $("oKm").textContent = km.toFixed(1).replace(".", ",") + " km"; $("oMin").textContent = min + " min";
     var porKm = valor / km, porHora = valor / min * 60, lucro = valor - km * CUSTO_KM;
     var nk = nivel(porKm, RUIM_KM, BOM_KM), nh = nivel(porHora, RUIM_H, BOM_H);
-    var nl = lucro <= 0 ? 2 : nivel(lucro / valor, 0.25, 0.45);
+    var nl = lucro <= 0 ? 2 : nivel(lucro / valor, 0.30, 0.50);
     var v = Math.max(nk, nh); if (lucro <= 0) v = 2;
     var cores = [["var(--verde)", "#fff", "✓", "Boa corrida"], ["var(--media)", "#2B2000", "!", "Corrida média"], ["var(--ruim)", "#fff", "✕", "Corrida ruim"]];
     var f = $("faixaV"); f.style.setProperty("--c-v", cores[v][0]); f.style.setProperty("--t-v", cores[v][1]);
