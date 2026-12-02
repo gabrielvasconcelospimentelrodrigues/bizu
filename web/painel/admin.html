@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Admin · Bizu</title><link rel="stylesheet" href="painel.css"></head>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Admin · Bizu</title><link rel="stylesheet" href="painel.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#6F2DCD"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"></head>
 <body>
 <div id="telaLogin" class="login" hidden>
  <form class="card" id="fLogin" autocomplete="on">
@@ -15,7 +15,7 @@
  <div class="card"><h1>Esta conta não é admin</h1><p class="sub" id="naEmail"></p><button class="btn" data-sair>Sair</button></div>
 </div>
 <div class="shell" id="telaPainel" hidden>
-<aside><div class="marca"><img src="img/logo.webp" alt="">Bizu <em>ADMIN</em></div><a href="#geral" data-p="geral">Visão geral</a><a href="#usuarios" data-p="usuarios">Usuários</a><a href="#planos" data-p="planos">Planos e cupons</a><a href="#suporte" data-p="suporte">Suporte</a><a href="#falhas" data-p="falhas">Cobranças com falha</a><a href="#" data-sair class="sair">Sair</a></aside>
+<aside><div class="marca"><img src="img/logo.webp" alt="">Bizu <em>ADMIN</em></div><a href="#geral" data-p="geral">Visão geral</a><a href="#pix" data-p="pix">Pix <span class="badge" id="nPix" hidden></span></a><a href="#usuarios" data-p="usuarios">Usuários</a><a href="#planos" data-p="planos">Planos e cupons</a><a href="#suporte" data-p="suporte">Suporte</a><a href="#falhas" data-p="falhas">Cobranças com falha</a><a href="#" data-sair class="sair">Sair</a></aside>
 <main>
 <div class="aviso" id="aviso" hidden></div>
 <section id="geral"><h1>Visão geral</h1><p class="sub">Como está o Bizu hoje. <button class="btn mini" data-recarregar>Atualizar</button></p>
@@ -27,8 +27,12 @@
   <div class="kpi"><span>Receita mensal (MRR)</span><b>—</b><small>cobrança ainda não ligada</small></div>
  </div>
  <div class="grid2"><div class="card"><h2>Últimos cadastros</h2><table><tbody id="ult"></tbody></table></div><div class="card"><h2>Atenção</h2><div class="l"><span>Testes que terminam em 3 dias</span><b id="aFim">—</b></div><div class="l"><span>Novos nos últimos 7 dias</span><b id="aNovos">—</b></div><div class="l"><span>Contas suspensas</span><b id="aSusp">—</b></div><div class="l"><span>Pedidos de suporte em aberto</span><b id="aSup">—</b></div></div></div></section>
+<section id="pix" hidden><h1>Pix</h1><p class="sub">Pedidos de assinatura por Pix feitos no site. Confira no extrato do banco se caiu um Pix com o <b>valor</b> e o <b>código</b>, e confirme: o app libera na hora.</p>
+ <div class="card avisos"><div><b>Notificações neste aparelho</b><p class="sub" id="notifEstado" style="margin:4px 0 0">Verificando…</p></div><button class="btn p" id="btnNotif" hidden>Ativar notificações</button></div>
+ <div class="barra"><label class="chk"><input type="checkbox" id="pixTodos"> Mostrar confirmados e cancelados</label></div>
+ <div class="card"><table><thead><tr><th>Quem</th><th>Plano</th><th>Código</th><th>Pedido</th><th></th></tr></thead><tbody id="tabP"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div></section>
 <section id="usuarios" hidden><h1>Usuários</h1><p class="sub" id="subUsuarios">Carregando…</p>
- <div class="barra"><input type="search" id="busca" placeholder="Buscar por nome, e-mail ou celular" aria-label="Buscar usuário"><select id="filtro" aria-label="Filtrar por situação"><option value="">Todas as situações</option><option>Em teste</option><option>Teste acabou</option><option>Sem cadastro</option><option>Suspenso</option></select></div>
+ <div class="barra"><input type="search" id="busca" placeholder="Buscar por nome, e-mail ou celular" aria-label="Buscar usuário"><select id="filtro" aria-label="Filtrar por situação"><option value="">Todas as situações</option><option>Em teste</option><option>Teste acabou</option><option>Sem cadastro</option><option>Pago (Pix)</option><option>Suspenso</option></select></div>
  <div class="card"><table><thead><tr><th>Nome</th><th>Situação</th><th>Cadastro</th><th>Teste até</th><th>Último acesso</th></tr></thead><tbody id="tab"></tbody></table></div></section>
 <section id="detalhe" hidden><button class="btn" onclick="location.hash='#usuarios'">‹ Voltar à lista</button><h1 id="dNome" style="margin-top:16px"></h1><p class="sub" id="dMail"></p>
  <div class="grid2"><div class="card"><h2>Conta</h2><div id="dAss"></div></div><div class="card"><h2>Ações do admin</h2><div id="dAcoes" class="acoes"></div></div></div></section>
@@ -129,10 +133,10 @@ async function iniciar() {
 }
 
 /* ===== dados ===== */
-const dados = { usuarios: [], cupons: [], suporte: [] };
-const TAG = { "Em teste": "Teste", "Teste acabou": "Cancelado", "Sem cadastro": "Pendente", "Suspenso": "Falha" };
+const dados = { usuarios: [], cupons: [], suporte: [], pix: [] };
+const TAG = { "Pago (Pix)": "Ativo", "Em teste": "Teste", "Teste acabou": "Cancelado", "Sem cadastro": "Pendente", "Suspenso": "Falha" };
 function fimTeste(u) { const i = new Date(u.teste_inicio || u.criado).getTime(); return isNaN(i) ? null : i + (TESTE_DIAS + (u.extra_dias || 0)) * DIA; }
-function situacao(u) { if (u.suspenso) return "Suspenso"; if (!u.cadastro_completo) return "Sem cadastro"; const f = fimTeste(u); return f && Date.now() < f ? "Em teste" : "Teste acabou"; }
+function situacao(u) { if (u.suspenso) return "Suspenso"; if (u.pago_ate && new Date(u.pago_ate).getTime() > Date.now()) return "Pago (Pix)"; if (!u.cadastro_completo) return "Sem cadastro"; const f = fimTeste(u); return f && Date.now() < f ? "Em teste" : "Teste acabou"; }
 const tag = s => `<span class="tag ${TAG[s] || ""}">${esc(s)}</span>`;
 const nomeDe = u => u.nome || u.email || (u.id || "").slice(0, 8);
 
@@ -145,6 +149,7 @@ async function carregar() {
     resumo(); lista(); cupons(); ir();
   } catch (e) { if (e instanceof ErroSessao) return tratarErro(e); $("aviso").textContent = "Não consegui carregar os dados: " + e.message; $("aviso").hidden = false; }
   await carregarSuporte();
+  await carregarPix();
 }
 async function carregarSuporte() {
   try { dados.suporte = (await rpc("admin_suporte", { p_todos: $("supTodos").checked })) || []; suporte(); }
@@ -177,7 +182,7 @@ function detalhe(id) {
   $("dNome").textContent = nomeDe(u);
   $("dMail").textContent = (u.email || "sem e-mail") + " · conta criada em " + dm(u.criado);
   const linhas = [["Situação", tag(u.sit), true], ["E-mail", u.email || "—"], ["Celular", u.telefone ? fonePt(u.telefone) : "—"], ["Cadastro", dm(u.criado)], ["Último acesso", dmh(u.ultimo_acesso)],
-    ["Teste início", dm(u.teste_inicio)], ["Teste fim", u.cadastro_completo ? dm(u.fim) : "— (cadastro incompleto)"], ["Dias extras", String(u.extra_dias || 0)], ["Cupom", u.cupom || "—"], ["Pagamento", "Google Play (ainda não ligado)"]];
+    ["Teste início", dm(u.teste_inicio)], ["Teste fim", u.cadastro_completo ? dm(u.fim) : "— (cadastro incompleto)"], ["Dias extras", String(u.extra_dias || 0)], ["Cupom", u.cupom || "—"], ["Pagamento", u.pago_ate ? "Pix · liberado até " + dm(u.pago_ate) : "nenhum ainda"]];
   $("dAss").innerHTML = linhas.map(([k, v, html]) => `<div class="l"><span>${esc(k)}</span><b>${html ? v : esc(v)}</b></div>`).join("");
   if (!u.cadastro_completo) { $("dAcoes").innerHTML = '<p class="sub" style="margin:0">Essa pessoa ainda não completou o cadastro (nome e celular). Estender o teste ou suspender só funciona depois disso.</p>'; return; }
   $("dAcoes").innerHTML = `<div class="linha"><button class="btn p" data-dias="7">+7 dias</button><button class="btn" data-dias="-7">−7 dias</button></div>
@@ -189,6 +194,53 @@ function detalhe(id) {
 function cupons() {
   $("tabC").innerHTML = dados.cupons.map(c => `<tr><td><b>${esc(c.codigo)}</b><br><small style="color:var(--sub)">criado em ${esc(dm(c.criado))}</small></td><td>${esc(c.dias)} dias de teste${c.descricao ? "<br><small style=\"color:var(--sub)\">" + esc(c.descricao) + "</small>" : ""}</td><td>${esc(c.usos)} de ${esc(c.limite)}</td><td><span class="tag ${c.ativo ? "Ativo" : "Cancelado"}">${c.ativo ? "Ativo" : "Encerrado"}</span></td><td><button class="btn mini ${c.ativo ? "perigo" : ""}" data-cupom="${esc(c.codigo)}">${c.ativo ? "Encerrar" : "Reativar"}</button></td></tr>`).join("") || '<tr><td colspan="5" style="color:var(--sub)">Nenhum cupom ainda.</td></tr>';
 }
+
+async function carregarPix() {
+  try { dados.pix = (await rpc("admin_pix", { p_todos: $("pixTodos").checked })) || []; pix(); }
+  catch (e) { if (e instanceof ErroSessao) return tratarErro(e); $("tabP").innerHTML = `<tr><td colspan="5">Não consegui carregar: ${esc(e.message)}</td></tr>`; }
+}
+const reais = v => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+function pix() {
+  const P = dados.pix, pend = P.filter(x => x.status === "pendente").length;
+  $("nPix").textContent = pend; $("nPix").hidden = !pend;
+  $("tabP").innerHTML = P.map(x => {
+    const quem = `<b>${esc(x.nome || x.email)}</b><br><small style="color:var(--sub)">${esc([x.email, fonePt(x.telefone)].filter(Boolean).join(" · "))}</small>`;
+    const acao = x.status === "pendente"
+      ? `<button class="btn mini p" data-pix-ok="${esc(x.id)}">Confirmar</button> <button class="btn mini" data-pix-nao="${esc(x.id)}">Cancelar</button>`
+      : `<span class="tag ${x.status === "confirmado" ? "Ativo" : "Cancelado"}">${x.status === "confirmado" ? "Confirmado" : "Cancelado"}</span>`;
+    return `<tr><td>${quem}</td><td>${esc(x.plano === "anual" ? "Anual" : "Mensal")}<br><b>${esc(reais(x.valor))}</b></td><td><b style="font-family:monospace;font-size:15px">${esc(x.codigo)}</b></td><td>${esc(dmh(x.criado))}${x.pago_ate ? `<br><small style="color:var(--sub)">liberado até ${esc(dm(x.pago_ate))}</small>` : ""}</td><td>${acao}</td></tr>`;
+  }).join("") || `<tr><td colspan="5" style="color:var(--sub)">${$("pixTodos").checked ? "Nenhum pedido ainda." : "Nenhum Pix esperando confirmação."}</td></tr>`;
+}
+$("pixTodos").onchange = carregarPix;
+
+/* ===== notificações (o painel instalado como app recebe o aviso de novo Pix) ===== */
+const VAPID = "BNCHvGTgAXWDyvow1KFJfwHXNdo4n9jE4mWNj-Obb-teVA_SC-WyJcZD9NFmOaumLwHnRhBXnxqMhqwTfKeGTnQ";
+const b64 = s => { const p = "=".repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+async function estadoNotif() {
+  const e = $("notifEstado"), b = $("btnNotif");
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) { e.textContent = "Este navegador não recebe notificações. No iPhone, adicione o painel à Tela de Início (Compartilhar → Adicionar à Tela de Início) e abra por lá."; b.hidden = true; return; }
+  const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+  if (Notification.permission === "denied") { e.textContent = "Notificações bloqueadas. Libere nas configurações do navegador para este site."; b.hidden = true; return; }
+  if (sub) { e.textContent = "Ligadas: você recebe um aviso a cada Pix novo."; b.textContent = "Testar notificação"; b.hidden = false; return; }
+  e.textContent = "Desligadas neste aparelho. Ative para saber na hora quando alguém pedir um Pix."; b.textContent = "Ativar notificações"; b.hidden = false;
+}
+$("btnNotif").onclick = async () => {
+  const b = $("btnNotif"); b.disabled = true;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      if (await Notification.requestPermission() !== "granted") throw new Error("Permissão negada.");
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) });
+    }
+    await rpc("admin_salvar_push", { p_inscricao: sub.toJSON() });
+    await rpc("admin_testar_aviso");
+    $("notifEstado").textContent = "Pronto! Uma notificação de teste deve chegar em alguns segundos.";
+  } catch (e) { if (e instanceof ErroSessao) return tratarErro(e); alert("Não consegui ativar: " + e.message); }
+  finally { b.disabled = false; setTimeout(estadoNotif, 4000); }
+};
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(estadoNotif).catch(() => { $("notifEstado").textContent = "Não consegui preparar as notificações."; });
+else estadoNotif();
 
 const ASSUNTO = { acesso: "Não consegue entrar", codigo: "Código não chega", cobranca: "Cobrança", outro: "Outro" };
 function suporte() {
@@ -231,6 +283,14 @@ document.addEventListener("click", ev => {
     if (!confirm((c.ativo ? "Encerrar" : "Reativar") + " o cupom " + c.codigo + "?")) return;
     executar(bc, () => rpc("admin_salvar_cupom", { p_codigo: c.codigo, p_dias: c.dias, p_limite: c.limite, p_descricao: c.descricao || "", p_ativo: !c.ativo }), "Não consegui mudar o cupom"); return;
   }
+  const bp = t.closest("[data-pix-ok]");
+  if (bp) {
+    const x = dados.pix.find(p => String(p.id) === bp.dataset.pixOk); if (!x) return;
+    if (!confirm(`Confirmar o Pix ${x.codigo} de ${reais(x.valor)} (${x.nome || x.email})?\n\nSó confirme se o dinheiro já caiu na sua conta.`)) return;
+    executar(bp, () => rpc("admin_confirmar_pix", { p_id: x.id }), "Não consegui confirmar"); return;
+  }
+  const bn = t.closest("[data-pix-nao]");
+  if (bn) { if (!confirm("Cancelar esse pedido de Pix?")) return; executar(bn, () => rpc("admin_cancelar_pix", { p_id: parseInt(bn.dataset.pixNao, 10) }), "Não consegui cancelar"); return; }
   const br = t.closest("[data-res]");
   if (br) { const id = parseInt(br.dataset.res, 10); executar(br, () => rpc("admin_resolver_suporte", { p_id: id }), "Não consegui marcar como resolvido"); }
 });

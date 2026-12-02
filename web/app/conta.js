@@ -45,13 +45,14 @@
   const celular = t => { const d = String(t || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, ""); return d ? "+55" + d : ""; };
   async function contaSupa() {
     const s = lerSes();
-    const r = await supa(`/rest/v1/perfis?id=eq.${encodeURIComponent(s.uid)}&select=nome,telefone,teste_inicio,extra_dias,suspenso,cupom`);
+    const r = await supa(`/rest/v1/perfis?id=eq.${encodeURIComponent(s.uid)}&select=nome,telefone,teste_inicio,extra_dias,suspenso,cupom,pago_ate`);
     if (r.s === 401) { guardar(""); guardarConta(null); return { _s: 401, codigo: "login" }; }
     if (r.s !== 200) return { _s: r.s, erro: "Não consegui falar com o servidor." };
     const p = (r.j || [])[0] || {};
     return { _s: 200, email: s.email, nome: p.nome || "", telefone: p.telefone || "", perfilCompleto: !!(p.nome && p.telefone),
       testeInicio: p.teste_inicio ? Date.parse(p.teste_inicio) : null, // gravado pelo servidor no 1º cadastro
-      testeDias: 7 + (p.extra_dias || 0), suspenso: !!p.suspenso, cupom: p.cupom || null }; // cupom e cortesia do admin somam dias
+      testeDias: 7 + (p.extra_dias || 0), suspenso: !!p.suspenso, cupom: p.cupom || null,
+      pagoAte: p.pago_ate ? Date.parse(p.pago_ate) : null };   // assinatura paga por Pix (confirmada no painel) // cupom e cortesia do admin somam dias
   }
   async function entrouSupa(r, erro) {
     if (r.s !== 200 || !r.j || !r.j.access_token) return { _s: r.s, erro };

@@ -319,3 +319,207 @@ end $$;
 -- O cupom de lançamento que antes ficava escrito no app
 insert into public.cupons (codigo, dias, limite, descricao) values ('BIZU30', 30, 100, '30 dias de teste, em vez de 7')
 on conflict (codigo) do nothing;
+
+-- =====================================================================
+-- v3 (02/12/2026): assinatura por Pix direto na conta (sem gateway) + aviso no painel admin
+-- O motorista gera o pedido no site (bizu.site/assinar), paga o QR Code e o admin confirma no painel.
+-- =====================================================================
+
+-- Até quando o Pix pago libera o app (só o servidor grava)
+alter table public.perfis add column if not exists pago_ate timestamptz;
+
+-- A chave Pix fica aqui, fora do código (o repositório é público). Trocar: update public.config_pix set chave = '...';
+create table if not exists public.config_pix (
+  id     int primary key default 1 check (id = 1),
+  chave  text not null,
+  nome   text not null,        -- até 25 letras, sem acento (padrão do Pix)
+  cidade text not null         -- até 15 letras, sem acento
+);
+alter table public.config_pix enable row level security;   -- sem políticas: só as funções leem
+
+create table if not exists public.pix_pedidos (
+  id            bigint generated always as identity primary key,
+  codigo        text unique not null,                    -- vai no Pix (identificador) e aparece no extrato
+  usuario       uuid not null references auth.users (id) on delete cascade,
+  plano         text not null check (plano in ('mensal', 'anual')),
+  valor         numeric(10, 2) not null,
+  status        text not null default 'pendente' check (status in ('pendente', 'confirmado', 'cancelado')),
+  criado        timestamptz not null default now(),
+  confirmado_em timestamptz
+);
+alter table public.pix_pedidos enable row level security;
+drop policy if exists "ver os próprios pedidos" on public.pix_pedidos;
+create policy "ver os próprios pedidos" on public.pix_pedidos for select to authenticated using (usuario = auth.uid());
+
+-- Celulares do admin que recebem o aviso (notificação do painel)
+create table if not exists public.push_admin (
+  endpoint  text primary key,
+  admin     uuid not null references auth.users (id) on delete cascade,
+  inscricao jsonb not null,
+  criado    timestamptz not null default now()
+);
+alter table public.push_admin enable row level security;   -- sem políticas: só as funções mexem
+
+-- A proteção do perfil passa a travar também o pago_ate
+create or replace function public.perfis_conferir() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  u record;
+begin
+  select email into new.email from auth.users where id = new.id;
+  if tg_op = 'UPDATE' then
+    if coalesce(current_setting('bizu.servidor', true), '') <> '1' then
+      new.teste_inicio := old.teste_inicio; new.extra_dias := old.extra_dias;
+      new.suspenso := old.suspenso; new.cupom := old.cupom; new.pago_ate := old.pago_ate;
+    end if;
+    if new.telefone is not distinct from old.telefone then return new; end if;
+  else
+    new.pago_ate := null;
+  end if;
+  select * into u from public.testes_usados
+   where chave in (md5('e:' || lower(coalesce(new.email, ''))), md5('t:' || coalesce(new.telefone, '')))
+   order by teste_inicio limit 1;
+  if found and u.teste_inicio < new.teste_inicio then
+    new.teste_inicio := u.teste_inicio;
+    new.extra_dias := greatest(new.extra_dias, u.extra_dias);
+    new.cupom := coalesce(new.cupom, u.cupom);
+  end if;
+  return new;
+end $$;
+
+-- Avisa o celular do admin (Edge Function avisar-admin). O segredo fica no Vault do Supabase.
+create or replace function public.avisar_admin(p_titulo text, p_corpo text, p_url text) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  segredo text;
+begin
+  select decrypted_secret into segredo from vault.decrypted_secrets where name = 'aviso_admin' limit 1;
+  if segredo is null then return; end if;
+  perform net.http_post(
+    url := 'https://qetlpvcwwfqggprvrizb.supabase.co/functions/v1/avisar-admin',
+    headers := jsonb_build_object('content-type', 'application/json', 'x-bizu-segredo', segredo),
+    body := jsonb_build_object('titulo', p_titulo, 'corpo', p_corpo, 'url', p_url)
+  );
+exception when others then null;   -- o aviso nunca impede o pedido
+end $$;
+revoke all on function public.avisar_admin(text, text, text) from public, anon, authenticated;
+
+-- O motorista pede um Pix. Devolve o código e os dados para montar o QR Code.
+create or replace function public.criar_pedido_pix(p_plano text) returns json
+language plpgsql security definer set search_path = public as $$
+declare
+  p record; c record; ped record; v numeric(10, 2);
+begin
+  if auth.uid() is null then raise exception 'Entre na sua conta primeiro.'; end if;
+  select * into p from public.perfis where id = auth.uid();
+  if not found or p.nome is null or p.telefone is null then raise exception 'Complete seu cadastro no app primeiro.'; end if;
+  if p.suspenso then raise exception 'Sua conta está suspensa. Fale com o suporte.'; end if;
+  if p_plano not in ('mensal', 'anual') then raise exception 'Plano inválido.'; end if;
+  select * into c from public.config_pix where id = 1;
+  if not found then raise exception 'O Pix ainda não está disponível.'; end if;
+  v := case p_plano when 'anual' then 118.80 else 10.90 end;
+  -- Mesmo plano pedido nas últimas 24 h e ainda pendente: reaproveita (não avisa de novo)
+  select * into ped from public.pix_pedidos
+   where usuario = p.id and plano = p_plano and status = 'pendente' and criado > now() - interval '24 hours'
+   order by criado desc limit 1;
+  if not found then
+    if (select count(*) from public.pix_pedidos where usuario = p.id and criado > now() - interval '24 hours') >= 5 then
+      raise exception 'Muitos pedidos hoje. Use o último QR Code ou fale com o suporte.';
+    end if;
+    insert into public.pix_pedidos (codigo, usuario, plano, valor)
+    values ('BZ' || upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6)), p.id, p_plano, v)
+    returning * into ped;
+    perform public.avisar_admin(
+      'Novo Pix: ' || coalesce(split_part(p.nome, ' ', 1), 'motorista') || ' · ' || p_plano,
+      'R$ ' || replace(to_char(v, 'FM9990.00'), '.', ',') || ' · código ' || ped.codigo || ' · confira o extrato e confirme',
+      'https://admin.bizu.site/#pix');
+  end if;
+  return json_build_object('codigo', ped.codigo, 'plano', ped.plano, 'valor', ped.valor,
+    'chave', c.chave, 'nome', c.nome, 'cidade', c.cidade, 'pagoAte', p.pago_ate);
+end $$;
+revoke all on function public.criar_pedido_pix(text) from public, anon;
+grant execute on function public.criar_pedido_pix(text) to authenticated;
+
+-- ===== Painel admin =====
+create or replace function public.admin_pix(p_todos boolean default false)
+returns table (id bigint, codigo text, plano text, valor numeric, status text, criado timestamptz, confirmado_em timestamptz,
+               usuario uuid, nome text, email text, telefone text, pago_ate timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  return query
+    select x.id, x.codigo, x.plano, x.valor, x.status, x.criado, x.confirmado_em, x.usuario, p.nome, u.email::text, p.telefone, p.pago_ate
+      from public.pix_pedidos x join auth.users u on u.id = x.usuario left join public.perfis p on p.id = x.usuario
+     where p_todos or x.status = 'pendente'
+     order by x.criado desc limit 300;
+end $$;
+
+-- Confirma: libera 30 dias (mensal) ou 365 (anual) a partir de hoje, ou somados ao que ainda falta
+create or replace function public.admin_confirmar_pix(p_id bigint) returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare
+  x record; ate timestamptz;
+begin
+  perform public.admin_checar();
+  select * into x from public.pix_pedidos where id = p_id for update;
+  if not found then raise exception 'Pedido não encontrado.'; end if;
+  if x.status <> 'pendente' then raise exception 'Esse pedido já foi %.', x.status; end if;
+  update public.pix_pedidos set status = 'confirmado', confirmado_em = now() where id = p_id;
+  perform set_config('bizu.servidor', '1', true);
+  update public.perfis set pago_ate = greatest(coalesce(pago_ate, now()), now())
+                                      + case x.plano when 'anual' then interval '365 days' else interval '30 days' end
+   where id = x.usuario returning pago_ate into ate;
+  return ate;
+end $$;
+
+create or replace function public.admin_cancelar_pix(p_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  update public.pix_pedidos set status = 'cancelado' where id = p_id and status = 'pendente';
+end $$;
+
+create or replace function public.admin_salvar_push(p_inscricao jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  if coalesce(p_inscricao ->> 'endpoint', '') !~ '^https://' then raise exception 'Inscrição inválida.'; end if;
+  insert into public.push_admin (endpoint, admin, inscricao) values (p_inscricao ->> 'endpoint', auth.uid(), p_inscricao)
+  on conflict (endpoint) do update set admin = excluded.admin, inscricao = excluded.inscricao;
+end $$;
+
+-- Teste do botão "Ativar notificações"
+create or replace function public.admin_testar_aviso() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  perform public.avisar_admin('Bizu admin', 'Notificações ligadas. Os novos Pix vão aparecer aqui.', 'https://admin.bizu.site/#pix');
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['admin_pix(boolean)', 'admin_confirmar_pix(bigint)', 'admin_cancelar_pix(bigint)',
+    'admin_salvar_push(jsonb)', 'admin_testar_aviso()'] loop
+    execute format('revoke all on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
+
+-- admin_usuarios passa a mostrar até quando o Pix pago libera o app
+drop function if exists public.admin_usuarios();
+create or replace function public.admin_usuarios()
+returns table (id uuid, email text, nome text, telefone text, criado timestamptz, teste_inicio timestamptz,
+               extra_dias int, suspenso boolean, cupom text, ultimo_acesso timestamptz, cadastro_completo boolean, pago_ate timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  return query
+    select u.id, u.email::text, p.nome, p.telefone, u.created_at, coalesce(p.teste_inicio, u.created_at),
+           coalesce(p.extra_dias, 0), coalesce(p.suspenso, false), p.cupom, u.last_sign_in_at,
+           (p.nome is not null and p.telefone is not null), p.pago_ate
+      from auth.users u left join public.perfis p on p.id = u.id
+     order by u.created_at desc;
+end $$;
+revoke all on function public.admin_usuarios() from public, anon;
+grant execute on function public.admin_usuarios() to authenticated;

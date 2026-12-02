@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assinar com Pix · Bizu</title>
+<meta name="description" content="Assine o Bizu com Pix: mensal ou anual.">
+<style>
+  :root { --roxo:#6F2DCD; --roxo2:#EFE7FB; --amarelo:#FFC21A; --txt:#1E1633; --sub:#5B5470; --fundo:#F5F2FB; --card:#fff; --linha:#E6E0F2; --erro:#B4232A; --ok:#12A150; }
+  @media (prefers-color-scheme: dark) { :root { --txt:#F1EEF8; --sub:#B9B2CC; --fundo:#141021; --card:#1D182C; --linha:#2E2742; --roxo2:#2A2140; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fundo); color:var(--txt); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:520px; margin:0 auto; padding:24px 16px 64px; }
+  header a { color:var(--roxo); text-decoration:none; font-weight:800; font-size:22px; }
+  h1 { font-size:28px; line-height:1.2; margin:20px 0 6px; }
+  .sub { color:var(--sub); margin:0 0 18px; }
+  .card { background:var(--card); border:1px solid var(--linha); border-radius:20px; padding:20px; margin:16px 0; }
+  label { display:block; font-weight:700; font-size:14px; margin:12px 0 6px; }
+  input { width:100%; height:48px; border:1px solid var(--linha); border-radius:12px; padding:0 14px; font-size:16px; background:var(--fundo); color:var(--txt); }
+  button { font:inherit; cursor:pointer; }
+  .btn { width:100%; height:52px; border:0; border-radius:26px; background:var(--amarelo); color:#2B2000; font-weight:800; font-size:17px; margin-top:16px; }
+  .btn.sec { background:var(--roxo2); color:var(--roxo); }
+  .btn:disabled { opacity:.6; cursor:wait; }
+  .link { background:none; border:0; color:var(--roxo); font-weight:700; padding:8px 0; }
+  .planos { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .plano { border:2px solid var(--linha); border-radius:16px; background:var(--card); color:var(--txt); padding:14px 10px; text-align:center; }
+  .plano b { display:block; font-size:22px; } .plano small { color:var(--sub); }
+  .plano[aria-checked="true"] { border-color:var(--roxo); background:var(--roxo2); }
+  .erro { color:var(--erro); font-weight:600; min-height:1.5em; margin:10px 0 0; }
+  .ok { color:var(--ok); font-weight:700; }
+  #qr { display:grid; place-items:center; padding:14px; background:#fff; border-radius:16px; margin:12px auto; width:fit-content; }
+  .copia { display:flex; gap:8px; } .copia input { font-family:monospace; font-size:13px; }
+  .copia button { flex:none; height:48px; padding:0 16px; border:0; border-radius:12px; background:var(--roxo); color:#fff; font-weight:800; }
+  .codigo { font-family:monospace; font-size:22px; font-weight:800; letter-spacing:2px; color:var(--roxo); }
+  ol { padding-left:20px; color:var(--sub); } li { margin:6px 0; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><a href="./">Bizu</a></header>
+  <h1>Assinar com Pix</h1>
+  <p class="sub">Pague com Pix e use o Bizu completo. Entre com a mesma conta do app.</p>
+
+  <!-- 1. Entrar -->
+  <form class="card" id="telaEntrar" hidden>
+    <label for="email">E-mail da conta do Bizu</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="senha">Senha</label>
+    <input id="senha" type="password" autocomplete="current-password" required>
+    <p class="erro" id="erroEntrar" role="alert"></p>
+    <button class="btn" type="submit" id="btnEntrar">Entrar</button>
+    <p class="sub" style="margin:14px 0 0">Ainda não tem conta? Baixe o app Bizu, crie a conta e complete o cadastro. Depois volte aqui.</p>
+  </form>
+
+  <!-- 2. Escolher o plano -->
+  <div class="card" id="telaPlano" hidden>
+    <p style="margin:0">Conta: <b id="quem"></b> <button class="link" id="btnSair" type="button">Sair</button></p>
+    <p class="ok" id="ativo" hidden></p>
+    <div class="planos" role="radiogroup" aria-label="Plano" style="margin-top:14px">
+      <button class="plano" role="radio" aria-checked="true" data-plano="mensal" type="button"><span>Mensal</span><b>R$ 10,90</b><small>por 30 dias</small></button>
+      <button class="plano" role="radio" aria-checked="false" data-plano="anual" type="button"><span>Anual</span><b>R$ 118,80</b><small>por 365 dias (R$ 9,90/mês)</small></button>
+    </div>
+    <p class="erro" id="erroPlano" role="alert"></p>
+    <button class="btn" id="btnPix" type="button">Gerar Pix</button>
+  </div>
+
+  <!-- 3. Pagar -->
+  <div class="card" id="telaPagar" hidden>
+    <p style="margin:0">Valor: <b id="valor"></b> · <span id="planoTxt"></span></p>
+    <div id="qr" aria-label="QR Code do Pix"></div>
+    <label for="copiaCola">Pix copia e cola</label>
+    <div class="copia"><input id="copiaCola" readonly><button id="btnCopiar" type="button">Copiar</button></div>
+    <p style="margin:16px 0 4px">Código do pedido:</p>
+    <p class="codigo" id="codigo"></p>
+    <ol>
+      <li>Abra o app do seu banco, escolha <b>Pix → Pagar com QR Code</b> ou <b>Pix copia e cola</b>.</li>
+      <li>Confira o valor e pague. O código do pedido já vai junto.</li>
+      <li>A gente confere o pagamento e libera a sua conta. Normalmente em poucas horas, das 8h às 22h.</li>
+      <li>Depois é só abrir o app Bizu: ele libera sozinho.</li>
+    </ol>
+    <button class="btn sec" id="btnVoltar" type="button">Escolher outro plano</button>
+  </div>
+
+  <p class="sub" style="font-size:14px">Dúvidas: <a href="mailto:contato@bizu.site">contato@bizu.site</a> · <a href="privacidade">Política de privacidade</a></p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+"use strict";
+// Mesmo Supabase do app (a chave anon é pública: quem protege os dados é o RLS)
+const SB = "https://qetlpvcwwfqggprvrizb.supabase.co";
+const CHAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFldGxwdmN3d2ZxZ2dwcnZyaXpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNTAxNDEsImV4cCI6MjExMTcyNjE0MX0.ggWt6sgarkW1Y95Bptr-3Kf4vCW7FZeN15ja3EPaqZc";
+const $ = id => document.getElementById(id);
+const brl = v => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const dia = ts => new Date(ts).toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
+let plano = "mensal";
+
+// ===== sessão =====
+const lerSes = () => { try { return JSON.parse(localStorage.getItem("bizuSiteSessao")); } catch { return null; } };
+const gravarSes = j => { try { j ? localStorage.setItem("bizuSiteSessao", JSON.stringify(j)) : localStorage.removeItem("bizuSiteSessao"); } catch {} };
+async function sb(caminho, corpo, token) {
+  const r = await fetch(SB + caminho, { method: "POST", headers: { apikey: CHAVE, "content-type": "application/json", authorization: "Bearer " + (token || CHAVE) }, body: JSON.stringify(corpo || {}) });
+  return { s: r.status, j: await r.json().catch(() => null) };
+}
+async function token() {
+  const s = lerSes(); if (!s) return null;
+  if (Date.now() < s.exp - 60000) return s.access;
+  const r = await sb("/auth/v1/token?grant_type=refresh_token", { refresh_token: s.refresh });
+  if (r.s !== 200) { gravarSes(null); return null; }
+  guardar(r.j); return r.j.access_token;
+}
+function guardar(j) { gravarSes({ access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000, email: j.user && j.user.email }); }
+
+function tela(t) { ["telaEntrar", "telaPlano", "telaPagar"].forEach(id => $(id).hidden = id !== t); }
+async function inicio() {
+  if (!(await token())) return tela("telaEntrar");
+  $("quem").textContent = (lerSes() || {}).email || "";
+  tela("telaPlano");
+}
+
+$("telaEntrar").onsubmit = async ev => {
+  ev.preventDefault(); $("erroEntrar").textContent = ""; $("btnEntrar").disabled = true;
+  try {
+    const r = await sb("/auth/v1/token?grant_type=password", { email: $("email").value.trim(), password: $("senha").value });
+    if (r.s !== 200 || !r.j.access_token) { $("erroEntrar").textContent = r.s === 400 ? "E-mail ou senha errados." : "Não consegui entrar agora. Tente de novo."; return; }
+    guardar(r.j); $("senha").value = ""; inicio();
+  } catch { $("erroEntrar").textContent = "Sem internet."; } finally { $("btnEntrar").disabled = false; }
+};
+$("btnSair").onclick = () => { gravarSes(null); tela("telaEntrar"); };
+
+document.querySelectorAll("[data-plano]").forEach(b => b.onclick = () => {
+  plano = b.dataset.plano; document.querySelectorAll("[data-plano]").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+});
+
+// ===== Pix (BR Code do Banco Central: campos EMV + CRC16) =====
+const campo = (id, v) => id + String(v.length).padStart(2, "0") + v;
+function crc16(s) {
+  let c = 0xFFFF;
+  for (const ch of new TextEncoder().encode(s)) { c ^= ch << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xFFFF; }
+  return c.toString(16).toUpperCase().padStart(4, "0");
+}
+function brcode(p) {
+  const s = campo("00", "01") + campo("26", campo("00", "br.gov.bcb.pix") + campo("01", p.chave)) + campo("52", "0000") + campo("53", "986")
+    + campo("54", Number(p.valor).toFixed(2)) + campo("58", "BR") + campo("59", p.nome.slice(0, 25)) + campo("60", p.cidade.slice(0, 15))
+    + campo("62", campo("05", p.codigo)) + "6304";
+  return s + crc16(s);
+}
+
+$("btnPix").onclick = async () => {
+  $("erroPlano").textContent = ""; $("btnPix").disabled = true;
+  try {
+    const t = await token(); if (!t) return tela("telaEntrar");
+    const r = await sb("/rest/v1/rpc/criar_pedido_pix", { p_plano: plano }, t);
+    if (r.s !== 200) { $("erroPlano").textContent = (r.j && r.j.message) || "Não consegui gerar o Pix agora."; return; }
+    const p = r.j, codigo = brcode(p);
+    $("valor").textContent = brl(p.valor); $("planoTxt").textContent = p.plano === "anual" ? "Bizu anual (365 dias)" : "Bizu mensal (30 dias)";
+    $("codigo").textContent = p.codigo; $("copiaCola").value = codigo;
+    $("qr").innerHTML = ""; new QRCode($("qr"), { text: codigo, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+    if (p.pagoAte && new Date(p.pagoAte).getTime() > Date.now()) { $("ativo").hidden = false; $("ativo").textContent = "Sua assinatura vale até " + dia(p.pagoAte) + ". O novo Pix soma mais dias."; }
+    tela("telaPagar");
+  } catch { $("erroPlano").textContent = "Sem internet."; } finally { $("btnPix").disabled = false; }
+};
+$("btnCopiar").onclick = async () => {
+  try { await navigator.clipboard.writeText($("copiaCola").value); } catch { $("copiaCola").select(); document.execCommand("copy"); }
+  $("btnCopiar").textContent = "Copiado!"; setTimeout(() => $("btnCopiar").textContent = "Copiar", 2000);
+};
+$("btnVoltar").onclick = () => tela("telaPlano");
+inicio();
+</script>
+</body>
+</html>

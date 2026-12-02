@@ -105,8 +105,12 @@
         <button class="cta roxo" data-a="fechar" style="margin-top:auto">Usar o Bizu</button></div></div>`;
     },
     minha() {
-      const s = ler(), e = s.estado;
+      const s = ler(), e = s.estado, pix = s.fonte === "pix";
       if (e === "nenhuma") return T.oferta();
+      if (pix && e === "ativa") return `<div class="tela">${voltar("fechar")}<div class="corpo" style="padding-top:8px"><h1>Minha assinatura</h1>
+        <div class="status-box ok"><small>ASSINATURA ATIVA</small><h2>${nomePlano(s.plano)}</h2><div class="ext"><span>Liberado até ${fmt(s.fim)}</span></div></div>
+        <div class="quadro">${L("Pagamento", "Pix")}${L("Liberado até", fmt(s.fim))}${L("Faltam", plural(dias(s.fim)))}</div>
+        <p class="mini">O Pix não renova sozinho: perto do fim, pague de novo para continuar.</p></div></div>`;
       if (e === "vencida") return T.acabou();
       const total = s.plano && s.inicio ? Math.max(1, Math.round((s.fim - s.inicio) / DIA)) : DIAS_TESTE, falta = dias(s.fim);
       const pct = Math.min(100, Math.max(4, (1 - falta / total) * 100));
@@ -263,6 +267,14 @@
     const c = e.detail; let s = ler();
     if (!c) return;
     if (!!c.suspenso !== !!s.suspenso) { s = { ...s, suspenso: !!c.suspenso }; gravar(s); verificar(); }
+    if (c.pagoAte && c.pagoAte > Date.now()) {          // pago por Pix: libera até a data confirmada no painel
+      if (!(s.estado === "ativa" && s.fonte === "pix" && s.fim === c.pagoAte)) {
+        gravar({ ...s, estado: "ativa", fonte: "pix", plano: s.plano || "mensal", inicio: s.inicio || Date.now(), fim: c.pagoAte, pagamentos: s.pagamentos || [] });
+        atualizarBanner(); if (!el.hidden && ctx.tela === "minha") desenhar();
+      }
+      return;
+    }
+    if (s.fonte === "pix" && s.estado === "ativa") { s = { ...s, estado: "vencida", fonte: null }; gravar(s); }   // o Pix venceu
     if (!c.testeInicio || !c.perfilCompleto || !["nenhuma", "teste", "vencida"].includes(s.estado)) return;   // pago: quem manda é a loja
     const ini = Math.min(c.testeInicio, Date.now()), fim = ini + (c.testeDias || DIAS_TESTE) * DIA;
     const estado = Date.now() < fim ? "teste" : "vencida";
