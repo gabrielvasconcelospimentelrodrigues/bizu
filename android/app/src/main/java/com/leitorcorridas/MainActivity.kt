@@ -26,6 +26,9 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Android 13+ (e obrigatório a partir do 16): o voltar chega por aqui, não pelo onBackPressed
+        if (Build.VERSION.SDK_INT >= 33)
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { voltar() }
         // Barras do sistema na cor do app; segue o modo escuro do celular.
         val escuro = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
@@ -67,9 +70,12 @@ class MainActivity : Activity() {
 
     companion object { const val PEDIDO_BACKUP = 42 }
 
-    @Deprecated("Usa o histórico do WebView")
-    override fun onBackPressed() {
-        // Primeiro as janelas da conta/assinatura (bizuVoltar no app.js); depois o histórico do WebView
+    @Deprecated("Android 12 ou mais antigo; nos novos o voltar vem pelo OnBackInvokedCallback")
+    override fun onBackPressed() = voltar()
+
+    /** Primeiro as janelas da conta/assinatura (bizuVoltar no app.js); depois o histórico do WebView; senão sai. */
+    private fun voltar() {
+        if (!::web.isInitialized) { finish(); return }
         web.evaluateJavascript("typeof bizuVoltar==='function'&&bizuVoltar()") { r ->
             if (r == "true") return@evaluateJavascript
             if (web.canGoBack()) web.goBack() else finish()

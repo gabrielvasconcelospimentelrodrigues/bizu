@@ -60,8 +60,9 @@ object Assinaturas : PurchasesUpdatedListener {
         conectar(act) { c ->
             val produto = QueryProductDetailsParams.Product.newBuilder()
                 .setProductId(PRODUTO).setProductType(BillingClient.ProductType.SUBS).build()
-            c.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(listOf(produto)).build()) { r, lista ->
-                val detalhes = lista.firstOrNull()
+            // Billing 8: o resultado vem num QueryProductDetailsResult (lista + produtos não encontrados)
+            c.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(listOf(produto)).build()) { r, res ->
+                val detalhes = res.productDetailsList.firstOrNull()
                 val oferta = detalhes?.let { escolherOferta(it, planoPedido, dias) }
                 if (r.responseCode != BillingClient.BillingResponseCode.OK || detalhes == null || oferta == null) {
                     resposta?.invoke("erro", "", "")

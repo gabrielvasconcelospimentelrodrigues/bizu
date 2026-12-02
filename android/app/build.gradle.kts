@@ -13,13 +13,13 @@ val chave = Properties().apply {
 
 android {
     namespace = "com.leitorcorridas"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.leitorcorridas"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 2
+        targetSdk = 36
+        versionCode = 3
         versionName = "1.0"
     }
 
@@ -71,7 +71,7 @@ dependencies {
     // FileProvider (compartilhar o backup). Mesma versão que o ML Kit já traz.
     implementation("androidx.core:core:1.9.0")
     // Assinatura pelo Google Play (teste grátis, plano mensal e anual).
-    implementation("com.android.billingclient:billing:7.1.1")
+    implementation("com.android.billingclient:billing:8.0.0")
     // Entrar com a conta Google.
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
