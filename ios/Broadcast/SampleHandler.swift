@@ -93,7 +93,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
         acompanhamento.novaOferta(momento: momento, agora: Self.agoraMs())
             .forEach { armazem.marcar(momento: $0.momento, status: $0.status, valorFinal: $0.valorFinal) }
         if c.capturaAutomatica { salvarPrint(pixels, momento: momento) }
-        avisar(o, a, c, momento: momento, regiao: regiao)
+        avisar(o, a, c, momento: momento, regiao: regiao, app: app)
     }
 
     /// Print da oferta: metade do tamanho, JPEG 60% (pouca memória e pouco espaço).
@@ -106,11 +106,25 @@ final class SampleHandler: RPBroadcastSampleHandler {
         armazem.salvarCaptura(momento: momento, jpeg: jpeg)
     }
 
+    /// Tudo o que o card da janela flutuante desenha (igual ao cartão do Android).
+    static func dadosDoCard(_ o: RideOffer, _ a: Avaliacao, _ c: Criterios, app: String, regiao: [AlertaRegiao]) -> [String: Any] {
+        func v(_ x: Veredito) -> String { "\(x)".uppercased() }
+        var d: [String: Any] = [
+            "app": app, "valor": o.valor, "km": o.kmTotal, "min": o.minTotal, "porKm": a.porKm, "porHora": a.porHora,
+            "lucro": a.lucroEstimado, "lucroPct": a.lucroPct, "corKm": v(a.corKm), "corHora": v(a.corHora), "corLucro": v(a.corLucro),
+            "mostrarKm": c.mostrarKm, "mostrarHora": c.mostrarHora, "mostrarLucro": c.mostrarLucro, "mostrarLucroPct": c.mostrarLucroPct,
+        ]
+        if c.mostrarFrase { d["frase"] = BizuDiz.frase(o, a, c) }
+        if let cat = o.categoria { d["categoria"] = cat }
+        if let r = regiao.first { d["regiao"] = ["tipo": r.tipo, "onde": r.onde, "bairro": r.bairro] }
+        return d
+    }
+
     private func mesma(_ a: RideOffer, _ b: RideOffer) -> Bool {
         a.valor == b.valor && abs(a.kmTotal - b.kmTotal) < 0.05 && a.minTotal == b.minTotal
     }
 
-    private func avisar(_ o: RideOffer, _ a: Avaliacao, _ c: Criterios, momento: Int64, regiao: [AlertaRegiao] = []) {
+    private func avisar(_ o: RideOffer, _ a: Avaliacao, _ c: Criterios, momento: Int64, regiao: [AlertaRegiao] = [], app: String = "uber") {
         let n = UNMutableNotificationContent()
         let icone = a.veredito == .boa ? "🟢" : (a.veredito == .media ? "🟡" : "🔴")
         let reais = "R$ " + String(format: "%.2f", o.valor).replacingOccurrences(of: ".", with: ",")
@@ -120,7 +134,8 @@ final class SampleHandler: RPBroadcastSampleHandler {
         if c.mostrarLucro { corpo.append("Lucro ~R$ " + String(format: "%.2f", a.lucroEstimado).replacingOccurrences(of: ".", with: ",")) }
         n.body = corpo.joined(separator: "\n")
         armazem.salvarUltimoAviso(titulo: n.title, corpo: n.body, veredito: "\(a.veredito)".uppercased(),
-                                  fala: FraseVoz.deveFalar(a, c) ? FraseVoz.montar(o, a, c, regiao: regiao) : "")
+                                  fala: FraseVoz.deveFalar(a, c) ? FraseVoz.montar(o, a, c, regiao: regiao) : "",
+                                  dados: Self.dadosDoCard(o, a, c, app: app, regiao: regiao))
         n.sound = .default
         n.interruptionLevel = .timeSensitive          // fura o modo Foco; precisa da capability Time Sensitive
         n.categoryIdentifier = "OFERTA"

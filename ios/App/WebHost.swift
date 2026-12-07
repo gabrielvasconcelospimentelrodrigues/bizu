@@ -124,9 +124,19 @@ final class Ponte: NSObject, WKScriptMessageHandler {
             n.sound = .default
             centro.add(UNNotificationRequest(identifier: "exemplo", content: n, trigger: nil))
             Armazem.compartilhado.salvarUltimoAviso(titulo: n.title, corpo: n.body, veredito: "BOA",
-                                                     fala: "Exemplo do Bizu. Corrida boa. 2 reais e 31 por quilômetro.")
+                                                     fala: "Exemplo do Bizu. Corrida boa. 2 reais e 26 por quilômetro.",
+                                                     dados: Ponte.dadosDeExemplo(tipo))
             DispatchQueue.main.async { JanelaFlutuante.shared.abrir() }
         }
+    }
+
+    /// Oferta de mentira para os botões "ver exemplo" (mesmo formato que a extensão grava).
+    static func dadosDeExemplo(_ tipo: String) -> [String: Any] {
+        var d: [String: Any] = ["app": "uber", "valor": 18.5, "km": 8.2, "min": 18, "porKm": 2.26, "porHora": 61.7,
+                                "lucro": 12.1, "lucroPct": 0.65, "corKm": "BOA", "corHora": "BOA", "corLucro": "BOA",
+                                "categoria": "UberX", "frase": "Exemplo: corrida boa e perto. Pode ir sem medo!"]
+        if tipo == "regiao" { d["regiao"] = ["tipo": "evitar", "onde": "destino", "bairro": "Centro"] }
+        return d
     }
 
     /// Abre o seletor de transmissão do iOS já apontado para a extensão do Bizu.
