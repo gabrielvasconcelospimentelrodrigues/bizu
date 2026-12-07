@@ -272,6 +272,28 @@ class Ponte(private val ctx: Context) {
         return true
     }
 
+    /** Chave do mapa de "online" do painel admin (vem do app logado; "" ao sair da conta). */
+    @JavascriptInterface
+    fun guardarChavePresenca(chave: String) = Presenca.guardarChave(ctx, chave)
+
+    /** Abre um link fora do app (WhatsApp para indicar, por exemplo). Só https. */
+    @JavascriptInterface
+    fun abrirLink(url: String) {
+        if (!url.startsWith("https://")) return
+        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
+    @JavascriptInterface
+    fun temChavePresenca(): Boolean = Presenca.temChave(ctx)
+
+    /** Exemplo da barra da corrida (Ajustes → Cartão). false se a leitura de tela estiver desligada. */
+    @JavascriptInterface
+    fun verExemploBarra(): Boolean {
+        val s = RideReaderService.instancia ?: return false
+        s.mostrarExemploBarra()
+        return true
+    }
+
     /** false se a leitura de tela estiver desligada (o cartão só aparece com ela ligada). */
     @JavascriptInterface
     fun verExemploCartao(): Boolean {

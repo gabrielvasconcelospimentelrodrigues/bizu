@@ -20,6 +20,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 class RideReaderService : AccessibilityService() {
 
     private lateinit var overlay: OverlayManager
+    private lateinit var barra: BarraViagem
     private lateinit var narrador: Narrador
     private lateinit var porImagem: LeitorPorImagem
     private val ultimoTextoLog = mutableMapOf<String, String>()
@@ -32,6 +33,7 @@ class RideReaderService : AccessibilityService() {
 
     override fun onServiceConnected() {
         overlay = OverlayManager(this)
+        barra = BarraViagem(this)
         narrador = Narrador(this)
         porImagem = LeitorPorImagem(this)
         instancia = this
@@ -124,7 +126,7 @@ class RideReaderService : AccessibilityService() {
                     Diagnostico.log(this, "[99 depois da oferta] $texto")
                 }
                 when {
-                    RE_EM_ANDAMENTO.containsMatchIn(texto) -> concluir("aceita", decidiu = true)
+                    RE_EM_ANDAMENTO.containsMatchIn(texto) -> { concluir("aceita", decidiu = true); barra.viuViagem = true }
                     // A oferta sumiu da tela sem virar viagem: recusou (ou deixou passar).
                     // Duas leituras seguidas (~3 s) para não confundir com a troca de tela do aceite.
                     !texto.contains("R$") -> if (++semOferta99 >= 2) {
@@ -140,6 +142,7 @@ class RideReaderService : AccessibilityService() {
                     recusa99 = null
                     Historico.marcar(this, r.momento, "aceita")
                     aceitasRecentes[r.assinatura] = System.currentTimeMillis()
+                    iniciarBarra(r.momento)
                     Diagnostico.log(this, "-> oferta ${r.momento}: corrigida para aceita (viagem apareceu)")
                 }
             }
@@ -179,6 +182,7 @@ class RideReaderService : AccessibilityService() {
         Historico.marcar(this, p.momento, status)
         val pegou = status == "aceita" || status == "interesse"
         if (pegou) aceitasRecentes[p.assinatura] = System.currentTimeMillis()
+        if (status == "aceita") iniciarBarra(p.momento)
         if (status == "interesse") interesses[p.momento] = System.currentTimeMillis()
         if (decidiu) {
             val c = criterios()
@@ -226,22 +230,25 @@ class RideReaderService : AccessibilityService() {
             if (Desfecho.viagemEmAndamento(texto)) {
                 val m = interesses.keys.max(); interesses.clear()
                 marcarDesfecho(m, "aceita", null, "Tenho interesse: a viagem veio")
+                iniciarBarra(m)
             } else interesses.entries.filter { agora - it.value > INTERESSE_MS }.map { it.key }.forEach {
                 interesses.remove(it); marcarDesfecho(it, "perdida", null, "Tenho interesse: foi para outro motorista")
             }
         }
 
+        acompanharBarra(texto, agora)
+
         if (Desfecho.cancelando(texto)) cancelandoEm = agora
         else if (cancelandoEm > 0 && Desfecho.telaInicial(texto)) {
             if (agora - cancelandoEm < CANCELANDO_MS)
                 Desfecho.quemCancelou(Desfecho.linhas(Historico.ler(this)), agora)
-                    ?.let { marcarDesfecho(it.momento, "cancelada", null, "motorista cancelou") }
+                    ?.let { marcarDesfecho(it.momento, "cancelada", null, "motorista cancelou"); fimDaBarra(it.momento) }
             cancelandoEm = 0
         }
         if (Desfecho.canceladaPeloPassageiro(texto) && agora - canceladaEm > 60_000L) {
             canceladaEm = agora
             Desfecho.quemCancelou(Desfecho.linhas(Historico.ler(this)), agora)
-                ?.let { marcarDesfecho(it.momento, "cancelada", null, "passageiro cancelou") }
+                ?.let { marcarDesfecho(it.momento, "cancelada", null, "passageiro cancelou"); fimDaBarra(it.momento) }
         }
 
         // "Última viagem de Uber X R$ 6,42": confere quando o valor muda (ou a cada 15 s, a tela fica ali)
@@ -253,7 +260,55 @@ class RideReaderService : AccessibilityService() {
         Desfecho.quemTerminou(Desfecho.linhas(Historico.ler(this)), v, novo, agora)?.let {
             interesses.remove(it.momento)
             marcarDesfecho(it.momento, "aceita", v, "Uber pagou R$ $v (oferta R$ ${it.valor})")
+            fimDaBarra(it.momento)
         }
+    }
+
+    // ===== Barra da corrida em andamento (ver BarraViagem) =====
+    private data class Lida(val o: RideOffer, val a: Avaliacao, val app: String)
+    /** Últimas ofertas avisadas (momento → dados), para montar a barra quando a corrida for aceita. */
+    private val lidas = object : LinkedHashMap<Long, Lida>() {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<Long, Lida>?) = size > 12
+    }
+    private var inicialDesde = 0L
+
+    private fun iniciarBarra(momento: Long) {
+        conferirMetaLucro()
+        val l = lidas[momento] ?: return
+        if (!criterios().barraViagem) return
+        barra.mostrar(momento, l.o, l.a, l.app, criterios().custoPorKm)
+        Diagnostico.log(this, "barra da corrida: ligada ($momento)")
+    }
+
+    /** Meta de lucro do dia: avisa (voz + notificação) uma vez por dia, na corrida aceita que fizer passar da meta. */
+    private fun conferirMetaLucro() {
+        val c = criterios()
+        if (c.metaLucroDia <= 0) return
+        val lucro = BizuDiz.lucroHoje(Historico.ler(this), c)
+        if (lucro < c.metaLucroDia) return
+        val hoje = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        val sp = getSharedPreferences("meta_lucro", MODE_PRIVATE)
+        if (sp.getString("avisada", null) == hoje) return
+        sp.edit().putString("avisada", hoje).apply()
+        AvisoNotificacao.metaBatida(this, lucro, c.metaLucroDia)
+        if (c.vozAtiva) narrador.falar("Meta do dia batida! Você já lucrou ${FraseVoz.reais(lucro)} hoje.", c.vozVelocidade, atrasoMs = 1500)
+        Diagnostico.log(this, "meta de lucro batida: %.2f de %.2f".format(lucro, c.metaLucroDia))
+    }
+
+    private fun fimDaBarra(momento: Long? = null) {
+        if (barra.momento == null || (momento != null && barra.momento != momento)) return
+        barra.esconder()
+        Diagnostico.log(this, "barra da corrida: desligada")
+    }
+
+    /** Uber: a viagem apareceu e depois a tela inicial ficou (5 s+) = a corrida acabou. */
+    private fun acompanharBarra(texto: String, agora: Long) {
+        if (barra.momento == null) return
+        if (Desfecho.viagemEmAndamento(texto)) { barra.viuViagem = true; inicialDesde = 0; return }
+        if (!Desfecho.telaInicial(texto)) { inicialDesde = 0; return }
+        if (!barra.viuViagem && agora - barra.iniciadaEm < 10 * 60_000L) return
+        if (inicialDesde == 0L) inicialDesde = agora
+        else if (agora - inicialDesde > 5_000L) { inicialDesde = 0; fimDaBarra() }
     }
 
     private fun marcarDesfecho(momento: Long, status: String, valorFinal: Double?, motivo: String) {
@@ -283,6 +338,7 @@ class RideReaderService : AccessibilityService() {
     /** Nunca derruba o serviço por causa de uma leitura estranha: registra no diário e segue. */
     private fun processar(pacote: String, texto: String) {
         if (destruido) return
+        Presenca.manter(this)
         // Mesmo pausado, acompanha a viagem que já estava em andamento (aceite, cancelamento e valor pago)
         if (pacote == PACOTE_UBER) runCatching { acompanharUber(texto) }
             .onFailure { Diagnostico.log(this, "ERRO ao acompanhar a viagem: $it") }
@@ -320,13 +376,23 @@ class RideReaderService : AccessibilityService() {
         val cidade = Geocodificar.cidade(this)
         Regioes.registrarVistos(this, cidade, oferta.embarque, oferta.destino)
         val regiao = Regioes.verificar(criterios, Regioes.marcacoes(criterios, cidade), cidade, oferta)
-        avisarComSom(oferta, avaliacao, criterios, regiao)
-        overlay.mostrar(oferta, avaliacao, app, criterios, regiao)
-        Diagnostico.log(this, "-> [$pacote] $oferta => ${avaliacao.veredito}" + if (regiao.isNotEmpty()) " | região: $regiao" else "")
+        Presenca.avisar(this, cidade, Regioes.bairro(oferta.embarque, cidade), app)
+        // "Mostrar o cartão para": as ofertas filtradas vão só para o histórico (sem cartão, som nem notificação)
+        val mostrar = when (criterios.cartaoFiltro) {
+            "boas" -> avaliacao.veredito == Veredito.BOA
+            "boasMedias" -> avaliacao.veredito != Veredito.RUIM
+            else -> true
+        }
+        if (mostrar) {
+            avisarComSom(oferta, avaliacao, criterios, regiao)
+            overlay.mostrar(oferta, avaliacao, app, criterios, regiao)
+        }
+        Diagnostico.log(this, "-> [$pacote] $oferta => ${avaliacao.veredito}" + (if (mostrar) "" else " (filtrada)") + if (regiao.isNotEmpty()) " | região: $regiao" else "")
         val momento = Historico.registrar(this, oferta, avaliacao, app,
             Regioes.bairro(oferta.destino, cidade), Regioes.bairro(oferta.embarque, cidade))
+        lidas[momento] = Lida(oferta, avaliacao, app)
         if (criterios.capturaAutomatica) salvarPrint(momento, pacote)
-        if (criterios.avisoNotificacao) AvisoNotificacao.mostrar(this, oferta, avaliacao, app)
+        if (mostrar && criterios.avisoNotificacao) AvisoNotificacao.mostrar(this, oferta, avaliacao, app)
         aguardarDecisao(momento, pacote, assinatura)
     }
 
@@ -352,6 +418,7 @@ class RideReaderService : AccessibilityService() {
     /** Bipe + voz, conforme o que o motorista escolheu em Critérios → Áudio. */
     private fun avisarComSom(o: RideOffer, a: Avaliacao, c: Criterios, regiao: List<AlertaRegiao> = emptyList()) {
         if (c.somAtivo) narrador.bipe(a.veredito)
+        if (c.vibrar) Vibrar.veredito(this, a.veredito)
         if (FraseVoz.deveFalar(a, c))
             narrador.falar(FraseVoz.montar(o, a, c, regiao), c.vozVelocidade, atrasoMs = if (c.somAtivo) 400 else 0)
     }
@@ -378,12 +445,21 @@ class RideReaderService : AccessibilityService() {
     }
     private var exemplo = 0
 
+    /** Barra da corrida com a oferta de exemplo (some sozinha em 20 s). */
+    fun mostrarExemploBarra() { handler.post {
+        if (destruido) return@post
+        val o = OfferParser.parse(EXEMPLOS[1].second) ?: return@post
+        val c = Prefs.carregar(this)
+        barra.mostrar(-1L, o, RideEvaluator.avaliar(o, c, normalDa(c, "uber", o)), "uber", c.custoPorKm, duracaoMs = 20_000L)
+    } }
+
     override fun onDestroy() {
         destruido = true
         instancia = null
         rodando = false
         handler.removeCallbacksAndMessages(null)
         if (::overlay.isInitialized) overlay.esconder()
+        if (::barra.isInitialized) barra.esconder()
         if (::narrador.isInitialized) narrador.desligar()
         if (::porImagem.isInitialized) porImagem.fechar()
         super.onDestroy()

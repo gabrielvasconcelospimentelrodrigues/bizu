@@ -357,6 +357,12 @@
       <label class="rot" for="diasPorMes">Dias por mês</label>
       <div class="campo"><input id="diasPorMes" inputmode="numeric"><span>dias</span></div>
     </div>
+    <div class="card">
+      <h3>Sua meta de lucro</h3>
+      <label class="rot" for="metaLucroDia">Quero lucrar por dia</label>
+      <div class="campo"><input id="metaLucroDia" inputmode="decimal" placeholder="0"><span>R$</span></div>
+      <p class="desc" style="margin-top:6px">Já descontando os custos. Quando bater, o Bizu avisa. Deixe 0 para usar só a meta de cobrir os custos.</p>
+    </div>
   </div>
 
   <div class="sub" data-sub="cartao" hidden>
@@ -380,6 +386,11 @@
       <label class="sw"><span><b>Endereços e botões de mapa</b><small>Trajeto com km e minutos</small></span><input type="checkbox" id="mostrarEnderecos"></label>
     </div>
     <div class="card">
+      <h3>Mostrar o cartão para</h3>
+      <div class="icones seg" data-campo="cartaoFiltro" style="margin-top:0"><button data-v="todas">Todas</button><button data-v="boasMedias">Boas e médias</button><button data-v="boas">Só boas</button></div>
+      <p class="desc" style="margin-top:8px">As outras ofertas não aparecem na tela, mas continuam no histórico.</p>
+    </div>
+    <div class="card">
       <label class="sw"><span><b>Também avisar na barra de notificações</b></span><input type="checkbox" id="avisoNotificacao"></label>
     </div>
     <div class="card">
@@ -389,6 +400,8 @@
         <button data-v="15"><b>15</b>seg</button><button data-v="20"><b>20</b>seg</button><button data-v="30"><b>30</b>seg</button>
       </div>
       <label class="sw"><span><b>Sumir quando eu aceitar</b></span><input type="checkbox" id="fecharAoAceitar"></label>
+      <label class="sw"><span><b>Barra da corrida no topo</b><small>Depois de aceitar, mostra de onde → para onde, os km e o lucro até a corrida terminar. Arraste para mudar de lugar; toque para encolher.</small></span><input type="checkbox" id="barraViagem"></label>
+      <button class="btn contorno" id="btnExemploBarra" style="margin:4px 0 12px">Ver como fica a barra</button>
       <label class="sw"><span><b>Sumir quando eu recusar</b></span><input type="checkbox" id="fecharAoRecusar"></label>
       <p class="desc">Com o mapa aberto, o cartão fica pelo menos 30 segundos. Tocar no cartão também fecha.</p>
     </div>
@@ -408,6 +421,7 @@
     <p class="cab-desc">Avisos falados pra você não tirar o olho da rua.</p>
     <div class="card">
       <label class="sw"><span><b>Som da corrida</b><small>Um bipe diferente para cada cor</small></span><input type="checkbox" id="somAtivo"></label>
+      <label class="sw"><span><b>Vibrar</b><small>Curtinho na boa, duas vezes na média, longo na ruim</small></span><input type="checkbox" id="vibrar"></label>
       <label class="sw"><span><b>Falar o resumo da corrida</b><small>Fala o resultado em voz alta</small></span><input type="checkbox" id="vozAtiva"></label>
     </div>
     <div id="vozOpcoes">
@@ -536,6 +550,7 @@
     <button data-v="tudo">Tudo</button>
   </div>
   <div class="card" id="resumoHist"></div>
+  <div class="card" id="rendeMais" hidden></div>
   <button id="btnExportar" class="btn">Exportar planilha</button>
   <div id="listaHist"></div>
   <button id="btnMaisHist" class="btn contorno" hidden></button>

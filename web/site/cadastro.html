@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Criar conta · Bizu</title>
+<meta name="description" content="Crie sua conta do Bizu e comece o teste grátis. Depois é só entrar no app com o mesmo e-mail.">
+<meta name="theme-color" content="#6F2DCD">
+<link rel="icon" href="img/logo.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root { --bg:#F6F3FC; --card:#fff; --ink:#1E1633; --sub:#5E5775; --line:#E1DAF1; --campo:#F8F6FD; --roxo:#6F2DCD; --roxo-claro:#EFE8FB; --amarelo:#FFC21A; --erro:#B4232A; --ok:#178A4C;
+  --f-display:"Bricolage Grotesque","Plus Jakarta Sans",system-ui,sans-serif; --f-corpo:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --bg:#140D26; --card:#1E1535; --ink:#F3EEFF; --sub:#B9AFD3; --line:#342A52; --campo:#261A42; --roxo-claro:#2C1F52; --erro:#FF8A8E; --ok:#3DD68C; color-scheme:dark; } }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font:16px/1.5 var(--f-corpo); -webkit-font-smoothing:antialiased; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+h1, h2 { font-family:var(--f-display); letter-spacing:-.02em; line-height:1.05; margin:0; }
+a { color:var(--roxo); }
+@media (prefers-color-scheme: dark) { a, .link { color:#CDB8F7 !important; } }
+/* lado roxo */
+.lado { position:relative; overflow:hidden; background:radial-gradient(700px 600px at 90% 0%, #8E4BEA 0%, transparent 60%), linear-gradient(165deg,#6F2DCD,#4B1F9A); color:#fff; padding:40px clamp(24px,5vw,64px); display:flex; flex-direction:column; }
+.marca { display:flex; align-items:center; gap:12px; color:#fff; text-decoration:none; font:800 24px var(--f-display); }
+.marca img { width:42px; height:42px; }
+.lado h1 { font-size:clamp(36px,4.4vw,56px); margin-top:auto; }
+.lado h1 em { font-style:normal; color:#2B2000; background:var(--amarelo); padding:0 .12em; border-radius:.14em; }
+.lado ul { list-style:none; padding:0; margin:26px 0 0; display:grid; gap:12px; font-weight:600; font-size:17px; }
+.lado li { display:flex; gap:12px; align-items:center; opacity:0; animation:entra .6s forwards; }
+.lado li:nth-child(2) { animation-delay:.1s; } .lado li:nth-child(3) { animation-delay:.2s; } .lado li:nth-child(4) { animation-delay:.3s; }
+.lado li i { flex:none; width:26px; height:26px; border-radius:50%; background:var(--amarelo); color:#2B2000; font:800 14px var(--f-corpo); font-style:normal; display:grid; place-items:center; }
+.lado .masc { width:min(260px,50%); margin:34px 0 auto; align-self:flex-end; animation:flutua 5s ease-in-out infinite; }
+.lojas { display:flex; gap:10px; flex-wrap:wrap; margin-top:28px; font-size:14px; font-weight:700; }
+.lojas span { display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; background:rgba(255,255,255,.14); }
+.lojas small { background:var(--amarelo); color:#2B2000; border-radius:8px; padding:1px 7px; font-size:11.5px; font-weight:800; }
+@keyframes entra { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+@keyframes flutua { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-10px); } }
+/* formulário */
+main { padding:40px clamp(20px,5vw,64px); display:flex; flex-direction:column; justify-content:center; }
+.caixa { width:100%; max-width:440px; margin:0 auto; animation:entra .6s both; }
+.caixa h2 { font-size:34px; }
+.sub { color:var(--sub); margin:8px 0 22px; }
+label { display:block; font-weight:700; font-size:14px; margin:14px 0 6px; }
+.campo { position:relative; }
+input[type=text], input[type=email], input[type=tel], input[type=password] { width:100%; height:52px; border:2px solid var(--line); border-radius:14px; padding:0 14px; font:500 16px var(--f-corpo); background:var(--campo); color:var(--ink); transition:border-color .15s, box-shadow .15s; }
+input:focus { outline:0; border-color:var(--roxo); box-shadow:0 0 0 4px rgba(111,45,205,.16); }
+.olho { position:absolute; right:8px; top:8px; height:36px; padding:0 10px; border:0; border-radius:10px; background:none; color:var(--sub); font:700 13px var(--f-corpo); cursor:pointer; }
+.dica { font-size:12.5px; color:var(--sub); margin-top:5px; }
+.aceite { display:flex; gap:10px; align-items:flex-start; margin-top:16px; font-size:14px; color:var(--sub); font-weight:500; }
+.aceite input { width:20px; height:20px; margin:2px 0 0; accent-color:var(--roxo); flex:none; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:56px; margin-top:20px; border:0; border-radius:28px; background:var(--amarelo); color:#2B2000; font:800 17px var(--f-corpo); text-decoration:none; cursor:pointer; box-shadow:0 6px 0 #C99400; transition:transform .12s, box-shadow .12s; }
+.btn:hover { transform:translateY(2px); box-shadow:0 4px 0 #C99400; } .btn:active { transform:translateY(6px); box-shadow:none; }
+.btn:disabled { opacity:.6; cursor:wait; }
+.btn.sec { background:var(--roxo-claro); color:var(--roxo); box-shadow:none; }
+.btn.off { background:var(--line); color:var(--sub); box-shadow:none; cursor:default; transform:none; }
+.btn svg { width:22px; height:22px; flex:none; }
+.erro { color:var(--erro); font-weight:600; min-height:1.5em; margin:12px 0 0; }
+.rodape { margin-top:18px; font-size:14px; color:var(--sub); text-align:center; }
+.link { background:none; border:0; padding:0; color:var(--roxo); font:inherit; font-weight:700; cursor:pointer; text-decoration:underline; }
+/* pronto */
+.ok-ic { width:76px; height:76px; border-radius:50%; background:var(--ok); color:#fff; display:grid; place-items:center; animation:pop .6s cubic-bezier(.34,1.7,.5,1); }
+.ok-ic svg { width:40px; height:40px; }
+@keyframes pop { from { transform:scale(.3); } to { transform:none; } }
+.passos { list-style:none; padding:0; margin:22px 0 0; display:grid; gap:14px; counter-reset:n; }
+.passos li { display:grid; grid-template-columns:34px 1fr; gap:12px; align-items:start; font-weight:600; }
+.passos li::before { counter-increment:n; content:counter(n); width:34px; height:34px; border-radius:50%; background:var(--roxo); color:#fff; display:grid; place-items:center; font:800 15px var(--f-display); }
+.passos small { display:block; color:var(--sub); font-weight:500; font-size:14px; }
+.duas { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.duas .btn { margin-top:10px; font-size:15px; min-height:52px; padding:0 10px; }
+.duas .btn small { display:block; font-size:11px; font-weight:700; opacity:.8; }
+.pix { margin-top:22px; padding:16px; border-radius:18px; background:var(--roxo-claro); font-size:14.5px; }
+.conf { position:fixed; left:50%; top:30%; width:0; height:0; pointer-events:none; }
+.conf i { position:absolute; width:9px; height:15px; border-radius:2px; }
+[hidden] { display:none !important; }
+@media (max-width: 860px) { body { grid-template-columns:1fr; } .lado { padding-bottom:28px; } .lado h1 { margin-top:28px; } .lado .masc { display:none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation:none !important; } .lado li { opacity:1; } }
+.indic { background:#EFE7FB; color:#4B1F9A; border-radius:12px; padding:10px 14px; font-size:14px; font-weight:600; margin:10px 0 0; }
+</style>
+</head>
+<body>
+<aside class="lado">
+  <a class="marca" href="./"><img src="img/logo_branco.webp" alt="" width="42" height="42">Bizu</a>
+  <h1>Crie sua conta e teste <em><span class="diasT">7</span> dias grátis</em>.</h1>
+  <ul>
+    <li><i>✓</i>Sem cartão para começar</li>
+    <li><i>✓</i>A mesma conta vale no app e no site</li>
+    <li><i>✓</i>Depois, Google Play, App Store ou Pix</li>
+    <li><i>✓</i>Cancele quando quiser</li>
+  </ul>
+  <img class="masc" src="img/festa.webp" alt="" width="260" height="289">
+  <div class="lojas"><span>Android</span><span>iPhone <small>em breve</small></span></div>
+</aside>
+
+<main>
+  <!-- 1. Cadastro -->
+  <form class="caixa" id="telaCriar" novalidate>
+    <h2>Criar conta</h2>
+    <p class="sub">Leva 1 minuto. Os <span class="diasT">7</span> dias grátis começam agora.</p>
+    <p class="indic" id="indic" hidden></p>
+    <label for="nome">Seu nome</label>
+    <input id="nome" type="text" autocomplete="name" required maxlength="80">
+    <label for="tel">Celular com DDD</label>
+    <input id="tel" type="tel" autocomplete="tel-national" inputmode="numeric" placeholder="(11) 91234-5678" required>
+    <p class="dica">Um celular por conta. Serve para o suporte falar com você.</p>
+    <label for="email">E-mail</label>
+    <input id="email" type="email" autocomplete="email" required>
+    <label for="senha">Crie uma senha</label>
+    <div class="campo"><input id="senha" type="password" autocomplete="new-password" minlength="6" required><button class="olho" type="button" id="olho">Mostrar</button></div>
+    <p class="dica">Pelo menos 6 letras ou números. É com ela que você entra no app.</p>
+    <label for="codInd">Código de quem te indicou <small style="font-weight:500;color:#6b6480">(se tiver)</small></label>
+    <input id="codInd" type="text" autocomplete="off" maxlength="6" placeholder="Ex.: K7M2QP" style="text-transform:uppercase;letter-spacing:2px">
+    <label class="aceite"><input type="checkbox" id="aceito" required><span>Li e aceito os <a href="termos" target="_blank">termos de uso</a> e a <a href="privacidade" target="_blank">política de privacidade</a>.</span></label>
+    <p class="erro" id="erro" role="alert"></p>
+    <button class="btn" type="submit" id="btnCriar">Criar conta grátis</button>
+    <p class="rodape">Já tem conta? <a href="assinar">Assinar com Pix</a> ou entre direto no app.</p>
+  </form>
+
+  <!-- 2. Pronto -->
+  <div class="caixa" id="telaPronto" hidden>
+    <div class="ok-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h2 style="margin-top:18px">Conta criada, <span id="primeiro"></span>!</h2>
+    <p class="sub">Seus <span class="diasT">7</span> dias grátis já estão valendo.</p>
+    <p class="indic" id="indOk" hidden></p>
+    <ol class="passos">
+      <li><span>Baixe o Bizu no seu celular<small>Android 8 ou mais novo. No iPhone, em breve.</small></span></li>
+      <li><span>Toque em <b>Já tenho conta</b><small>Entre com <b id="emailOk"></b> e a senha que você criou.</small></span></li>
+      <li><span>Libere as permissões e ligue a leitura<small>O app explica cada passo.</small></span></li>
+    </ol>
+    <div class="duas">
+      <a class="btn" href="https://play.google.com/store/apps/details?id=com.leitorcorridas" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.6v16.8c0 .5.5.8.9.5l14-8.4a.6.6 0 0 0 0-1L5.9 3.1c-.4-.3-.9 0-.9.5z"/></svg><span>Google Play<small>Android</small></span></a>
+      <span class="btn off" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg><span>App Store<small>em breve</small></span></span>
+    </div>
+    <div class="pix">Quer garantir já? Você pode <a href="assinar"><b>assinar com Pix</b></a> com essa mesma conta: os dias pagos somam aos dias grátis.</div>
+  </div>
+</main>
+<div class="conf" id="conf" aria-hidden="true"></div>
+
+<script>
+"use strict";
+// Mesmo Supabase do app (a chave anon é pública: quem protege os dados é o RLS)
+const SB = "https://qetlpvcwwfqggprvrizb.supabase.co";
+const CHAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFldGxwdmN3d2ZxZ2dwcnZyaXpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNTAxNDEsImV4cCI6MjExMTcyNjE0MX0.ggWt6sgarkW1Y95Bptr-3Kf4vCW7FZeN15ja3EPaqZc";
+const $ = id => document.getElementById(id);
+async function sb(caminho, corpo, token, extra) {
+  const r = await fetch(SB + caminho, { method: "POST", headers: Object.assign({ apikey: CHAVE, "content-type": "application/json", authorization: "Bearer " + (token || CHAVE) }, extra || {}), body: JSON.stringify(corpo || {}) });
+  return { s: r.status, j: await r.json().catch(() => null) };
+}
+// mesma sessão da página "Assinar com Pix"
+const gravarSes = j => { try { localStorage.setItem("bizuSiteSessao", JSON.stringify({ access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000, email: j.user && j.user.email })); } catch {} };
+
+// celular: (11) 91234-5678
+$("tel").addEventListener("input", e => {
+  const d = e.target.value.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "").slice(0, 11);
+  e.target.value = d.length <= 2 ? (d ? "(" + d : "") : d.length <= 6 ? `(${d.slice(0,2)}) ${d.slice(2)}` : d.length <= 10 ? `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}` : `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
+});
+$("olho").onclick = () => { const s = $("senha"), v = s.type === "password"; s.type = v ? "text" : "password"; $("olho").textContent = v ? "Esconder" : "Mostrar"; };
+
+// Dias grátis (o admin muda no painel) e código de indicação vindo do link (bizu.site/cadastro?i=CODIGO)
+sb("/rest/v1/rpc/config_publica").then(r => { if (r.s === 200 && r.j && r.j.dias_teste) document.querySelectorAll(".diasT").forEach(e => e.textContent = r.j.dias_teste); }).catch(() => {});
+(() => {
+  const q = (new URLSearchParams(location.search).get("i") || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
+  if (q.length === 6) { $("codInd").value = q; $("indic").textContent = "Você veio por indicação de um motorista. O código já está preenchido."; $("indic").hidden = false; }
+})();
+$("codInd").addEventListener("input", e => { e.target.value = e.target.value.replace(/[^a-z0-9]/gi, "").toUpperCase().slice(0, 6); });
+
+function erro(msg, campo) { $("erro").textContent = msg; if (campo) $(campo).focus(); }
+
+$("telaCriar").onsubmit = async ev => {
+  ev.preventDefault(); erro("");
+  const nome = $("nome").value.trim(), email = $("email").value.trim().toLowerCase(), senha = $("senha").value;
+  const tel = $("tel").value.replace(/\D/g, "");
+  if (nome.length < 2) return erro("Digite seu nome.", "nome");
+  if (tel.length < 10 || tel.length > 11) return erro("Digite o celular com DDD.", "tel");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return erro("Confira o e-mail.", "email");
+  if (senha.length < 6) return erro("A senha precisa ter pelo menos 6 letras ou números.", "senha");
+  const codInd = $("codInd").value.trim();
+  if (codInd && codInd.length !== 6) return erro("O código de indicação tem 6 letras e números.", "codInd");
+  if (!$("aceito").checked) return erro("Para criar a conta, aceite os termos e a política de privacidade.", "aceito");
+  $("btnCriar").disabled = true; $("btnCriar").textContent = "Criando…";
+  try {
+    let r = await sb("/auth/v1/signup", { email, password: senha });
+    let m = JSON.stringify(r.j || "");
+    // e-mail já cadastrado: se a senha bate, segue (ex.: tentou antes e o celular deu conflito)
+    if (/already|registered|exists/i.test(m)) { r = await sb("/auth/v1/token?grant_type=password", { email, password: senha }); m = ""; if (r.s === 400) return erro("Esse e-mail já tem conta. Entre no app com ele e a sua senha, ou use outro e-mail.", "email"); }
+    if (!(r.s === 200 && r.j && r.j.access_token)) {
+      if (/password/i.test(m)) return erro("A senha precisa ter pelo menos 6 letras ou números.", "senha");
+      return erro(r.s === 429 ? "Muitas tentativas. Espere 1 minuto e tente de novo." : "Não consegui criar a conta agora. Tente de novo.");
+    }
+    gravarSes(r.j);
+    const p = await sb("/rest/v1/perfis", { id: r.j.user.id, email, nome, telefone: "+55" + tel }, r.j.access_token, { prefer: "resolution=merge-duplicates,return=minimal" });
+    if (p.s === 409) return erro("Esse celular já está em outra conta. Use outro ou fale com contato@bizu.site.", "tel");
+    if (p.s >= 300) return erro("A conta foi criada, mas não consegui salvar nome e celular. Termine o cadastro no app.");
+    if (codInd) { const ri = await sb("/rest/v1/rpc/usar_indicacao", { p_codigo: codInd }, r.j.access_token).catch(() => null);
+      if (ri && ri.s === 200) { $("indOk").textContent = `Indicação de ${ri.j || "um amigo"} registrada.`; $("indOk").hidden = false; } }
+    $("primeiro").textContent = nome.split(" ")[0]; $("emailOk").textContent = email;
+    $("telaCriar").hidden = true; $("telaPronto").hidden = false; scrollTo({ top: 0, behavior: "smooth" }); festa();
+  } catch { erro("Sem internet. Confira a conexão e tente de novo."); }
+  finally { $("btnCriar").disabled = false; $("btnCriar").textContent = "Criar conta grátis"; }
+};
+
+function festa() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cores = ["#FFC21A", "#12A150", "#8B5CF6", "#FF7AB6", "#6FA8FF"];
+  for (let i = 0; i < 70; i++) {
+    const d = document.createElement("i"); d.style.background = cores[i % cores.length]; $("conf").appendChild(d);
+    const a = -Math.PI / 2 + (Math.random() - .5) * 2.8, v = 300 + Math.random() * 500, r = (Math.random() - .5) * 900, k = [];
+    for (let s = 0; s <= 10; s++) { const t = s / 10 * 1.8; k.push({ transform: `translate(${Math.cos(a) * v * t}px,${Math.sin(a) * v * t + 480 * t * t}px) rotate(${r * t}deg)`, opacity: s > 7 ? 1 - (s - 7) / 3 : 1 }); }
+    d.animate(k, { duration: 1800 }).onfinish = () => d.remove();
+  }
+}
+</script>
+</body>
+</html>

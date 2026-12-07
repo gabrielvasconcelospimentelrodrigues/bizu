@@ -111,3 +111,12 @@ nav a svg { transition:background .15s; }
   .cartao-bizu { --t-BOA:#4ADE80; --t-MEDIA:#FFD666; --t-RUIM:#FF8A8E; --p-BOA:#163D2A; --p-MEDIA:#3D3214; --p-RUIM:#4A1C24; --caixa:#2E2150; box-shadow:none; }
   .cartao-bizu .diz b { color:#CDB8F7; }
 }
+/* Onde e quando rende mais */
+.rm { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+.rm-l { display:grid; grid-template-columns:minmax(90px, 34%) 1fr auto; gap:10px; align-items:center; font-size:14px; }
+.rm-l span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--sub); }
+.rm-l i { display:block; height:10px; border-radius:6px; background:var(--roxo2); overflow:hidden; }
+.rm-l i b { display:block; height:100%; border-radius:6px; background:#B89BE6; }
+.rm-l.top span { color:var(--txt); font-weight:700; } .rm-l.top i b { background:var(--roxo); }
+.rm-l em { font-style:normal; font-weight:800; font-variant-numeric:tabular-nums; } .rm-l em small { font-weight:600; color:var(--sub); }
+.rm-t { margin:16px 0 0; font-size:14px; }

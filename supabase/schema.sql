@@ -523,3 +523,364 @@ begin
 end $$;
 revoke all on function public.admin_usuarios() from public, anon;
 grant execute on function public.admin_usuarios() to authenticated;
+
+-- Apagar a conta também apaga os pedidos de suporte da pessoa (página bizu.site/apagar-conta)
+create or replace function public.apagar_minha_conta() returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  p record;
+begin
+  select * into p from public.perfis where id = auth.uid();
+  if found then
+    insert into public.testes_usados (chave, teste_inicio, extra_dias, cupom)
+    select k, p.teste_inicio, p.extra_dias, p.cupom
+      from unnest(array[md5('e:' || lower(coalesce(p.email, ''))), md5('t:' || coalesce(p.telefone, ''))]) k
+    on conflict (chave) do update set teste_inicio = least(testes_usados.teste_inicio, excluded.teste_inicio),
+      extra_dias = greatest(testes_usados.extra_dias, excluded.extra_dias), cupom = coalesce(testes_usados.cupom, excluded.cupom);
+    delete from public.suporte where usuario = auth.uid() or email = lower(p.email);
+  end if;
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke all on function public.apagar_minha_conta() from public, anon;
+grant execute on function public.apagar_minha_conta() to authenticated;
+
+-- ===== Motoristas online (mapa do painel admin) =====
+-- O app manda só a CIDADE e o BAIRRO do embarque da oferta que acabou de ler (o motorista está perto dele).
+-- Sem GPS, sem endereço completo, sem corridas. O admin só vê a CONTAGEM por região, nunca quem é.
+-- O serviço do Android roda horas sem abrir a tela do app (o login de 1 hora venceria), por isso usa uma
+-- chave própria: o app pede ao entrar (logado) e guarda; o servidor só guarda o hash dela.
+create table if not exists public.presenca (
+  usuario    uuid primary key references auth.users (id) on delete cascade,
+  chave_hash text unique not null,
+  cidade     text,
+  bairro     text,
+  app        text,
+  visto      timestamptz
+);
+alter table public.presenca enable row level security;   -- sem políticas: só as funções mexem
+
+create or replace function public.presenca_chave() returns text
+language plpgsql security definer set search_path = public, extensions as $$
+declare k text;
+begin
+  if auth.uid() is null then raise exception 'login'; end if;
+  k := encode(gen_random_bytes(24), 'hex');
+  insert into presenca (usuario, chave_hash) values (auth.uid(), encode(digest(k, 'sha256'), 'hex'))
+  on conflict (usuario) do update set chave_hash = excluded.chave_hash;
+  return k;
+end $$;
+revoke all on function public.presenca_chave() from public, anon;
+grant execute on function public.presenca_chave() to authenticated;
+
+create or replace function public.presenca_ping(p_chave text, p_cidade text, p_bairro text, p_app text) returns boolean
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if p_chave is null or length(p_chave) <> 48 then return false; end if;
+  update presenca set cidade = nullif(left(trim(p_cidade), 60), ''), bairro = nullif(left(trim(p_bairro), 60), ''),
+         app = case when p_app in ('uber', '99') then p_app end, visto = now()
+   where chave_hash = encode(digest(p_chave, 'sha256'), 'hex');
+  return found;
+end $$;
+revoke all on function public.presenca_ping(text, text, text, text) from public;
+grant execute on function public.presenca_ping(text, text, text, text) to anon, authenticated;
+
+-- Admin: quantos online (vistos nos últimos p_minutos) por cidade e bairro. Só a contagem.
+create or replace function public.admin_presenca(p_minutos int default 15)
+returns table (cidade text, bairro text, uber int, noventa_e_nove int, total int)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not eh_admin() then raise exception 'sem permissão'; end if;
+  return query
+    select p.cidade, p.bairro,
+           count(*) filter (where p.app = 'uber')::int, count(*) filter (where p.app = '99')::int, count(*)::int
+      from presenca p
+     where p.visto > now() - make_interval(mins => greatest(1, least(p_minutos, 1440))) and p.cidade is not null
+     group by p.cidade, p.bairro;
+end $$;
+revoke all on function public.admin_presenca(int) from public, anon;
+grant execute on function public.admin_presenca(int) to authenticated;
+
+-- ===== Fase de testes (teste fechado do Google Play): teste grátis maior para quem entra agora =====
+-- teste_extra = dias somados aos 7 de todo cadastro novo. 23 = 30 dias. Ao lançar: update config_app set teste_extra = 0;
+create table if not exists public.config_app (
+  id          int primary key default 1 check (id = 1),
+  teste_extra int not null default 0 check (teste_extra between 0 and 365)
+);
+alter table public.config_app enable row level security;   -- sem políticas: só as funções leem
+insert into public.config_app (id, teste_extra) values (1, 23) on conflict (id) do update set teste_extra = 23;
+
+create or replace function public.perfis_conferir() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  u record;
+begin
+  select email into new.email from auth.users where id = new.id;
+  if tg_op = 'UPDATE' then
+    if coalesce(current_setting('bizu.servidor', true), '') <> '1' then
+      new.teste_inicio := old.teste_inicio; new.extra_dias := old.extra_dias;
+      new.suspenso := old.suspenso; new.cupom := old.cupom; new.pago_ate := old.pago_ate;
+    end if;
+    if new.telefone is not distinct from old.telefone then return new; end if;
+  else
+    new.pago_ate := null;
+    new.extra_dias := greatest(coalesce(new.extra_dias, 0), coalesce((select teste_extra from public.config_app where id = 1), 0));
+  end if;
+  select * into u from public.testes_usados
+   where chave in (md5('e:' || lower(coalesce(new.email, ''))), md5('t:' || coalesce(new.telefone, '')))
+   order by teste_inicio limit 1;
+  if found and u.teste_inicio < new.teste_inicio then
+    new.teste_inicio := u.teste_inicio;
+    new.extra_dias := greatest(new.extra_dias, u.extra_dias);
+    new.cupom := coalesce(new.cupom, u.cupom);
+  end if;
+  return new;
+end $$;
+
+-- ===== Configurações do admin, indicações pagas em dinheiro e ajustes salvos na conta =====
+-- Dias grátis de conta nova = 7 + teste_extra (o admin muda no painel: 60 no teste fechado, 30 no lançamento, depois 7).
+-- Indicação: quem indica recebe indicacao_valor em dinheiro (Pix, pago pelo admin) quando o indicado faz o 1º pagamento.
+alter table public.config_app add column if not exists indicacao_valor numeric(10, 2) not null default 10
+  check (indicacao_valor between 0 and 1000);
+alter table public.config_app add column if not exists indicacao_ativa boolean not null default true;
+update public.config_app set teste_extra = 53 where id = 1;   -- 60 dias no teste fechado
+
+alter table public.perfis add column if not exists codigo text unique;          -- código de indicação da pessoa
+alter table public.perfis add column if not exists indicado_por uuid references auth.users (id) on delete set null;
+alter table public.perfis add column if not exists pix_indicacao text;          -- onde a pessoa quer receber as indicações
+alter table public.perfis add column if not exists config jsonb;                -- ajustes do app (carro, metas, cartão...)
+alter table public.perfis add column if not exists config_em timestamptz;
+
+-- Código curto e fácil de ditar: 6 letras/números sem 0/O/1/I/L
+create or replace function public.gerar_codigo() returns text
+language plpgsql volatile set search_path = public as $$
+declare a text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; c text;
+begin
+  loop
+    c := '';
+    for i in 1..6 loop c := c || substr(a, 1 + floor(random() * length(a))::int, 1); end loop;
+    exit when not exists (select 1 from public.perfis where codigo = c);
+  end loop;
+  return c;
+end $$;
+revoke all on function public.gerar_codigo() from public, anon, authenticated;
+
+create table if not exists public.indicacoes (
+  id          bigint generated always as identity primary key,
+  indicador   uuid not null references auth.users (id) on delete cascade,
+  indicado    uuid unique references auth.users (id) on delete set null,
+  nome        text,                                          -- primeiro nome do indicado (fica se ele apagar a conta)
+  status      text not null default 'cadastrou' check (status in ('cadastrou', 'a_pagar', 'pago', 'cancelada')),
+  valor       numeric(10, 2),
+  criado      timestamptz not null default now(),
+  liberado_em timestamptz,
+  pago_em     timestamptz
+);
+alter table public.indicacoes enable row level security;   -- sem políticas: só as funções mexem
+
+create or replace function public.perfis_conferir() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  u record;
+begin
+  select email into new.email from auth.users where id = new.id;
+  if tg_op = 'UPDATE' then
+    if coalesce(current_setting('bizu.servidor', true), '') <> '1' then
+      new.teste_inicio := old.teste_inicio; new.extra_dias := old.extra_dias;
+      new.suspenso := old.suspenso; new.cupom := old.cupom; new.pago_ate := old.pago_ate;
+      new.codigo := old.codigo; new.indicado_por := old.indicado_por; new.pix_indicacao := old.pix_indicacao;
+      new.config := old.config; new.config_em := old.config_em;
+    end if;
+    if new.telefone is not distinct from old.telefone then return new; end if;
+  else
+    new.pago_ate := null; new.indicado_por := null; new.pix_indicacao := null; new.config := null; new.config_em := null;
+    new.codigo := public.gerar_codigo();
+    new.extra_dias := greatest(coalesce(new.extra_dias, 0), coalesce((select teste_extra from public.config_app where id = 1), 0));
+  end if;
+  select * into u from public.testes_usados
+   where chave in (md5('e:' || lower(coalesce(new.email, ''))), md5('t:' || coalesce(new.telefone, '')))
+   order by teste_inicio limit 1;
+  if found and u.teste_inicio < new.teste_inicio then
+    new.teste_inicio := u.teste_inicio;
+    new.extra_dias := greatest(new.extra_dias, u.extra_dias);
+    new.cupom := coalesce(new.cupom, u.cupom);
+  end if;
+  return new;
+end $$;
+
+do $$ begin
+  perform set_config('bizu.servidor', '1', true);
+  update public.perfis set codigo = public.gerar_codigo() where codigo is null;
+  update public.perfis set extra_dias = greatest(extra_dias, 53) where pago_ate is null;   -- testadores: 60 dias
+end $$;
+
+-- Público (site e app): quantos dias grátis e quanto vale a indicação
+create or replace function public.config_publica() returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('dias_teste', 7 + teste_extra, 'indicacao_valor', indicacao_valor, 'indicacao_ativa', indicacao_ativa)
+    from public.config_app where id = 1;
+$$;
+revoke all on function public.config_publica() from public;
+grant execute on function public.config_publica() to anon, authenticated;
+
+-- Quem acabou de criar a conta digita o código de quem indicou (até 3 dias depois, uma vez só, antes de pagar)
+create or replace function public.usar_indicacao(p_codigo text) returns text
+language plpgsql security definer set search_path = public as $$
+declare eu record; ind record;
+begin
+  if auth.uid() is null then raise exception 'Entre na sua conta primeiro.'; end if;
+  select * into eu from public.perfis where id = auth.uid();
+  if not found then raise exception 'Complete o cadastro primeiro.'; end if;
+  if eu.indicado_por is not null or exists (select 1 from public.indicacoes where indicado = auth.uid()) then
+    raise exception 'Sua conta já tem uma indicação.'; end if;
+  if eu.pago_ate is not null then raise exception 'A indicação vale só para contas novas.'; end if;
+  if eu.teste_inicio < now() - interval '3 days' then raise exception 'O código vale só nos 3 primeiros dias da conta.'; end if;
+  select * into ind from public.perfis where codigo = upper(trim(p_codigo));
+  if not found then raise exception 'Código não encontrado. Confira as letras.'; end if;
+  if ind.id = auth.uid() then raise exception 'Esse é o seu próprio código.'; end if;
+  perform set_config('bizu.servidor', '1', true);
+  update public.perfis set indicado_por = ind.id where id = auth.uid();
+  insert into public.indicacoes (indicador, indicado, nome) values (ind.id, auth.uid(), split_part(coalesce(eu.nome, ''), ' ', 1));
+  return split_part(coalesce(ind.nome, ''), ' ', 1);
+end $$;
+revoke all on function public.usar_indicacao(text) from public, anon;
+grant execute on function public.usar_indicacao(text) to authenticated;
+
+-- Tela "Indique e ganhe" do app
+create or replace function public.minhas_indicacoes() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare eu record; c record;
+begin
+  if auth.uid() is null then raise exception 'Entre na sua conta primeiro.'; end if;
+  select * into eu from public.perfis where id = auth.uid();
+  select * into c from public.config_app where id = 1;
+  return json_build_object(
+    'codigo', eu.codigo, 'pix', eu.pix_indicacao, 'valor', c.indicacao_valor, 'ativa', c.indicacao_ativa,
+    'indicado_por', (select split_part(coalesce(p.nome, ''), ' ', 1) from public.perfis p where p.id = eu.indicado_por),
+    'lista', coalesce((select json_agg(json_build_object('nome', i.nome, 'status', i.status, 'valor', i.valor, 'criado', i.criado,
+                                                        'pago_em', i.pago_em) order by i.criado desc)
+                         from public.indicacoes i where i.indicador = auth.uid()), '[]'::json));
+end $$;
+revoke all on function public.minhas_indicacoes() from public, anon;
+grant execute on function public.minhas_indicacoes() to authenticated;
+
+create or replace function public.salvar_pix_indicacao(p_pix text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Entre na sua conta primeiro.'; end if;
+  perform set_config('bizu.servidor', '1', true);
+  update public.perfis set pix_indicacao = nullif(left(trim(p_pix), 120), '') where id = auth.uid();
+end $$;
+revoke all on function public.salvar_pix_indicacao(text) from public, anon;
+grant execute on function public.salvar_pix_indicacao(text) to authenticated;
+
+-- Ajustes do app guardados na conta (para voltar ao trocar de celular)
+create or replace function public.salvar_config(p_config jsonb) returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare t timestamptz := now();
+begin
+  if auth.uid() is null then raise exception 'Entre na sua conta primeiro.'; end if;
+  if jsonb_typeof(p_config) <> 'object' or length(p_config::text) > 30000 then raise exception 'Ajustes inválidos.'; end if;
+  perform set_config('bizu.servidor', '1', true);
+  update public.perfis set config = p_config, config_em = t where id = auth.uid();
+  return t;
+end $$;
+revoke all on function public.salvar_config(jsonb) from public, anon;
+grant execute on function public.salvar_config(jsonb) to authenticated;
+
+-- Primeiro pagamento do indicado: a indicação fica "a pagar" e o admin recebe o aviso
+create or replace function public.liberar_indicacao(p_indicado uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare c record; n text;
+begin
+  select * into c from public.config_app where id = 1;
+  if not c.indicacao_ativa then return; end if;
+  update public.indicacoes set status = 'a_pagar', valor = c.indicacao_valor, liberado_em = now()
+   where indicado = p_indicado and status = 'cadastrou'
+  returning (select nome from public.perfis where id = indicador) into n;
+  if found then
+    perform public.avisar_admin('Indicação a pagar', coalesce(n, 'Alguém') || ' tem R$ ' || replace(c.indicacao_valor::text, '.', ',')
+                                || ' para receber.', 'https://admin.bizu.site/#indicacoes');
+  end if;
+exception when others then null;   -- o aviso nunca impede a confirmação do pagamento
+end $$;
+revoke all on function public.liberar_indicacao(uuid) from public, anon, authenticated;
+
+create or replace function public.admin_confirmar_pix(p_id bigint) returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare
+  x record; ate timestamptz;
+begin
+  perform public.admin_checar();
+  select * into x from public.pix_pedidos where id = p_id for update;
+  if not found then raise exception 'Pedido não encontrado.'; end if;
+  if x.status <> 'pendente' then raise exception 'Esse pedido já foi %.', x.status; end if;
+  update public.pix_pedidos set status = 'confirmado', confirmado_em = now() where id = p_id;
+  perform set_config('bizu.servidor', '1', true);
+  update public.perfis set pago_ate = greatest(coalesce(pago_ate, now()), now())
+                                      + case x.plano when 'anual' then interval '365 days' else interval '30 days' end
+   where id = x.usuario returning pago_ate into ate;
+  perform public.liberar_indicacao(x.usuario);
+  return ate;
+end $$;
+
+-- Admin: configurações
+create or replace function public.admin_config() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  return (select json_build_object('dias_teste', 7 + teste_extra, 'indicacao_valor', indicacao_valor, 'indicacao_ativa', indicacao_ativa)
+            from public.config_app where id = 1);
+end $$;
+
+create or replace function public.admin_salvar_config(p_dias_teste int, p_indicacao_valor numeric, p_indicacao_ativa boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  if p_dias_teste < 7 or p_dias_teste > 372 then raise exception 'Dias grátis: de 7 a 372.'; end if;
+  if p_indicacao_valor < 0 or p_indicacao_valor > 1000 then raise exception 'Valor da indicação: de R$ 0 a R$ 1.000.'; end if;
+  update public.config_app set teste_extra = p_dias_teste - 7, indicacao_valor = round(p_indicacao_valor, 2),
+         indicacao_ativa = p_indicacao_ativa where id = 1;
+end $$;
+
+-- Admin: indicações
+create or replace function public.admin_indicacoes(p_todos boolean default false)
+returns table (id bigint, status text, valor numeric, criado timestamptz, liberado_em timestamptz, pago_em timestamptz,
+               indicador uuid, indicador_nome text, indicador_telefone text, indicador_pix text, indicado_nome text, indicado_email text)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  return query
+    select i.id, i.status, i.valor, i.criado, i.liberado_em, i.pago_em, i.indicador, p.nome, p.telefone, p.pix_indicacao,
+           coalesce(q.nome, i.nome), u.email::text
+      from public.indicacoes i
+      left join public.perfis p on p.id = i.indicador
+      left join public.perfis q on q.id = i.indicado
+      left join auth.users u on u.id = i.indicado
+     where p_todos or i.status = 'a_pagar'
+     order by (i.status = 'a_pagar') desc, coalesce(i.liberado_em, i.criado) desc limit 500;
+end $$;
+
+create or replace function public.admin_pagar_indicacao(p_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  update public.indicacoes set status = 'pago', pago_em = now() where id = p_id and status = 'a_pagar';
+  if not found then raise exception 'Essa indicação não está a pagar.'; end if;
+end $$;
+
+create or replace function public.admin_cancelar_indicacao(p_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  update public.indicacoes set status = 'cancelada' where id = p_id and status in ('cadastrou', 'a_pagar');
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['admin_config()', 'admin_salvar_config(int, numeric, boolean)', 'admin_indicacoes(boolean)',
+    'admin_pagar_indicacao(bigint)', 'admin_cancelar_indicacao(bigint)', 'admin_confirmar_pix(bigint)'] loop
+    execute format('revoke all on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;

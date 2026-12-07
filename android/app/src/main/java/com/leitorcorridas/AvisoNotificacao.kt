@@ -39,4 +39,18 @@ object AvisoNotificacao {
             .build()
         nm.notify(ID, n)
     }
+
+    /** "Meta do dia batida!" (Ajustes → Custos e rotina → Sua meta de lucro). */
+    fun metaBatida(ctx: Context, lucro: Double, meta: Double) = runCatching {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(NotificationChannel("meta", "Meta do dia", NotificationManager.IMPORTANCE_DEFAULT))
+        val n = Notification.Builder(ctx, "meta")
+            .setSmallIcon(android.R.drawable.star_on)
+            .setContentTitle("🎉 Meta do dia batida!")
+            .setContentText("Você já lucrou R$ %.2f hoje. A meta era R$ %.2f.".format(lucro, meta).replace('.', ','))
+            .setAutoCancel(true)
+            .setContentIntent(PendingIntent.getActivity(ctx, 2, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+            .build()
+        nm.notify(79, n)
+    }
 }

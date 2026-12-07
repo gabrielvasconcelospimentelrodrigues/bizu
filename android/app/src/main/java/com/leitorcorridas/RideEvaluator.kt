@@ -75,6 +75,7 @@ data class Criterios(
     val mapaPadrao: String = "google",   // google | waze
     val tempoCartao: String = "10",      // segundos que o cartão fica na tela (5..30)
     val fecharAoAceitar: Boolean = true, // some na hora em que a corrida é aceita
+    val barraViagem: Boolean = true,     // barra no topo durante a corrida: de onde → para onde, km e lucro
     val fecharAoRecusar: Boolean = true, // some na hora em que a corrida é recusada
 
     // Áudio
@@ -87,6 +88,9 @@ data class Criterios(
     val vozFiltro: String = "todas",     // todas | boasMedias | boas
     val vozVelocidade: String = "normal", // devagar | normal | rapida
     val somAtivo: Boolean = true,        // bipe diferente para boa / média / ruim
+    val vibrar: Boolean = false,         // vibração diferente para boa / média / ruim
+    val cartaoFiltro: String = "todas",  // todas | boasMedias | boas (as outras vão só para o histórico, sem cartão nem som)
+    val metaLucroDia: Double = 0.0,      // R$ de lucro por dia que o motorista quer (0 = desligada); avisa quando bater
 
     // Histórico
     val capturaAutomatica: Boolean = true, // salva um print de cada oferta

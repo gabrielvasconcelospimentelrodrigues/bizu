@@ -46,10 +46,11 @@ object Prefs {
         .put("mostrarLucroHoje", c.mostrarLucroHoje).put("tamanhoCartao", c.tamanhoCartao)
         .put("tamanhoFonte", c.tamanhoFonte).put("mapaPadrao", c.mapaPadrao).put("temaCartao", c.temaCartao)
         .put("avisoNotificacao", c.avisoNotificacao)
-        .put("tempoCartao", c.tempoCartao).put("fecharAoAceitar", c.fecharAoAceitar).put("fecharAoRecusar", c.fecharAoRecusar)
+        .put("tempoCartao", c.tempoCartao).put("fecharAoAceitar", c.fecharAoAceitar).put("barraViagem", c.barraViagem).put("fecharAoRecusar", c.fecharAoRecusar)
         .put("vozAtiva", c.vozAtiva).put("vozValor", c.vozValor).put("vozKm", c.vozKm)
         .put("vozHora", c.vozHora).put("vozLucro", c.vozLucro).put("vozAlertas", c.vozAlertas)
         .put("vozFiltro", c.vozFiltro).put("vozVelocidade", c.vozVelocidade).put("somAtivo", c.somAtivo)
+        .put("vibrar", c.vibrar).put("cartaoFiltro", c.cartaoFiltro).put("metaLucroDia", c.metaLucroDia)
         .put("capturaAutomatica", c.capturaAutomatica)
         .put("categoriasUber", c.categoriasUber).put("categorias99", c.categorias99)
         .put("compararCategoria", c.compararCategoria).put("limiteCategoria", c.limiteCategoria)
@@ -107,6 +108,7 @@ object Prefs {
             avisoNotificacao = j.optBoolean("avisoNotificacao", d.avisoNotificacao),
             tempoCartao = j.optString("tempoCartao", d.tempoCartao),
             fecharAoAceitar = j.optBoolean("fecharAoAceitar", d.fecharAoAceitar),
+            barraViagem = j.optBoolean("barraViagem", d.barraViagem),
             fecharAoRecusar = j.optBoolean("fecharAoRecusar", d.fecharAoRecusar),
             vozAtiva = j.optBoolean("vozAtiva", d.vozAtiva),
             vozValor = j.optBoolean("vozValor", d.vozValor),
@@ -117,6 +119,9 @@ object Prefs {
             vozFiltro = j.optString("vozFiltro", d.vozFiltro),
             vozVelocidade = j.optString("vozVelocidade", d.vozVelocidade),
             somAtivo = j.optBoolean("somAtivo", d.somAtivo),
+            vibrar = j.optBoolean("vibrar", d.vibrar),
+            cartaoFiltro = j.optString("cartaoFiltro", d.cartaoFiltro).takeIf { it in setOf("todas", "boasMedias", "boas") } ?: d.cartaoFiltro,
+            metaLucroDia = j.optDouble("metaLucroDia", d.metaLucroDia).takeIf { !it.isNaN() && it >= 0 } ?: 0.0,
             capturaAutomatica = j.optBoolean("capturaAutomatica", d.capturaAutomatica),
             categoriasUber = j.optString("categoriasUber", d.categoriasUber),
             categorias99 = j.optString("categorias99", d.categorias99),

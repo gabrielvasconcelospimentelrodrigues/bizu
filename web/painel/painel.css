@@ -36,3 +36,5 @@ aside a.sair { margin-top:auto; color:#FFC9CB; }
 /* Pix: contador no menu e cartão das notificações */
 .badge { display:inline-grid; place-items:center; min-width:20px; height:20px; padding:0 6px; margin-left:6px; border-radius:10px; background:#E5484D; color:#fff; font-size:12px; font-weight:800; }
 .card.avisos { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+#fConfig .largo { grid-column:1 / -1; } #fConfig .chk { display:flex; gap:8px; align-items:center; padding-bottom:10px; }
+#fConfig button[type=submit] { white-space:nowrap; }

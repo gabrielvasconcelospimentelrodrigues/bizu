@@ -4,12 +4,24 @@
   const SERVIDOR = ((window.BIZU_CONFIG || {}).servidor || "").replace(/\/$/, "");
   const B = window.Android, SES = "bizuSessao", CONTA = "bizuConta";
   const sessao = () => { try { return localStorage.getItem(SES) || ""; } catch { return ""; } };
-  const guardar = t => { try { t ? localStorage.setItem(SES, t) : localStorage.removeItem(SES); } catch {} };
+  const guardar = t => {
+    try { t ? localStorage.setItem(SES, t) : localStorage.removeItem(SES); } catch {}
+    if (!t && B && B.guardarChavePresenca) try { B.guardarChavePresenca(""); } catch {} // saiu: o mapa de online para de contar
+  };
   const lerConta = () => { try { return JSON.parse(localStorage.getItem(CONTA)); } catch { return null; } };
   const guardarConta = c => {
     try { c ? localStorage.setItem(CONTA, JSON.stringify(c)) : localStorage.removeItem(CONTA); } catch {}
     if (c) document.dispatchEvent(new CustomEvent("bizu-conta", { detail: c })); // assinatura.js usa o início do teste
+    if (c) chavePresenca();
   };
+  /** Android: chave do "estou online" (cidade e bairro, para o mapa do painel admin). Pede uma vez por login. */
+  let pedindoChave = false;
+  async function chavePresenca() {
+    if (pedindoChave || !SUPA || !B || !B.temChavePresenca || B.temChavePresenca() || !sessao()) return;
+    pedindoChave = true;
+    try { if (await renovar()) { const r = await supa("/rest/v1/rpc/presenca_chave", {}); if (r.s === 200 && typeof r.j === "string") B.guardarChavePresenca(r.j); } }
+    catch {} finally { pedindoChave = false; }
+  }
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const aviso = t => (window.aviso ? window.aviso(t) : 0);
 
@@ -174,7 +186,8 @@
       const c = ctx.conta || {};
       return `<div class="tela">${topo("festa", true)}<div class="corpo"><h1>Falta pouco! Complete seu cadastro</h1><p class="sub">Assim eu sei com quem estou falando e posso te avisar antes do teste acabar.</p>
         <div><label for="inNome">Nome completo</label><input id="inNome" autocomplete="name" placeholder="Maria da Silva" value="${esc(c.nome || c.nomeSugerido)}"></div>
-        <div><label for="inTel">Celular com DDD</label><input id="inTel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678" value="${esc(mascara(c.telefone ? c.telefone.replace(/^\+55/, "") : ""))}"></div>${erro}
+        <div><label for="inTel">Celular com DDD</label><input id="inTel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678" value="${esc(mascara(c.telefone ? c.telefone.replace(/^\+55/, "") : ""))}"></div>
+        ${c.perfilCompleto ? "" : `<div><label for="inInd">Código de quem te indicou <small>(se tiver)</small></label><input id="inInd" autocapitalize="characters" autocomplete="off" maxlength="6" placeholder="Ex.: K7M2QP" value="${esc(codigoGuardado())}" style="text-transform:uppercase"></div>`}${erro}
         <button class="cta" data-a="salvar" id="btnSalvar">Salvar e começar o teste</button>
         <button class="link" data-a="outroEmail">Usar outro e-mail</button><button class="link" data-a="ajuda">Precisa de ajuda?</button>${LEGAL}</div></div>`;
     },
@@ -286,10 +299,15 @@
       const nome = document.getElementById("inNome").value.trim(), telefone = document.getElementById("inTel").value;
       if (nome.split(/\s+/).filter(Boolean).length < 2) return msg("Digite seu nome e sobrenome.");
       if (telefone.replace(/\D/g, "").length < 10) return msg("Digite o celular com DDD.");
+      const inInd = document.getElementById("inInd"), codInd = inInd ? inInd.value.replace(/[^a-z0-9]/gi, "").toUpperCase() : "";
+      if (codInd && codInd.length !== 6) return msg("O código de indicação tem 6 letras e números.");
       ocupar("btnSalvar", true, "Salvando…");
       try {
         const j = await api("/v1/conta", { nome, telefone }, "PUT");
-        if (j._s === 200) { ctx.conta = j; guardarConta(j); renderCard(); fechar(); const d = ctx.depois; ctx.depois = null; d && d(); }
+        if (j._s === 200) {
+          ctx.conta = j; guardarConta(j); renderCard(); fechar(); const d = ctx.depois; ctx.depois = null; d && d();
+          if (codInd) usarCodigo(codInd).then(r => aviso(r.ok ? `Indicação de ${r.nome || "um amigo"} registrada ✓` : r.erro)).catch(() => {});
+        }
         else if (j._s === 401) abrir("entrar");
         else { msg(j.erro || "Não consegui salvar."); ocupar("btnSalvar", false, "Salvar e começar o teste"); }
       } catch { offline(); ocupar("btnSalvar", false, "Salvar e começar o teste"); }
@@ -359,5 +377,109 @@
     relida = Date.now();
     try { const c = await api("/v1/conta"); if (c._s === 200) guardarConta(c); } catch {}
   }
-  window.Bizu = { abrirSuporte, servidor: ATIVO ? (SERVIDOR || SUPA) : "", api, garantirConta: garantir, logado: () => !!sessao(), conta: lerConta, atualizarConta };
+  // ===== Indique e ganhe (pago em dinheiro, por Pix, quando o indicado faz o 1º pagamento) =====
+  // Link de indicação: app.bizu.site/?i=CODIGO ou bizu.site/cadastro?i=CODIGO. O código fica guardado até o cadastro.
+  const IND = "bizuIndicacao";
+  try { const q = new URLSearchParams(location.search).get("i"); if (q && /^[A-Za-z0-9]{6}$/.test(q)) localStorage.setItem(IND, q.toUpperCase()); } catch {}
+  function codigoGuardado() { try { return localStorage.getItem(IND) || ""; } catch { return ""; } }
+  async function rpcSupa(nome, corpo) {
+    if (!SUPA || !(await renovar())) return { s: 401, j: null };
+    return supa("/rest/v1/rpc/" + nome, corpo || {});
+  }
+  async function usarCodigo(codigo) {
+    const r = await rpcSupa("usar_indicacao", { p_codigo: codigo });
+    try { localStorage.removeItem(IND); } catch {}
+    return r.s === 200 ? { ok: true, nome: r.j } : { ok: false, erro: (r.j && r.j.message) || "Não consegui registrar a indicação." };
+  }
+  // Valor e liga/desliga vêm do painel admin (config_publica). Guardado para o menu de Ajustes não piscar.
+  const CFGP = "bizuConfigPublica";
+  let pub = (() => { try { return JSON.parse(localStorage.getItem(CFGP)) || null; } catch { return null; } })();
+  async function lerConfigPublica() {
+    if (!SUPA) return;
+    try { const r = await supa("/rest/v1/rpc/config_publica", {}); if (r.s === 200 && r.j) { pub = r.j; localStorage.setItem(CFGP, JSON.stringify(pub)); window.renderAjustesDeNovo && window.renderAjustesDeNovo(); } } catch {}
+  }
+  const brlC = v => "R$ " + Number(v || 0).toFixed(2).replace(".", ",").replace(/,00$/, "");
+  const indicacaoAtiva = () => !!(ATIVO && SUPA && sessao() && pub && pub.indicacao_ativa && +pub.indicacao_valor > 0);
+  const linkIndicacao = c => `https://bizu.site/cadastro?i=${encodeURIComponent(c)}`;
+  const ST_IND = { cadastrou: ["Esperando assinar", ""], a_pagar: ["Vou receber", "ok"], pago: ["Pago", "ok"], cancelada: ["Cancelada", ""] };
+  T.indicar = () => {
+    const d = ctx.ind || {}, v = brlC(d.valor != null ? d.valor : pub && pub.indicacao_valor);
+    const lista = (d.lista || []), aReceber = lista.filter(x => x.status === "a_pagar").reduce((s, x) => s + +x.valor, 0), recebido = lista.filter(x => x.status === "pago").reduce((s, x) => s + +x.valor, 0);
+    return `<div class="tela">${voltar("fechar")}${topo("festa", true)}<div class="corpo"><h1>Indique e ganhe ${v}</h1>
+      <p class="sub">Para cada motorista que se cadastrar com o seu código e <b>assinar o Bizu</b>, você recebe <b>${v} em dinheiro</b> no seu Pix.</p>
+      ${d.codigo ? `<div class="card-c" style="text-align:center"><p style="margin:0">Seu código</p><b style="font-size:32px;letter-spacing:4px;font-family:monospace">${esc(d.codigo)}</b></div>
+      <button class="cta" data-a="compartilharInd">Mandar no WhatsApp</button><button class="sec" data-a="copiarInd">Copiar link</button>` : `<p class="sub">${ctx.indErro ? esc(ctx.indErro) : "Carregando…"}</p>`}
+      <div><label for="inPixInd">Sua chave Pix para receber</label><input id="inPixInd" autocomplete="off" maxlength="120" placeholder="CPF, celular, e-mail ou chave aleatória" value="${esc(d.pix || "")}"></div>
+      <button class="sec" data-a="salvarPixInd" id="btnPixInd">Salvar chave Pix</button>${erro}
+      ${lista.length ? `<div class="card-c"><h3>Suas indicações</h3>${lista.map(x => `<p style="display:flex;justify-content:space-between;gap:8px;margin:6px 0"><span>${esc(x.nome || "Motorista")}</span><b class="${(ST_IND[x.status] || [])[1]}">${(ST_IND[x.status] || [x.status])[0]}${x.valor != null && x.status !== "cadastrou" ? " · " + brlC(x.valor) : ""}</b></p>`).join("")}
+        ${aReceber || recebido ? `<p class="mini">A receber: <b>${brlC(aReceber)}</b> · Já recebido: <b>${brlC(recebido)}</b></p>` : ""}</div>` : ""}
+      ${!d.indicado_por && ctx.conta && ctx.conta.testeInicio && Date.now() - ctx.conta.testeInicio < 3 * 864e5 ? `<div class="card-c"><h3>Alguém te indicou?</h3><p>Digite o código dele nos 3 primeiros dias da sua conta.</p>
+        <input id="inIndUsar" autocomplete="off" maxlength="6" placeholder="Ex.: K7M2QP" style="text-transform:uppercase"><button class="sec" data-a="usarInd" style="margin-top:8px">Usar código</button></div>`
+        : d.indicado_por ? `<p class="mini">Você foi indicado por ${esc(d.indicado_por)}.</p>` : ""}
+      <p class="mini">O pagamento sai depois que o indicado faz o primeiro pagamento da assinatura. Indicar a si mesmo ou criar contas falsas cancela as indicações.</p></div></div>`;
+  };
+  async function carregarIndicacao() {
+    const r = await rpcSupa("minhas_indicacoes");
+    if (r.s === 200 && r.j) { ctx.ind = r.j; ctx.indErro = ""; } else ctx.indErro = r.s === 401 ? "Entre na sua conta para ver seu código." : "Não consegui carregar agora. Confira a internet.";
+    if (ctx.tela === "indicar" && !el.hidden) { const pixAtual = document.getElementById("inPixInd"); const digitado = pixAtual && pixAtual.value; abrir("indicar"); if (digitado && !(ctx.ind && ctx.ind.pix)) document.getElementById("inPixInd").value = digitado; }
+  }
+  function abrirIndicacao() { garantir(() => { ctx.conta = lerConta(); abrir("indicar"); carregarIndicacao(); }); }
+  Object.assign(acoes, {
+    compartilharInd() {
+      const d = ctx.ind || {}; if (!d.codigo) return;
+      const t = `Uso o Bizu pra saber se a corrida da Uber/99 vale a pena antes de aceitar: ele mostra o lucro real na hora. Cadastre com meu código ${d.codigo}: ${linkIndicacao(d.codigo)}`;
+      const url = "https://wa.me/?text=" + encodeURIComponent(t);
+      if (B && B.abrirLink) B.abrirLink(url); else window.open(url, "_blank", "noopener");
+    },
+    async copiarInd() {
+      const d = ctx.ind || {}; if (!d.codigo) return;
+      try { await navigator.clipboard.writeText(linkIndicacao(d.codigo)); aviso("Link copiado ✓"); } catch { if (B && B.copiarTexto) { B.copiarTexto(linkIndicacao(d.codigo)); aviso("Link copiado ✓"); } }
+    },
+    async salvarPixInd() {
+      const v = document.getElementById("inPixInd").value.trim();
+      if (v && v.length < 5) return msg("Confira a chave Pix.");
+      ocupar("btnPixInd", true, "Salvando…");
+      try { const r = await rpcSupa("salvar_pix_indicacao", { p_pix: v }); if (r.s >= 200 && r.s < 300) { ctx.ind = Object.assign(ctx.ind || {}, { pix: v }); aviso("Chave Pix salva ✓"); msg(""); } else msg("Não consegui salvar agora."); }
+      catch { offline(); } finally { ocupar("btnPixInd", false, "Salvar chave Pix"); }
+    },
+    async usarInd() {
+      const v = (document.getElementById("inIndUsar").value || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
+      if (v.length !== 6) return msg("O código tem 6 letras e números.");
+      try { const r = await usarCodigo(v); if (r.ok) { aviso(`Indicação de ${r.nome || "um amigo"} registrada ✓`); carregarIndicacao(); } else msg(r.erro); } catch { offline(); }
+    },
+  });
+
+  // ===== Ajustes guardados na conta: trocou de celular, entrou na conta e os ajustes voltam =====
+  const AJ_EM = "bizuAjustesEm";
+  const ajEm = () => { try { return +localStorage.getItem(AJ_EM) || 0; } catch { return 0; } };
+  const marcarAjEm = t => { try { localStorage.setItem(AJ_EM, String(t)); } catch {} };
+  let enviarAj = 0, sincronizou = false;
+  function ajustesMudaram(c) {
+    marcarAjEm(Date.now());
+    if (!SUPA || !sessao()) return;
+    clearTimeout(enviarAj);
+    enviarAj = setTimeout(async () => {
+      try { const r = await rpcSupa("salvar_config", { p_config: c }); if (r.s === 200 && r.j) marcarAjEm(Date.parse(r.j)); } catch {}
+    }, 3000);
+  }
+  async function sincronizarAjustes() {
+    if (sincronizou || !SUPA || !sessao()) return;
+    sincronizou = true;
+    try {
+      if (!(await renovar())) return;
+      const s = lerSes(), r = await supa(`/rest/v1/perfis?id=eq.${encodeURIComponent(s.uid)}&select=config,config_em`);
+      if (r.s !== 200) { sincronizou = false; return; }
+      const p = (r.j || [])[0] || {}, emServ = p.config_em ? Date.parse(p.config_em) : 0, emLocal = ajEm();
+      if (p.config && emServ > emLocal) {
+        if (window.bizuAplicarAjustes && window.bizuAplicarAjustes(p.config)) { marcarAjEm(emServ); aviso("Ajustes da sua conta carregados ✓"); }
+      } else if ((emLocal > emServ || !p.config) && window.bizuAjustesAtuais) {
+        const t = await rpcSupa("salvar_config", { p_config: window.bizuAjustesAtuais() }); if (t.s === 200 && t.j) marcarAjEm(Date.parse(t.j));
+      }
+    } catch { sincronizou = false; }
+  }
+  document.addEventListener("bizu-conta", () => { sincronizarAjustes(); lerConfigPublica(); });
+  if (sessao()) setTimeout(() => { sincronizarAjustes(); lerConfigPublica(); }, 1500);
+
+  window.Bizu = { abrirSuporte, servidor: ATIVO ? (SERVIDOR || SUPA) : "", api, garantirConta: garantir, logado: () => !!sessao(), conta: lerConta, atualizarConta,
+    indicacaoAtiva, indicacaoValor: () => brlC(pub && pub.indicacao_valor), abrirIndicacao, ajustesMudaram };
 })();

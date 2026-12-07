@@ -16,9 +16,11 @@ const PADRAO = {
   mostrarKm: true, mostrarHora: true, mostrarLucro: true, mostrarLucroPct: true, mostrarEnderecos: true, mostrarMotivos: true,
   mostrarFrase: true, mostrarDinheiro: true, mostrarLucroHoje: true, tamanhoCartao: "completo",
   tamanhoFonte: "M", mapaPadrao: "google", temaCartao: "auto", avisoNotificacao: false,
-  tempoCartao: "10", fecharAoAceitar: true, fecharAoRecusar: true,
+  tempoCartao: "10", fecharAoAceitar: true, barraViagem: true, fecharAoRecusar: true,
   vozAtiva: true, vozValor: false, vozKm: true, vozHora: true, vozLucro: false, vozAlertas: true,
-  vozFiltro: "todas", vozVelocidade: "normal", somAtivo: true,
+  vozFiltro: "todas", vozVelocidade: "normal", somAtivo: true, vibrar: false,
+  cartaoFiltro: "todas", // todas | boasMedias | boas (as outras só vão para o histórico)
+  metaLucroDia: 0,       // R$ de lucro por dia que o motorista quer (0 = só a meta de cobrir os custos)
   capturaAutomatica: true,
   // Categorias que roda (separadas por vírgula) e comparação com o normal de cada uma (ver Tarifas.kt)
   categoriasUber: "UberX", categorias99: "Pop", compararCategoria: true, limiteCategoria: 15, tarifasManuais: {},
@@ -29,9 +31,9 @@ const PADRAO = {
 };
 const CAMPOS_NUM = ["valorMinimo", "notaMinima", "maxKmBusca", "maxMinBusca", "maxKmTotal", "maxMinTotal",
   "precoCombustivel", "consumoKmL", "manutencaoPorKm", "custosFixos", "kmPorDia", "horasPorDia", "diasPorMes",
-  "limiteCategoria", "metaTotal", "metaFeitas"];
+  "limiteCategoria", "metaTotal", "metaFeitas", "metaLucroDia"];
 const CAMPOS_BOOL = ["appUber", "app99", "alertaParadas", "alertaPassageiroNovo", "mostrarKm", "mostrarHora", "mostrarLucro",
-  "mostrarLucroPct", "mostrarEnderecos", "mostrarMotivos", "mostrarFrase", "mostrarDinheiro", "mostrarLucroHoje", "avisoNotificacao", "fecharAoAceitar", "fecharAoRecusar", "vozAtiva", "vozValor", "vozKm", "vozHora", "vozLucro", "vozAlertas", "somAtivo", "capturaAutomatica",
+  "mostrarLucroPct", "mostrarEnderecos", "mostrarMotivos", "mostrarFrase", "mostrarDinheiro", "mostrarLucroHoje", "avisoNotificacao", "fecharAoAceitar", "barraViagem", "fecharAoRecusar", "vozAtiva", "vozValor", "vozKm", "vozHora", "vozLucro", "vozAlertas", "somAtivo", "vibrar", "capturaAutomatica",
   "compararCategoria", "metaAtiva", "regiaoAtiva"];
 const LUCRO_PCT_RUIM = 0.30, LUCRO_PCT_BOM = 0.50;
 
@@ -75,9 +77,10 @@ const Store = {
 /** Histórico do Android (CSV: momento;valor;km;min;veredito;app;status;valorPago;categoria;...) no formato da web. */
 function historicoDoCsv(texto) {
   return String(texto || "").trim().split("\n").filter(Boolean).map(l => {
-    const [ts, valor, km, min, veredito, app, status, final, categoria] = l.trim().split(";");
+    const [ts, valor, km, min, veredito, app, status, final, categoria, , , , bairroDestino, bairroEmbarque] = l.trim().split(";");
     const pago = final ? +final : +valor;
-    return { ts: +ts, valor: pago, oferta: +valor, km: +km, min: +min, veredito, app: app || "uber", status: status || "", categoria: categoria || "" };
+    return { ts: +ts, valor: pago, oferta: +valor, km: +km, min: +min, veredito, app: app || "uber", status: status || "", categoria: categoria || "",
+      bairroDestino: bairroDestino || "", bairroEmbarque: bairroEmbarque || "" };
   }).filter(h => h.ts > 0 && h.valor >= 0);
 }
 
@@ -322,11 +325,18 @@ function falar(texto, c) {
 // ===== Critérios (salva sozinho a cada mudança) =====
 let crit = Store.getCriterios();
 let salvarDepois;
+// Ajustes guardados na conta (conta.js): aplica os do servidor ao entrar em outro celular
+window.bizuAjustesAtuais = () => crit;
+window.bizuAplicarAjustes = cfg => {
+  if (!cfg || typeof cfg !== "object") return false;
+  try { Store.setCriterios({ ...PADRAO, ...cfg }); carregarCriterios(); if (abaAtiva() === "inicio") renderInicio(); return true; } catch { return false; }
+};
+window.renderAjustesDeNovo = () => { try { renderAjustes(); } catch {} };
 /** Salva sozinho. Chaves e ícones salvam na hora; campos de texto esperam a pessoa parar de digitar. */
 function mudou(naHora = false) {
   renderResumoMes(); renderPrevCrit(); renderComoSoa(); renderAjustes(); renderMetaProg();
   clearTimeout(salvarDepois);
-  const salvar = () => { Store.setCriterios(crit); aviso("Salvo ✓"); };
+  const salvar = () => { Store.setCriterios(crit); aviso("Salvo ✓"); window.Bizu?.ajustesMudaram?.(crit); };
   if (naHora) salvar(); else salvarDepois = setTimeout(salvar, 500);
 }
 
@@ -529,6 +539,11 @@ $("btnExemploRegiao").onclick = () => {
   if (!Android || !Android.verExemploRegiao()) aviso("Ligue a leitura de tela para ver o cartão");
 };
 
+$("btnExemploBarra").onclick = () => {
+  if (!Android || !Android.verExemploBarra) { aviso("Disponível no app do celular"); return; }
+  if (!Android.verExemploBarra()) aviso("Ligue a leitura de tela para ver a barra");
+};
+
 // ===== Meta de corridas =====
 /** Igual a Meta.progresso no Kotlin: corridas aceitas desde o início da meta + as que já tinha. */
 function metaProgresso(hist, c) {
@@ -633,6 +648,7 @@ $("btnDiagLimpar").onclick = () => {
 const ICONE = {
   cat: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  indica: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
   reg: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   ass: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>',
   crit: '<path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>',
@@ -669,7 +685,7 @@ function renderAjustes() {
     const st = A.ler(), d = st.fim ? Math.max(0, Math.ceil((st.fim - Date.now()) / DIA_MS)) : 0;
     const resumo = { teste: `<em class="destaque">Teste grátis</em> · faltam ${d} ${d === 1 ? "dia" : "dias"}`, ativa: `<em class="destaque">Ativa</em> · ${st.plano === "anual" ? "Bizu anual" : "Bizu mensal"}`,
       cancelada: `Cancelada · acesso até ${new Date(st.fim).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "")}`, falha: `<em class="alerta">Cobrança recusada</em> · atualize o pagamento`,
-      vencida: `<em class="alerta">Teste terminou</em> · assine para continuar` }[st.estado] || "Teste grátis de 7 dias";
+      vencida: `<em class="alerta">Teste terminou</em> · assine para continuar` }[st.estado] || `Teste grátis de ${window.Bizu?.conta?.()?.testeDias || 7} dias`;
     itens.push(["ass", "Minha assinatura", resumo, () => A.abrir(st.estado === "nenhuma" || !st.estado ? "oferta" : "minha")]);
   }
   itens.push(
@@ -688,6 +704,7 @@ function renderAjustes() {
       return ev || pr ? `${ev ? `${ev} ${ev === 1 ? "evitada" : "evitadas"}` : ""}${ev && pr ? " · " : ""}${pr ? `${pr} ${pr === 1 ? "preferida" : "preferidas"}` : ""} · ${onde}` : "Nenhum bairro marcado";
     })(), () => mostrarSub("regioes")]] : []),
     ["audio", "Áudio", c.vozAtiva ? `${c.somAtivo ? "Som e voz ligados" : "Voz ligada"} · ${{ todas: "fala todas", boasMedias: "fala boas e médias", boas: "fala só as boas" }[c.vozFiltro]}` : c.somAtivo ? "Só o bipe" : "Desligado", () => mostrarSub("audio")],
+    ...(window.Bizu?.indicacaoAtiva?.() ? [["indica", `Indique e ganhe ${window.Bizu.indicacaoValor()}`, "Ganhe em dinheiro por cada motorista que assinar", () => window.Bizu.abrirIndicacao()]] : []),
     ["dados", "Prints e diagnóstico", `${c.capturaAutomatica ? "Salvar print de cada oferta" : "Prints desligados"} · enviar diagnóstico`, () => mostrarSub("dados")],
   );
   if (A) {
@@ -752,6 +769,35 @@ function renderResumoHist(lista, doPeriodo) {
     <div class="fala ${ruinsA ? "alerta" : ""}"><img src="img/${ruinsA ? "susto" : "festa"}.webp" alt="" width="52" height="52"><p>${fala}</p></div>`;
 }
 
+/** "Onde e quando rende mais": R$/km das ofertas dos últimos 30 dias por faixa de horário e por bairro de embarque.
+ *  Tudo calculado no celular, com o histórico do próprio motorista. */
+const FAIXAS = [[0, 6, "Madrugada"], [6, 10, "Manhã"], [10, 14, "Meio do dia"], [14, 18, "Tarde"], [18, 22, "Noite"], [22, 24, "Fim da noite"]];
+function renderRendeMais() {
+  const el = $("rendeMais"), desde = Date.now() - 30 * DIA_MS;
+  const of = Store.getHistorico().filter(x => x.app !== "manual" && x.ts >= desde && x.km > 0 && (x.oferta || x.valor) > 0);
+  if (of.length < 10) { el.hidden = true; return; }
+  const grupo = chave => {
+    const m = new Map();
+    of.forEach(x => { const k = chave(x); if (!k) return; const g = m.get(k) || { v: 0, km: 0, n: 0, boas: 0 };
+      g.v += x.oferta || x.valor; g.km += x.km; g.n++; if (x.veredito === "BOA") g.boas++; m.set(k, g); });
+    return [...m].map(([k, g]) => ({ k, n: g.n, porKm: g.v / g.km, boas: Math.round(g.boas / g.n * 100) }));
+  };
+  const faixas = grupo(x => { const h = new Date(x.ts).getHours(); return (FAIXAS.find(f => h >= f[0] && h < f[1]) || [])[2]; })
+    .filter(f => f.n >= 3).sort((a, b) => FAIXAS.findIndex(f => f[2] === a.k) - FAIXAS.findIndex(f => f[2] === b.k));
+  const bairros = grupo(x => x.bairroEmbarque).filter(b => b.n >= 3).sort((a, b) => b.porKm - a.porKm);
+  if (!faixas.length && !bairros.length) { el.hidden = true; return; }
+  const melhorF = faixas.reduce((m, f) => !m || f.porKm > m.porKm ? f : m, null);
+  const max = Math.max(...faixas.map(f => f.porKm), 0.01);
+  const linha = (rot, f, destaque) => `<div class="rm-l${destaque ? " top" : ""}"><span>${escH(rot)}</span><i><b style="width:${f.porKm / max * 100}%"></b></i><em>${brl(f.porKm)}<small>/km</small></em></div>`;
+  el.hidden = false;
+  el.innerHTML = `<div class="cab-card"><h3>Onde e quando rende mais</h3><span class="sub-cab">últimos 30 dias · ${of.length} ofertas</span></div>
+    ${faixas.length ? `<p class="desc">${melhorF ? `Suas melhores ofertas vêm de <b>${escH(melhorF.k.toLowerCase())}</b>: ${brl(melhorF.porKm)}/km em média, ${melhorF.boas}% boas.` : ""}</p>
+      <div class="rm">${faixas.map(f => linha(f.k, f, f === melhorF)).join("")}</div>` : ""}
+    ${bairros.length ? `<h4 class="rm-t">Embarques que pagam melhor</h4><div class="rm">${bairros.slice(0, 3).map((b, i) => linha(b.k, { porKm: b.porKm }, i === 0)).join("")}</div>
+      ${bairros.length > 3 ? `<p class="desc">Pagam menos: ${bairros.slice(3).slice(-2).reverse().map(b => `${escH(b.k)} (${brl(b.porKm)}/km)`).join(", ")}.</p>` : ""}` : ""}
+    <p class="desc" style="margin-top:6px">Média do valor oferecido por km. Quanto mais você roda com o Bizu ligado, mais certeiro fica.</p>`;
+}
+
 /** Aceita / não aceita; "Aguardando" só nos primeiros segundos. Ofertas antigas (sem essa informação) ficam sem nada. */
 function chipStatus(x) {
   if (x.app === "manual") return `<span class="st">simulada</span>`;
@@ -767,6 +813,7 @@ function renderHistorico() {
   const doPeriodo = Store.getHistorico().filter(x => noPeriodo(x.ts));
   const h = doPeriodo.filter(x => abaHist === "todas" || x.status === abaHist || (abaHist === "recusada" && ["perdida", "cancelada"].includes(x.status))).reverse();
   renderResumoHist(h, doPeriodo);
+  renderRendeMais();
   $("histVazio").style.display = h.length ? "none" : "block";
   $("histVazioTxt").textContent = { todas: "Nenhuma oferta nesse período.", aceita: "Nenhuma corrida aceita nesse período.",
     recusada: "Nenhuma oferta recusada nesse período." }[abaHist];
@@ -836,6 +883,7 @@ function renderInicio() {
 
   // Hoje: lucro, meta e números
   const meta = metaDiaria(c), pct = meta > 0 ? Math.min(100, fat / meta * 100) : 0, falta = meta - fat;
+  const ml = +c.metaLucroDia || 0, pctL = ml > 0 ? Math.min(100, Math.max(0, lucro) / ml * 100) : 0, faltaL = ml - lucro;
   const dataHoje = new Date().toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
   const tile = (rot, v, sub) => `<div class="tile"><span>${rot}</span><b>${v}</b><small>${sub}</small></div>`;
   $("metaDia").innerHTML = `
@@ -844,7 +892,10 @@ function renderInicio() {
       <div class="par"><div><span>Ganho bruto</span><b>${r0(fat)}</b></div><div><span>Custos</span><b>${r0(custos)}</b></div></div></div>
     <div class="meta-l"><span>Meta do dia</span><b>${r0(fat)} de ${r0(meta)}</b></div>
     <div class="barra-meta${falta <= 0 ? " ok" : ""}" role="progressbar" aria-label="Meta do dia" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-    <p class="desc">${falta <= 0 ? `<b class="t-BOA">Meta batida!</b> Passou ${r0(-falta)} dos custos de hoje.` : `Faltam ${r0(falta)} pra cobrir os custos de hoje.`}</p>
+    <p class="desc">${falta <= 0 ? `<b class="t-BOA">Custos cobertos!</b> Passou ${r0(-falta)} dos custos de hoje.` : `Faltam ${r0(falta)} pra cobrir os custos de hoje.`}</p>
+    ${ml > 0 ? `<div class="meta-l"><span>Sua meta de lucro</span><b>${r0(Math.max(0, lucro))} de ${r0(ml)}</b></div>
+    <div class="barra-meta${faltaL <= 0 ? " ok" : ""}" role="progressbar" aria-label="Meta de lucro do dia" aria-valuenow="${Math.round(pctL)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pctL}%"></i></div>
+    <p class="desc">${faltaL <= 0 ? `<b class="t-BOA">Meta de lucro batida!</b> 🎉` : `Faltam ${r0(faltaL)} de lucro pra sua meta.`}</p>` : ""}
     <div class="tiles t2">
       ${tile("Aceitas", `${aceitas.length} de ${ofertas.length}`, `${ofertas.length ? Math.round(aceitas.length / ofertas.length * 100) : 0}% das ofertas`)}
       ${tile("R$ por km", kmB ? dec(vB / kmB) : "—", aceitas.length ? "média das aceitas" : "média das ofertas")}
