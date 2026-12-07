@@ -21,6 +21,8 @@ final class Delegado: NSObject, UIApplicationDelegate, UNUserNotificationCenterD
             UNNotificationAction(identifier: "aceita", title: "Aceitei", options: []),
             UNNotificationAction(identifier: "recusada", title: "Recusei", options: []),
         ], intentIdentifiers: [])])
+        // A extensão de leitura não consegue mostrar o pedido de permissão: o app pede logo ao abrir
+        centro.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
         return true
     }
 
