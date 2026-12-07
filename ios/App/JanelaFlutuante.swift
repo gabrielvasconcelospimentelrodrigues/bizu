@@ -55,14 +55,16 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
     // ===== Desenho =====
     private func desenhar(forcar: Bool) {
         let agora = Int64(Date().timeIntervalSince1970 * 1000)
-        var aviso = arm.ultimoAviso().flatMap { agora - $0.momento < 90_000 ? $0 : nil }   // oferta some depois de 1,5 min
+        // Só a oferta que está na tela agora (no máximo 30 s, caso a leitura pare no meio)
+        var aviso = arm.ultimoAviso().flatMap { agora - $0.momento < 30_000 ? $0 : nil }
         let lendo = arm.lendo
-        if let a = aviso, a.momento > ultimaFalada { ultimaFalada = a.momento; falar(a.fala) }
-        // Aceitou ou recusou (a oferta saiu da tela): para de falar na hora e, 8 s depois, volta ao "De olho"
+        // Aceitou ou recusou (a oferta saiu da tela): some na hora e para de falar
         if let a = aviso, let saiu = arm.ofertaSaiuEm(), saiu > a.momento {
             if voz.isSpeaking { voz.stopSpeaking(at: .immediate) }
-            if agora - saiu > 8_000 { aviso = nil }
+            ultimaFalada = Swift.max(ultimaFalada, a.momento)
+            aviso = nil
         }
+        if let a = aviso, a.momento > ultimaFalada { ultimaFalada = a.momento; falar(a.fala) }
         let chave = "\(aviso?.momento ?? 0)|\(lendo)|\(arm.pausado)"
         // mesmo quadro de novo a cada segundo mantém o "vídeo" vivo; redesenha só quando muda
         guard let img = forcar || chave != ultimoDesenho ? imagem(aviso, lendo: lendo) : ultimaImagem else { return }

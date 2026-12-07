@@ -75,7 +75,11 @@ final class SampleHandler: RPBroadcastSampleHandler {
             if !ofertaNaTela { ofertaNaTela = true; armazem.marcarOfertaNaTela(true) }
         } else {
             quadrosSemOferta += 1
-            if ofertaNaTela && quadrosSemOferta >= 2 { ofertaNaTela = false; armazem.marcarOfertaNaTela(false) }
+            if ofertaNaTela && quadrosSemOferta >= 2 {
+                ofertaNaTela = false; armazem.marcarOfertaNaTela(false)
+                // a notificação da oferta também some: só vale a que está na tela
+                UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["oferta"])
+            }
         }
         if texto.count > 20, texto != ultimoTextoDiag {   // diário: o que foi lido (só quando a tela muda)
             ultimoTextoDiag = texto
