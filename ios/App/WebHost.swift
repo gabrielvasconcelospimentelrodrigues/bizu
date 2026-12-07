@@ -120,9 +120,7 @@ final class Ponte: NSObject, WKScriptMessageHandler {
             }
             let n = UNMutableNotificationContent()
             n.title = "🟢 R$ 18,50 · 2,31 por km (exemplo)"
-            n.body = tipo == "regiao" ? "📍 Destino num bairro que você marcou
-Lucro ~R$ 12,10" : "Vale a pena! Corrida boa e perto.
-Lucro ~R$ 12,10"
+            n.body = tipo == "regiao" ? "📍 Destino num bairro que você marcou\nLucro ~R$ 12,10" : "Vale a pena! Corrida boa e perto.\nLucro ~R$ 12,10"
             n.sound = .default
             centro.add(UNNotificationRequest(identifier: "exemplo", content: n, trigger: nil))
             Armazem.compartilhado.salvarUltimoAviso(titulo: n.title, corpo: n.body, veredito: "BOA",
