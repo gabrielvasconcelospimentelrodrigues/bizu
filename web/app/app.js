@@ -539,6 +539,14 @@ $("btnExemploRegiao").onclick = () => {
   if (!Android || !Android.verExemploRegiao()) aviso("Ligue a leitura de tela para ver o cartão");
 };
 
+// Janela flutuante do iPhone (picture-in-picture): só existe no app de iPhone
+if (IOS && Android && Android.ligarJanela) {
+  $("cardJanela").hidden = false;
+  $("janelaFlutuante").checked = Android.janelaFlutuante();
+  $("janelaFlutuante").addEventListener("change", e => { Android.ligarJanela(e.target.checked); aviso(e.target.checked ? "Janela ligada ✓" : "Janela desligada"); });
+  $("btnAbrirJanela").onclick = () => { Android.abrirJanela(); aviso("Saia do Bizu: a janela fica por cima"); };
+}
+
 $("btnExemploBarra").onclick = () => {
   if (!Android || !Android.verExemploBarra) { aviso("Disponível no app do celular"); return; }
   if (!Android.verExemploBarra()) aviso("Ligue a leitura de tela para ver a barra");

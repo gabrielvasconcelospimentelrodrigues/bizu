@@ -168,6 +168,28 @@ public final class Armazem {
     }
 
     // Pulso da gravação de tela: a extensão grava a cada poucos segundos; o app considera "lendo" se for recente.
+    // ===== Último aviso (a extensão grava; a janela flutuante do app mostra) =====
+    public struct Aviso { public let titulo: String; public let corpo: String; public let veredito: String; public let momento: Int64 }
+
+    public func salvarUltimoAviso(titulo: String, corpo: String, veredito: String) {
+        trava.lock(); defer { trava.unlock() }
+        gravar("ultimo_aviso.json", Armazem.json(["titulo": titulo, "corpo": corpo, "veredito": veredito, "momento": Armazem.agora()]))
+    }
+
+    public func ultimoAviso() -> Aviso? {
+        trava.lock(); defer { trava.unlock() }
+        guard let d = ler("ultimo_aviso.json").data(using: .utf8),
+              let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return nil }
+        return Aviso(titulo: j["titulo"] as? String ?? "", corpo: j["corpo"] as? String ?? "",
+                     veredito: j["veredito"] as? String ?? "", momento: (j["momento"] as? NSNumber)?.int64Value ?? 0)
+    }
+
+    /// Janela flutuante (picture-in-picture) ligada? Padrão: sim.
+    public var janelaFlutuante: Bool {
+        get { trava.lock(); defer { trava.unlock() }; return ler("janela") != "0" }
+        set { trava.lock(); defer { trava.unlock() }; gravar("janela", newValue ? "1" : "0") }
+    }
+
     public func pulso() { trava.lock(); defer { trava.unlock() }; gravar("pulso", String(Armazem.agora())) }
     public func encerrarPulso() { trava.lock(); defer { trava.unlock() }; gravar("pulso", "0") }
     public var lendo: Bool {

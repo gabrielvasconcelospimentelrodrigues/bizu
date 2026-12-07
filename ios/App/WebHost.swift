@@ -7,7 +7,7 @@ import BizuCore
 struct WebHost: UIViewRepresentable {
     func makeCoordinator() -> Ponte { Ponte() }
 
-    func makeUIView(context: Context) -> WKWebView {
+    func makeUIView(context: Context) -> UIView {
         let p = context.coordinator
         let conf = WKWebViewConfiguration()
         conf.setURLSchemeHandler(Prints(), forURLScheme: "bizu-print")   // <img src="bizu-print://p/<momento>">
@@ -24,9 +24,19 @@ struct WebHost: UIViewRepresentable {
         if let index = ["app", "www"].lazy.compactMap({ Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: $0) }).first {
             web.loadFileURL(index, allowingReadAccessTo: index.deletingLastPathComponent())
         }
-        return web
+        // A janela flutuante fica atrás da interface (precisa estar na tela para o iPhone aceitar)
+        let caixa = UIView()
+        let janela = JanelaFlutuante.shared.vista
+        for v in [janela, web] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            caixa.addSubview(v)
+            NSLayoutConstraint.activate([v.leadingAnchor.constraint(equalTo: caixa.leadingAnchor), v.trailingAnchor.constraint(equalTo: caixa.trailingAnchor),
+                                         v.topAnchor.constraint(equalTo: caixa.topAnchor), v.bottomAnchor.constraint(equalTo: caixa.bottomAnchor)])
+        }
+        DispatchQueue.main.async { JanelaFlutuante.shared.preparar() }
+        return caixa
     }
-    func updateUIView(_ v: WKWebView, context: Context) {}
+    func updateUIView(_ v: UIView, context: Context) {}
 }
 
 /// Equivale ao `Ponte` do MainActivity.kt. No Android as chamadas são síncronas; aqui o JS lê de um
@@ -52,7 +62,7 @@ final class Ponte: NSObject, WKScriptMessageHandler {
             "criterios": arm.criteriosJson, "historico": arm.historico(), "mensagens": arm.mensagensJson,
             "tarifas": arm.tarifasAprendidasJson(), "ofertas": arm.ofertasPorCategoriaJson(),
             "estado": arm.estadoServico, "pausado": arm.pausado,
-            "bairros": arm.bairrosVistosJson(), "capturas": arm.listaCapturas().joined(separator: ","),
+            "bairros": arm.bairrosVistosJson(), "capturas": arm.listaCapturas().joined(separator: ","), "janela": arm.janelaFlutuante,
         ]
     }
 
@@ -80,6 +90,8 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         case "pedirNotificacoes":
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
         case "iniciarGravacao": mostrarSeletorDeGravacao()
+        case "janela": JanelaFlutuante.shared.ligar(d["v"] as? Bool ?? true)
+        case "abrirJanela": JanelaFlutuante.shared.abrir()
         case "exemplo": notificacaoDeExemplo(d["tipo"] as? String ?? "cartao")
         case "abrirAjustes":
             if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
@@ -113,6 +125,8 @@ Lucro ~R$ 12,10" : "Vale a pena! Corrida boa e perto.
 Lucro ~R$ 12,10"
             n.sound = .default
             centro.add(UNNotificationRequest(identifier: "exemplo", content: n, trigger: nil))
+            Armazem.compartilhado.salvarUltimoAviso(titulo: n.title, corpo: n.body, veredito: "BOA")
+            DispatchQueue.main.async { JanelaFlutuante.shared.abrir() }
         }
     }
 
@@ -180,6 +194,10 @@ Lucro ~R$ 12,10"
         verExemploRegiao: () => { envia("exemplo", { tipo: "regiao" }); return true; },
         verExemploCartao: () => { envia("exemplo", { tipo: "cartao" }); return true; },
         verExemploBarra: () => { envia("exemplo", { tipo: "barra" }); return true; },
+        // janela flutuante (picture-in-picture) sobre a Uber/99
+        janelaFlutuante: () => S().janela !== false,
+        ligarJanela: (v) => { S().janela = !!v; envia("janela", { v: !!v }); },
+        abrirJanela: () => envia("abrirJanela"),
         diagnosticoKb: () => 0, enviarDiagnostico: () => {}, limparDiagnostico: () => {},
         listaCapturas: () => S().capturas || "",
         capturaBase64: (m) => (String(S().capturas || "").split(",").includes(String(m)) ? "bizu-print://p/" + String(m).replace(/\D/g, "") : ""),

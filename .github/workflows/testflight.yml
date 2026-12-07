@@ -70,6 +70,7 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             archive 2>&1 | tee archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
           grep -q "ARCHIVE SUCCEEDED" archive.log
+          plutil -p "$RUNNER_TEMP/Bizu.xcarchive/Products/Applications/Bizu.app/PlugIns/BizuBroadcast.appex/Info.plist" || true
 
       - name: Enviar ao TestFlight
         working-directory: ios
