@@ -23,6 +23,8 @@ final class Delegado: NSObject, UIApplicationDelegate, UNUserNotificationCenterD
         ], intentIdentifiers: [])])
         // A extensão de leitura não consegue mostrar o pedido de permissão: o app pede logo ao abrir
         centro.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+        // Limpa as ofertas repetidas das versões antigas (a mesma oferta lida várias vezes)
+        DispatchQueue.global(qos: .utility).async { Armazem.compartilhado.removerRepetidas() }
         return true
     }
 

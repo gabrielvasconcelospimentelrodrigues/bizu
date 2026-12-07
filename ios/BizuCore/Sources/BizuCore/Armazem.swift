@@ -63,6 +63,35 @@ public final class Armazem {
         gravar("historico.csv", novo)
     }
 
+    /// Junta as ofertas repetidas (a mesma oferta lida várias vezes): mesmo app, mesmo valor e menos de 2 min
+    /// depois da primeira. Fica a primeira; se alguma repetida tinha desfecho (aceita, valor pago), ele passa para ela.
+    /// Devolve quantas linhas saíram.
+    @discardableResult
+    public func removerRepetidas() -> Int {
+        trava.lock(); defer { trava.unlock() }
+        let linhas = ler("historico.csv").split(separator: "\n").map(String.init).filter { !$0.isEmpty }
+        var ficam: [[String]] = []
+        var removidas: [String] = []
+        for l in linhas {
+            var c = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init)
+            guard c.count > 5, let ts = Int64(c[0]), let v = Double(c[1]), c[5] != "manual" else { ficam.append(c); continue }
+            if let i = ficam.lastIndex(where: { f in
+                f.count > 5 && f[5] == c[5] && abs((Double(f[1]) ?? -1) - v) < 0.005 && ts - (Int64(f[0]) ?? 0) < 120_000 && ts >= (Int64(f[0]) ?? 0)
+            }) {
+                while ficam[i].count < 8 { ficam[i].append("") }
+                while c.count < 8 { c.append("") }
+                // a repetição marcava a anterior como "recusada": vale o desfecho da última leitura (aceita nunca se perde)
+                if ficam[i][6] != "aceita" && !c[6].isEmpty { ficam[i][6] = c[6] }
+                if ficam[i][7].isEmpty && !c[7].isEmpty { ficam[i][7] = c[7] }
+                removidas.append(c[0])
+            } else { ficam.append(c) }
+        }
+        guard !removidas.isEmpty else { return 0 }
+        gravar("historico.csv", ficam.map { $0.joined(separator: ";") }.joined(separator: "\n") + "\n")
+        for m in removidas { try? FileManager.default.removeItem(at: url("capturas").appendingPathComponent(m + ".jpg")) }
+        return removidas.count
+    }
+
     public func limparHistorico() {
         trava.lock(); defer { trava.unlock() }
         try? FileManager.default.removeItem(at: url("historico.csv"))
