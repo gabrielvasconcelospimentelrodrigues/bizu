@@ -168,6 +168,27 @@ public final class Armazem {
     }
 
     // Pulso da gravação de tela: a extensão grava a cada poucos segundos; o app considera "lendo" se for recente.
+    // ===== Diagnóstico: o que foi lido na tela (fica só no celular; o motorista envia se quiser) =====
+    private static let horaDiag: DateFormatter = { let f = DateFormatter(); f.dateFormat = "dd/MM HH:mm:ss"; return f }()
+    public func diagnostico(_ msg: String) {
+        trava.lock(); defer { trava.unlock() }
+        let linha = Armazem.horaDiag.string(from: Date()) + " " + msg + "\n"
+        let u = url("diagnostico.txt")
+        if let h = try? FileHandle(forWritingTo: u) {
+            h.seekToEndOfFile(); h.write(Data(linha.utf8)); try? h.close()
+        } else { gravar("diagnostico.txt", linha) }
+        if let t = try? Data(contentsOf: u), t.count > 1_000_000 {
+            let metade = String(decoding: t.suffix(t.count / 2), as: UTF8.self)
+            gravar("diagnostico.txt", metade.split(separator: "\n", maxSplits: 1).last.map(String.init) ?? "")
+        }
+    }
+    public func diagnosticoTexto() -> String { trava.lock(); defer { trava.unlock() }; return ler("diagnostico.txt") }
+    public func diagnosticoKb() -> Int {
+        trava.lock(); defer { trava.unlock() }
+        return ((try? FileManager.default.attributesOfItem(atPath: url("diagnostico.txt").path)[.size] as? Int) ?? 0) / 1024
+    }
+    public func limparDiagnostico() { trava.lock(); defer { trava.unlock() }; try? FileManager.default.removeItem(at: url("diagnostico.txt")) }
+
     // ===== Último aviso (a extensão grava; a janela flutuante do app mostra) =====
     public struct Aviso { public let titulo: String; public let corpo: String; public let veredito: String; public let momento: Int64; public let fala: String; public let dados: [String: Any] }
 

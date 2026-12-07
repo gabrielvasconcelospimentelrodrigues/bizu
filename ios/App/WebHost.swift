@@ -63,6 +63,7 @@ final class Ponte: NSObject, WKScriptMessageHandler {
             "tarifas": arm.tarifasAprendidasJson(), "ofertas": arm.ofertasPorCategoriaJson(),
             "estado": arm.estadoServico, "pausado": arm.pausado,
             "bairros": arm.bairrosVistosJson(), "capturas": arm.listaCapturas().joined(separator: ","), "janela": arm.janelaFlutuante,
+            "diagKb": arm.diagnosticoKb(),
         ]
     }
 
@@ -85,6 +86,10 @@ final class Ponte: NSObject, WKScriptMessageHandler {
             arm.registrar(valor: (d["valor"] as? NSNumber)?.doubleValue ?? 0, km: (d["km"] as? NSNumber)?.doubleValue ?? 0,
                           min: (d["min"] as? NSNumber)?.intValue ?? 0, veredito: d["veredito"] as? String ?? "MEDIA", app: "manual")
         case "limparHistorico": arm.limparHistorico()
+        case "marcarDesfecho":
+            if let m = Int64(d["ts"] as? String ?? ""), let st = d["status"] as? String { arm.marcar(momento: m, status: st) }
+        case "enviarDiagnostico": exportar(nome: "bizu-diagnostico.txt", conteudo: arm.diagnosticoTexto())
+        case "limparDiagnostico": arm.limparDiagnostico()
         case "pausar": arm.pausar(d["v"] as? Bool ?? false)
         case "copiarTexto": UIPasteboard.general.string = d["v"] as? String
         case "pedirNotificacoes":
@@ -207,7 +212,12 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         janelaFlutuante: () => S().janela !== false,
         ligarJanela: (v) => { S().janela = !!v; envia("janela", { v: !!v }); },
         abrirJanela: () => envia("abrirJanela"),
-        diagnosticoKb: () => 0, enviarDiagnostico: () => {}, limparDiagnostico: () => {},
+        // diário do que foi lido na tela (para calibrar a leitura no iPhone)
+        diagnosticoKb: () => S().diagKb || 0,
+        enviarDiagnostico: () => envia("enviarDiagnostico"),
+        limparDiagnostico: () => { S().diagKb = 0; envia("limparDiagnostico"); },
+        // no iPhone a leitura não vê o toque em "Aceitar": o motorista corrige no histórico
+        marcarDesfecho: (ts, status) => envia("marcarDesfecho", { ts: String(ts), status }),
         listaCapturas: () => S().capturas || "",
         capturaBase64: (m) => (String(S().capturas || "").split(",").includes(String(m)) ? "bizu-print://p/" + String(m).replace(/\D/g, "") : ""),
         salvarBackup: () => {}, restaurarBackup: () => {},

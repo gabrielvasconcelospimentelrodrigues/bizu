@@ -23,7 +23,7 @@ public enum Desfecho {
     public static func telaInicial(_ t: String) -> Bool { reInicio.has(t) }
 
     private static let reViagem = Rx(
-        #"[1-5][.,]\d{1,2}\s*•\s*(Uber\s*X|Comfort|Black|Priority|Flash|Moto|Envios|Uber)\b|Iniciar viagem|Concluir viagem|Finalizar viagem|Deslize para (iniciar|concluir|finalizar)"#,
+        #"[1-5][.,]\d{1,2}\s*[•·]\s*(Uber\s*X|Comfort|Black|Priority|Flash|Moto|Envios|Uber)\b|(Iniciar|Concluir|Finalizar|Encerrar|Terminar) (a )?(viagem|corrida)|Deslize para (iniciar|concluir|finalizar|encerrar)|Cheguei\b|Chegou ao (local|embarque)|(Buscando|Pegando|Buscar|Pegar|Indo buscar) (o |a )?passageir|Aguardando (o |a )?passageir|Passageir[oa] (a bordo|embarcou)|Rota para o (embarque|destino)|Avali(e|ar) (o |a )?passageir"#,
         ignoreCase: true)
     /// Viagem em andamento: "Catia 4,81 • UberX •", "Iniciar viagem", "Concluir viagem"...
     public static func viagemEmAndamento(_ t: String) -> Bool { reViagem.has(t) }

@@ -63,12 +63,20 @@ final class SampleHandler: RPBroadcastSampleHandler {
 
     private static func agoraMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
+    private var ultimoTextoDiag = ""
     private func tratar(_ texto: String, _ pixels: CVPixelBuffer) {
         let c = armazem.criterios()
         let oferta = OfferParser.parse(texto)
+        if texto.count > 20, texto != ultimoTextoDiag {   // diário: o que foi lido (só quando a tela muda)
+            ultimoTextoDiag = texto
+            armazem.diagnostico("TELA " + (oferta != nil ? "[OFERTA] " : "") + String(texto.prefix(600)))
+        }
         // Toda tela serve para acompanhar a viagem (não só as ofertas)
         let marcas = acompanhamento.tela(texto, temOferta: oferta != nil, historico: { self.armazem.historico() }, agora: Self.agoraMs())
-        marcas.forEach { armazem.marcar(momento: $0.momento, status: $0.status, valorFinal: $0.valorFinal) }
+        marcas.forEach {
+            armazem.marcar(momento: $0.momento, status: $0.status, valorFinal: $0.valorFinal)
+            armazem.diagnostico("DESFECHO \($0.momento) \($0.status)")
+        }
         guard let o = oferta else { return }
         // 99 mostra "Pgto. no app" / "Aceitar por R$"; senão, Uber
         let app = texto.range(of: "Pgto|Aceitar por|corridas", options: [.regularExpression, .caseInsensitive]) != nil ? "99" : "uber"

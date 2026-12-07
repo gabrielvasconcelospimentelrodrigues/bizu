@@ -807,7 +807,13 @@ function renderRendeMais() {
 }
 
 /** Aceita / não aceita; "Aguardando" só nos primeiros segundos. Ofertas antigas (sem essa informação) ficam sem nada. */
+const podeMarcar = () => !!(Android && Android.marcarDesfecho);
 function chipStatus(x) {
+  const c = chipStatusTexto(x);
+  if (x.app === "manual" || !podeMarcar()) return c;
+  return `<button class="marcar" data-ts="${x.ts}" data-st="${x.status || ""}" aria-label="Trocar entre aceita e não aceita">${c || '<span class="st">marcar</span>'}</button>`;
+}
+function chipStatusTexto(x) {
   if (x.app === "manual") return `<span class="st">simulada</span>`;
   if (x.status === "aceita") return `<span class="st ok">✓ aceita</span>`;
   if (x.status === "recusada") return `<span class="st">não aceita</span>`;
@@ -1006,6 +1012,14 @@ function verPrint(e) {
   $("visorImg").src = img; $("visor").hidden = false;
 }
 $("listaHist").addEventListener("click", verPrint);
+// Tocar na etiqueta troca aceita ⇄ não aceita (no iPhone a leitura não vê o toque em "Aceitar")
+$("listaHist").addEventListener("click", e => {
+  const b = e.target.closest("button.marcar"); if (!b || !podeMarcar()) return;
+  const novo = b.dataset.st === "aceita" ? "recusada" : "aceita";
+  Android.marcarDesfecho(String(b.dataset.ts), novo);
+  aviso(novo === "aceita" ? "Marcada como aceita ✓" : "Marcada como não aceita");
+  setTimeout(renderHistorico, 400);
+});
 $("ultimaOferta").addEventListener("click", verPrint);
 $("visorFechar").onclick = () => { $("visor").hidden = true; $("visorImg").src = ""; };
 
