@@ -212,6 +212,19 @@ public final class Armazem {
                      veredito: j["veredito"] as? String ?? "", momento: (j["momento"] as? NSNumber)?.int64Value ?? 0, fala: j["fala"] as? String ?? "", dados: j["dados"] as? [String: Any] ?? [:])
     }
 
+    /// A extensão avisa quando a oferta sai da tela (aceitou ou recusou): o app para de falar.
+    public func marcarOfertaNaTela(_ sim: Bool) {
+        trava.lock(); defer { trava.unlock() }
+        gravar("oferta_tela", (sim ? "1;" : "0;") + String(Armazem.agora()))
+    }
+    /// Quando a última oferta saiu da tela (nil = ainda está na tela ou nunca teve).
+    public func ofertaSaiuEm() -> Int64? {
+        trava.lock(); defer { trava.unlock() }
+        let p = ler("oferta_tela").split(separator: ";")
+        guard p.count == 2, p[0] == "0" else { return nil }
+        return Int64(p[1])
+    }
+
     /// Janela flutuante (picture-in-picture) ligada? Padrão: sim.
     public var janelaFlutuante: Bool {
         get { trava.lock(); defer { trava.unlock() }; return ler("janela") != "0" }

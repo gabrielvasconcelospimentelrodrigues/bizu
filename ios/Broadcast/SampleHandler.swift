@@ -64,9 +64,18 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private static func agoraMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
     private var ultimoTextoDiag = ""
+    private var ofertaNaTela = false, quadrosSemOferta = 0
     private func tratar(_ texto: String, _ pixels: CVPixelBuffer) {
         let c = armazem.criterios()
         let oferta = OfferParser.parse(texto)
+        // Oferta saiu da tela (2 quadros seguidos sem ela, para não confundir com um quadro mal lido)
+        if oferta != nil {
+            quadrosSemOferta = 0
+            if !ofertaNaTela { ofertaNaTela = true; armazem.marcarOfertaNaTela(true) }
+        } else {
+            quadrosSemOferta += 1
+            if ofertaNaTela && quadrosSemOferta >= 2 { ofertaNaTela = false; armazem.marcarOfertaNaTela(false) }
+        }
         if texto.count > 20, texto != ultimoTextoDiag {   // diário: o que foi lido (só quando a tela muda)
             ultimoTextoDiag = texto
             armazem.diagnostico("TELA " + (oferta != nil ? "[OFERTA] " : "") + String(texto.prefix(600)))

@@ -55,9 +55,14 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
     // ===== Desenho =====
     private func desenhar(forcar: Bool) {
         let agora = Int64(Date().timeIntervalSince1970 * 1000)
-        let aviso = arm.ultimoAviso().flatMap { agora - $0.momento < 90_000 ? $0 : nil }   // oferta some depois de 1,5 min
+        var aviso = arm.ultimoAviso().flatMap { agora - $0.momento < 90_000 ? $0 : nil }   // oferta some depois de 1,5 min
         let lendo = arm.lendo
         if let a = aviso, a.momento > ultimaFalada { ultimaFalada = a.momento; falar(a.fala) }
+        // Aceitou ou recusou (a oferta saiu da tela): para de falar na hora e, 8 s depois, volta ao "De olho"
+        if let a = aviso, let saiu = arm.ofertaSaiuEm(), saiu > a.momento {
+            if voz.isSpeaking { voz.stopSpeaking(at: .immediate) }
+            if agora - saiu > 8_000 { aviso = nil }
+        }
         let chave = "\(aviso?.momento ?? 0)|\(lendo)|\(arm.pausado)"
         // mesmo quadro de novo a cada segundo mantém o "vídeo" vivo; redesenha só quando muda
         guard let img = forcar || chave != ultimoDesenho ? imagem(aviso, lendo: lendo) : ultimaImagem else { return }
