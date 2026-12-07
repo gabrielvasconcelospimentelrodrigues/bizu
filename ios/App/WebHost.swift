@@ -20,7 +20,8 @@ struct WebHost: UIViewRepresentable {
         web.scrollView.bounces = false
         if #available(iOS 16.4, *) { web.isInspectable = true }
         p.web = web
-        if let index = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www") {
+        // O XcodeGen copia a pasta web/app com o nome real ("app"); "www" fica como reserva
+        if let index = ["app", "www"].lazy.compactMap({ Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: $0) }).first {
             web.loadFileURL(index, allowingReadAccessTo: index.deletingLastPathComponent())
         }
         return web
