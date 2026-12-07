@@ -68,6 +68,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private func tratar(_ texto: String, _ pixels: CVPixelBuffer) {
         let c = armazem.criterios()
         let oferta = OfferParser.parse(texto)
+        let estavaNaTela = ofertaNaTela
         // Oferta saiu da tela (2 quadros seguidos sem ela, para não confundir com um quadro mal lido)
         if oferta != nil {
             quadrosSemOferta = 0
@@ -90,7 +91,12 @@ final class SampleHandler: RPBroadcastSampleHandler {
         // 99 mostra "Pgto. no app" / "Aceitar por R$"; senão, Uber
         let app = texto.range(of: "Pgto|Aceitar por|corridas", options: [.regularExpression, .caseInsensitive]) != nil ? "99" : "uber"
         if (app == "uber" && !c.appUber) || (app == "99" && !c.app99) { return }
-        if let u = ultimaOferta, mesma(u, o), Date().timeIntervalSince(ultimaNotificacao) < 25 { return }
+        // A mesma oferta parada na tela é lida a cada segundo (e os km/min às vezes saem um pouco diferentes):
+        // avisa uma vez só. Mesmo valor = mesma oferta enquanto ela não sair da tela (ou até 1 min depois).
+        if let u = ultimaOferta, abs(u.valor - o.valor) < 0.01,
+           estavaNaTela || Date().timeIntervalSince(ultimaNotificacao) < 60 { return }
+        // Valor lido diferente num quadro ruim, com a oferta ainda na tela: só vale como nova depois de 20 s
+        if estavaNaTela, ultimaOferta != nil, Date().timeIntervalSince(ultimaNotificacao) < 20 { return }
 
         let normal = c.compararCategoria
             ? Tarifas.daCategoria(c, Tarifas.aprender(armazem.historico()), app: app, categoria: o.categoria)?
