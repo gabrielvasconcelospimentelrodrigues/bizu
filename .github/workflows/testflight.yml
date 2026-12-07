@@ -1,6 +1,7 @@
 # Compila, assina e envia o app de iPhone para o TestFlight num Mac do GitHub (grátis em repositório público).
 # Assinatura automática pela chave da App Store Connect (segredos ASC_KEY_ID, ASC_ISSUER_ID e ASC_KEY_P8 em base64):
-# o Xcode cria sozinho o certificado, o grupo do app e os perfis. Rode em Actions → TestFlight → Run workflow.
+# os certificados fixos (IOS_DEV_P12, IOS_DIST_P12, IOS_P12_SENHA) vão para um chaveiro temporário e
+# o Xcode cria sozinho o grupo do app e os perfis. Rode em Actions → TestFlight → Run workflow.
 name: TestFlight
 
 on:
@@ -27,6 +28,25 @@ jobs:
           mkdir -p "$HOME/.appstoreconnect/private_keys"
           echo "$ASC_KEY_P8" | base64 --decode > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
           echo "CHAVE=$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
+
+      - name: Certificados no chaveiro
+        env:
+          DEV: ${{ secrets.IOS_DEV_P12 }}
+          DIST: ${{ secrets.IOS_DIST_P12 }}
+          SENHA: ${{ secrets.IOS_P12_SENHA }}
+        run: |
+          KC="$RUNNER_TEMP/bizu.keychain-db"
+          security create-keychain -p bizu "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p bizu "$KC"
+          for c in DEV DIST; do
+            echo "${!c}" | base64 --decode > "$RUNNER_TEMP/$c.p12"
+            security import "$RUNNER_TEMP/$c.p12" -k "$KC" -P "$SENHA" -A -t cert -f pkcs12
+            rm "$RUNNER_TEMP/$c.p12"
+          done
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k bizu "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KC"
 
       - name: Gerar o projeto (XcodeGen)
         run: |
@@ -76,4 +96,6 @@ jobs:
 
       - name: Apagar a chave
         if: always()
-        run: rm -rf "$HOME/.appstoreconnect"
+        run: |
+          rm -rf "$HOME/.appstoreconnect"
+          security delete-keychain "$RUNNER_TEMP/bizu.keychain-db" || true
