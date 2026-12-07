@@ -97,8 +97,15 @@ public final class Armazem {
         let recentes = Array((ler("cidades").split(separator: "|").map(String.init) + novas).suffix(20))
         gravar("cidades", recentes.joined(separator: "|"))
     }
+    /// Cidade digitada pelo motorista (Ajustes → Regiões); vale mais que a aprendida nas ofertas.
+    public func definirCidade(_ nome: String) {
+        trava.lock(); defer { trava.unlock() }
+        gravar("cidade_fixa", nome.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
     public var cidade: String? {
         trava.lock(); defer { trava.unlock() }
+        let fixa = ler("cidade_fixa").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !fixa.isEmpty { return fixa }
         return Regioes.cidadeDaMaioria(ler("cidades").split(separator: "|").map(String.init))
     }
 

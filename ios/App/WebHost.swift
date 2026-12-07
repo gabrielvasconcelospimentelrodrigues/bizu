@@ -90,6 +90,9 @@ final class Ponte: NSObject, WKScriptMessageHandler {
             if let m = Int64(d["ts"] as? String ?? ""), let st = d["status"] as? String { arm.marcar(momento: m, status: st) }
         case "enviarDiagnostico": exportar(nome: "bizu-diagnostico.txt", conteudo: arm.diagnosticoTexto())
         case "limparDiagnostico": arm.limparDiagnostico()
+        case "definirCidade":
+            arm.definirCidade(d["v"] as? String ?? "")
+            if let c = arm.cidade { BairrosDoMapa.baixarSePrecisar(cidade: c, arm) }
         case "pausar": arm.pausar(d["v"] as? Bool ?? false)
         case "copiarTexto": UIPasteboard.general.string = d["v"] as? String
         case "pedirNotificacoes":
@@ -217,6 +220,7 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         enviarDiagnostico: () => envia("enviarDiagnostico"),
         limparDiagnostico: () => { S().diagKb = 0; envia("limparDiagnostico"); },
         // no iPhone a leitura não vê o toque em "Aceitar": o motorista corrige no histórico
+        definirCidade: (v) => envia("definirCidade", { v: String(v || "") }),
         marcarDesfecho: (ts, status) => envia("marcarDesfecho", { ts: String(ts), status }),
         listaCapturas: () => S().capturas || "",
         capturaBase64: (m) => (String(S().capturas || "").split(",").includes(String(m)) ? "bizu-print://p/" + String(m).replace(/\D/g, "") : ""),

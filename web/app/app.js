@@ -503,8 +503,12 @@ function renderRegioes() {
   // Baixando a lista do mapa: confere de novo daqui a pouco, se a tela ainda estiver aberta
   if (baixando) setTimeout(() => { if ($("listaBairros").offsetParent) { bairrosCache = null; renderRegioes(); } }, 4000);
   $("regTitulo").textContent = cidade ? `Bairros de ${cidade}` : "Bairros";
+  const digitaCidade = !!(Android && Android.definirCidade);
+  $("regCidade").hidden = !!cidade || !digitaCidade;
   if (!cidade) {
-    $("regDesc").textContent = "O Bizu descobre sua cidade e os bairros na primeira oferta da Uber que ler. Depois disso a lista aparece aqui.";
+    $("regDesc").textContent = digitaCidade
+      ? "Digite sua cidade para o Bizu baixar a lista de bairros. Ele também descobre sozinho nas ofertas que ler."
+      : "O Bizu descobre sua cidade e os bairros na primeira oferta da Uber que ler. Depois disso a lista aparece aqui.";
     $("listaBairros").innerHTML = ""; $("regBusca").parentElement.hidden = true; return;
   }
   $("regBusca").parentElement.hidden = false;
@@ -533,6 +537,13 @@ $("listaBairros").addEventListener("click", e => {
   renderRegioes();
 });
 $("regBusca").addEventListener("input", renderRegioes);
+$("regCidadeOk").onclick = () => {
+  const v = $("regCidadeIn").value.trim();
+  if (v.length < 3) { aviso("Digite o nome da cidade"); return; }
+  Android.definirCidade(v); aviso("Baixando os bairros de " + v + "…");
+  // a lista do mapa chega em alguns segundos
+  [800, 6000, 15000, 30000].forEach(t => setTimeout(() => { if ($("listaBairros").offsetParent || t === 800) { bairrosCache = null; renderRegioes(); } }, t));
+};
 $("btnExemploRegiao").onclick = () => {
   const { cidade } = bairrosVistos();
   if (!Object.values(marcasCidade(cidade)).some(Boolean)) { aviso("Marque um bairro primeiro"); return; }

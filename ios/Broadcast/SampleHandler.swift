@@ -91,7 +91,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
         ultimaOferta = o; ultimaNotificacao = Date()
 
         // Regiões: a cidade vem dos endereços da Uber (a que mais aparece); o aviso não muda o veredito
-        if app == "uber" { armazem.aprenderCidade(o.embarque, o.destino) }
+        armazem.aprenderCidade(o.embarque, o.destino)   // Uber e 99 (o que não tiver cidade no endereço é ignorado)
         let cidade = armazem.cidade
         armazem.registrarVistos(cidade: cidade, o.embarque, o.destino)
         let regiao = Regioes.verificar(c, Regioes.marcacoes(c, cidade: cidade), cidade: cidade, o)
