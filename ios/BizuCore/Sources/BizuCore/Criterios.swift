@@ -30,6 +30,7 @@ public struct Criterios {
     public var avisoNotificacao = true              // no iPhone o aviso é sempre por notificação
 
     public var vozAtiva = true, vozFiltro = "todas"
+    public var vozValor = false, vozKm = true, vozHora = true, vozLucro = false, vozAlertas = true, vozVelocidade = "normal"
     public var compararCategoria = true, limiteCategoria = 15
     public var capturaAutomatica = true
 
@@ -67,6 +68,8 @@ public struct Criterios {
         mostrarLucroHoje = b("mostrarLucroHoje", mostrarLucroHoje)
         tamanhoCartao = s("tamanhoCartao", tamanhoCartao); temaCartao = s("temaCartao", temaCartao); mapaPadrao = s("mapaPadrao", mapaPadrao)
         vozAtiva = b("vozAtiva", vozAtiva); vozFiltro = s("vozFiltro", vozFiltro)
+        vozValor = b("vozValor", vozValor); vozKm = b("vozKm", vozKm); vozHora = b("vozHora", vozHora)
+        vozLucro = b("vozLucro", vozLucro); vozAlertas = b("vozAlertas", vozAlertas); vozVelocidade = s("vozVelocidade", vozVelocidade)
         compararCategoria = b("compararCategoria", compararCategoria); limiteCategoria = i("limiteCategoria", limiteCategoria)
         capturaAutomatica = b("capturaAutomatica", capturaAutomatica)
         tarifasManuais = s("tarifasManuais", tarifasManuais)

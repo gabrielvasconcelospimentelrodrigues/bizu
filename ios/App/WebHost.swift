@@ -125,7 +125,8 @@ Lucro ~R$ 12,10" : "Vale a pena! Corrida boa e perto.
 Lucro ~R$ 12,10"
             n.sound = .default
             centro.add(UNNotificationRequest(identifier: "exemplo", content: n, trigger: nil))
-            Armazem.compartilhado.salvarUltimoAviso(titulo: n.title, corpo: n.body, veredito: "BOA")
+            Armazem.compartilhado.salvarUltimoAviso(titulo: n.title, corpo: n.body, veredito: "BOA",
+                                                     fala: "Exemplo do Bizu. Corrida boa. 2 reais e 31 por quilômetro.")
             DispatchQueue.main.async { JanelaFlutuante.shared.abrir() }
         }
     }

@@ -57,6 +57,7 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
         let agora = Int64(Date().timeIntervalSince1970 * 1000)
         let aviso = arm.ultimoAviso().flatMap { agora - $0.momento < 90_000 ? $0 : nil }   // oferta some depois de 1,5 min
         let lendo = arm.lendo
+        if let a = aviso, a.momento > ultimaFalada { ultimaFalada = a.momento; falar(a.fala) }
         let chave = "\(aviso?.momento ?? 0)|\(lendo)|\(arm.pausado)"
         // mesmo quadro de novo a cada segundo mantém o "vídeo" vivo; redesenha só quando muda
         guard let img = forcar || chave != ultimoDesenho ? imagem(aviso, lendo: lendo) : ultimaImagem else { return }
@@ -64,6 +65,21 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
         enfileirar(img)
     }
     private var ultimaImagem: UIImage?
+    private var ultimaFalada: Int64 = Int64(Date().timeIntervalSince1970 * 1000)   // não fala o que chegou antes de abrir
+    private let voz = AVSpeechSynthesizer()
+
+    /// Fala a oferta (abaixa a música enquanto fala), como o Android.
+    private func falar(_ texto: String) {
+        guard !texto.isEmpty else { return }
+        let s = AVAudioSession.sharedInstance()
+        try? s.setCategory(.playback, mode: .voicePrompt, options: [.mixWithOthers, .duckOthers])
+        try? s.setActive(true)
+        let u = AVSpeechUtterance(string: texto)
+        u.voice = AVSpeechSynthesisVoice(language: "pt-BR")
+        let vel = arm.criterios().vozVelocidade
+        u.rate = vel == "rapida" ? 0.56 : vel == "devagar" ? 0.44 : AVSpeechUtteranceDefaultSpeechRate
+        voz.speak(u)
+    }
 
     private func imagem(_ a: Armazem.Aviso?, lendo: Bool) -> UIImage {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1

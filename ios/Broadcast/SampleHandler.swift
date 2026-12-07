@@ -119,7 +119,8 @@ final class SampleHandler: RPBroadcastSampleHandler {
         if c.mostrarFrase { corpo.append(BizuDiz.frase(o, a, c)) }
         if c.mostrarLucro { corpo.append("Lucro ~R$ " + String(format: "%.2f", a.lucroEstimado).replacingOccurrences(of: ".", with: ",")) }
         n.body = corpo.joined(separator: "\n")
-        armazem.salvarUltimoAviso(titulo: n.title, corpo: n.body, veredito: "\(a.veredito)".uppercased())
+        armazem.salvarUltimoAviso(titulo: n.title, corpo: n.body, veredito: "\(a.veredito)".uppercased(),
+                                  fala: FraseVoz.deveFalar(a, c) ? FraseVoz.montar(o, a, c, regiao: regiao) : "")
         n.sound = .default
         n.interruptionLevel = .timeSensitive          // fura o modo Foco; precisa da capability Time Sensitive
         n.categoryIdentifier = "OFERTA"
