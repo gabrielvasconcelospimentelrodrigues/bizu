@@ -80,6 +80,7 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         case "pedirNotificacoes":
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
         case "iniciarGravacao": mostrarSeletorDeGravacao()
+        case "exemplo": notificacaoDeExemplo(d["tipo"] as? String ?? "cartao")
         case "abrirAjustes":
             if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
         case "exportar": exportar(nome: d["nome"] as? String ?? "bizu.csv", conteudo: d["v"] as? String ?? "")
@@ -96,6 +97,23 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         default: break
         }
         empurrar()
+    }
+
+    /// Notificação de teste igual à de uma oferta boa (pede a permissão antes, se ainda não pediu).
+    private func notificacaoDeExemplo(_ tipo: String) {
+        let centro = UNUserNotificationCenter.current()
+        centro.requestAuthorization(options: [.alert, .sound, .badge]) { [weak self] ok, _ in
+            guard ok else {
+                self?.chamar("aviso", "Libere as notificações do Bizu em Ajustes → Bizu → Notificações"); return
+            }
+            let n = UNMutableNotificationContent()
+            n.title = "🟢 R$ 18,50 · 2,31 por km (exemplo)"
+            n.body = tipo == "regiao" ? "📍 Destino num bairro que você marcou
+Lucro ~R$ 12,10" : "Vale a pena! Corrida boa e perto.
+Lucro ~R$ 12,10"
+            n.sound = .default
+            centro.add(UNNotificationRequest(identifier: "exemplo", content: n, trigger: nil))
+        }
     }
 
     /// Abre o seletor de transmissão do iOS já apontado para a extensão do Bizu.
@@ -158,7 +176,10 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         ehXiaomi: () => false, bateriaLiberada: () => true, liberarBateria: () => {},
         abrirInicioAutomatico: () => {}, abrirPermissoesXiaomi: () => {},
         notificacaoMensagensLigada: () => false, ligarNotificacaoMensagens: () => {},
-        verExemploRegiao: () => true, verExemploCartao: () => true,
+        // exemplos: no iPhone viram uma notificação de teste (não há balão por cima de outros apps)
+        verExemploRegiao: () => { envia("exemplo", { tipo: "regiao" }); return true; },
+        verExemploCartao: () => { envia("exemplo", { tipo: "cartao" }); return true; },
+        verExemploBarra: () => { envia("exemplo", { tipo: "barra" }); return true; },
         diagnosticoKb: () => 0, enviarDiagnostico: () => {}, limparDiagnostico: () => {},
         listaCapturas: () => S().capturas || "",
         capturaBase64: (m) => (String(S().capturas || "").split(",").includes(String(m)) ? "bizu-print://p/" + String(m).replace(/\D/g, "") : ""),
