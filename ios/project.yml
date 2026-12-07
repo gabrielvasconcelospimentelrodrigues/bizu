@@ -9,7 +9,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    DEVELOPMENT_TEAM: ""          # coloque o seu Team ID (Apple Developer)
+    DEVELOPMENT_TEAM: BK88C6XV54   # Team ID da conta Apple Developer
+    CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
@@ -42,6 +43,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: br.com.bizu.app
         TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   BizuBroadcast:
     type: app-extension
     platform: iOS
