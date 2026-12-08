@@ -65,6 +65,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
 
     private var ultimoTextoDiag = ""
     private var ofertaNaTela = false, quadrosSemOferta = 0
+    private var candidato: Double?          // valor novo visto 1 vez com outra oferta na tela (esperando confirmar)
     private func tratar(_ texto: String, _ pixels: CVPixelBuffer) {
         let c = armazem.criterios()
         let oferta = OfferParser.parse(texto)
@@ -98,9 +99,13 @@ final class SampleHandler: RPBroadcastSampleHandler {
         // A mesma oferta parada na tela é lida a cada segundo (e os km/min às vezes saem um pouco diferentes):
         // avisa uma vez só. Mesmo valor = mesma oferta enquanto ela não sair da tela (ou até 1 min depois).
         if let u = ultimaOferta, abs(u.valor - o.valor) < 0.01,
-           estavaNaTela || Date().timeIntervalSince(ultimaNotificacao) < 60 { return }
-        // Valor lido diferente num quadro ruim, com a oferta ainda na tela: só vale como nova depois de 20 s
-        if estavaNaTela, ultimaOferta != nil, Date().timeIntervalSince(ultimaNotificacao) < 20 { return }
+           estavaNaTela || Date().timeIntervalSince(ultimaNotificacao) < 30 { candidato = nil; return }
+        // Outro valor com uma oferta já na tela: pode ser uma oferta nova colada na anterior ou um quadro mal lido.
+        // Vale como nova quando o mesmo valor aparece em 2 quadros seguidos (~1 s); erro de leitura não se repete assim.
+        if estavaNaTela, ultimaOferta != nil {
+            guard let cand = candidato, abs(cand - o.valor) < 0.01 else { candidato = o.valor; return }
+        }
+        candidato = nil
 
         let normal = c.compararCategoria
             ? Tarifas.daCategoria(c, Tarifas.aprender(armazem.historico()), app: app, categoria: o.categoria)?

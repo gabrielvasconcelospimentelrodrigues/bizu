@@ -77,6 +77,7 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
 
     /// Fala a oferta (abaixa a música enquanto fala), como o Android.
     private func falar(_ texto: String) {
+        if voz.isSpeaking { voz.stopSpeaking(at: .immediate) }   // oferta nova colada na anterior: fala a nova
         guard !texto.isEmpty else { return }
         let s = AVAudioSession.sharedInstance()
         try? s.setCategory(.playback, mode: .voicePrompt, options: [.mixWithOthers, .duckOthers])
