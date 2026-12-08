@@ -533,8 +533,12 @@ function renderRegioes() {
 $("listaBairros").addEventListener("click", e => {
   const b = e.target.closest(".tri button"); if (!b) return;
   marcarBairro(bairrosVistos().cidade, b.parentElement.dataset.b, b.dataset.v);
-  if (b.dataset.v && $("regBusca").value) $("regBusca").value = "";
-  renderRegioes();
+  // Com busca (bairro digitado/filtrado): limpa e mostra a lista de novo
+  if (b.dataset.v && $("regBusca").value) { $("regBusca").value = ""; renderRegioes(); return; }
+  // Sem busca: só troca o botão marcado, sem reordenar a lista (senão ela anda debaixo do dedo)
+  b.parentElement.querySelectorAll("button").forEach(x => {
+    const sel = x === b; x.classList.toggle("sel", sel); x.setAttribute("aria-pressed", String(sel));
+  });
 });
 $("regBusca").addEventListener("input", renderRegioes);
 $("regCidadeOk").onclick = () => {
