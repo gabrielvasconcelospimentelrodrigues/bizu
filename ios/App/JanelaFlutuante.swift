@@ -18,7 +18,9 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
     private var relogio: Timer?
     private let arm = Armazem.compartilhado
     private var ultimoDesenho = ""
-    private let tamanho = CGSize(width: 640, height: 360)   // 16:9, como um vídeo
+    // Com oferta: 16:9 (janela maior). Sem oferta: faixa fina 4:1 — o iPhone encolhe a janela, que fica "recolhida".
+    private static let grande = CGSize(width: 640, height: 360), faixaFina = CGSize(width: 640, height: 160)
+    private var tamanho = JanelaFlutuante.grande
 
     final class CamadaVista: UIView {
         override class var layerClass: AnyClass { AVSampleBufferDisplayLayer.self }
@@ -77,6 +79,7 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
     }
     private var ultimaImagem: UIImage?
     private var estavaLendo = false
+    private var ultimaDimensao = CGSize.zero
 
     private func avisarQueParou() {
         let n = UNMutableNotificationContent()
@@ -135,6 +138,7 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
     }
 
     private func imagem(_ a: Armazem.Aviso?, lendo: Bool) -> UIImage {
+        tamanho = a == nil ? Self.faixaFina : Self.grande
         let f = UIGraphicsImageRendererFormat(); f.scale = 1
         return UIGraphicsImageRenderer(size: tamanho, format: f).image { _ in
             if let a, !a.dados.isEmpty { cartao(a) } else if let a { simples(a) } else { espera(lendo: lendo) }
@@ -169,15 +173,12 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
     private func espera(lendo: Bool) {
         let W = tamanho.width, H = tamanho.height
         Self.roxo.setFill(); UIRectFill(CGRect(x: 0, y: 0, width: W, height: H))
-        Self.desenharMascote(arm.pausado ? "dormindo" : lendo ? "lupa" : "susto", altura: H - 50, esquerda: 0, base: H)
-        let x: CGFloat = 268, larg = W - x - 20
-        let titulo = arm.pausado ? "Pausado" : lendo ? "De olho 👀" : "Leitura desligada"
-        let sub1 = arm.pausado ? "Toque no Bizu" : lendo ? "Esperando oferta" : "Ligue a gravação"
-        let sub2 = arm.pausado ? "para voltar" : lendo ? "da Uber ou 99" : "de tela do Bizu"
-        Self.caber("Bizu", CGRect(x: x, y: 40, width: larg, height: 70), max: 64, .white.withAlphaComponent(0.75), peso: .bold)
-        Self.caber(titulo, CGRect(x: x, y: 105, width: larg, height: 100), max: 84, .white)
-        Self.caber(sub1, CGRect(x: x, y: 210, width: larg, height: 56), max: 46, .white.withAlphaComponent(0.92), peso: .semibold)
-        Self.caber(sub2, CGRect(x: x, y: 262, width: larg, height: 56), max: 46, .white.withAlphaComponent(0.92), peso: .semibold)
+        Self.desenharMascote(arm.pausado ? "dormindo" : lendo ? "lupa" : "susto", altura: H - 6, esquerda: 4, base: H)
+        let x: CGFloat = 150, larg = W - x - 18
+        let titulo = arm.pausado ? "Bizu pausado" : lendo ? "Bizu de olho 👀" : "Leitura desligada"
+        let sub = arm.pausado ? "Toque no Bizu para voltar" : lendo ? "Esperando oferta da Uber ou 99" : "Ligue a gravação de tela do Bizu"
+        Self.caber(titulo, CGRect(x: x, y: 14, width: larg, height: 76), max: 60, .white)
+        Self.caber(sub, CGRect(x: x, y: 90, width: larg, height: 56), max: 36, .white.withAlphaComponent(0.9), peso: .semibold)
     }
 
     /// Aviso sem os dados do card: só título e texto, grandes.
@@ -247,7 +248,8 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
     private func enfileirar(_ img: UIImage) {
         guard let buf = Self.pixels(img), let amostra = Self.amostra(buf) else { return }
         let camada = vista.camada
-        if camada.status == .failed { camada.flush() }
+        let dim = CGSize(width: CVPixelBufferGetWidth(buf), height: CVPixelBufferGetHeight(buf))
+        if camada.status == .failed || dim != ultimaDimensao { camada.flush(); ultimaDimensao = dim }
         camada.enqueue(amostra)
     }
 
