@@ -85,7 +85,7 @@ final class CenaCarPlay: UIResponder, CPTemplateApplicationSceneDelegate {
         let aceitas = doTurno.filter { $0.status == "aceita" }
         let ganho = aceitas.reduce(0) { $0 + ($1.pago ?? $1.valor) }
         let horas = Double(agora - (doTurno.first?.ts ?? agora)) / Double(h)
-        func item(_ t: String, _ d: String) -> CPListItem { let i = CPListItem(text: t, detail: d); i.handler = { _, ok in ok() }; return i }
+        func item(_ t: String, _ d: String) -> CPListItem { let i = CPListItem(text: t, detailText: d); i.handler = { _, ok in ok() }; return i }
         return CPListSection(items: [
             item("Ganho no turno", "R$ " + br(ganho) + " em \(aceitas.count) corrida\(aceitas.count == 1 ? "" : "s")"),
             item("Ofertas vistas", "\(doTurno.count)"),
