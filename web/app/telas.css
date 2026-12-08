@@ -27,6 +27,9 @@ section { padding:4px 16px 12px; }
 .cab-card .data, .cab-card .sub-cab { font-size:13px; font-weight:700; color:var(--sub); }
 .cab-card .data { background:var(--lilas); color:var(--roxo3); padding:6px 12px; border-radius:14px; }
 .cab-card .roxo { color:var(--roxo); font-size:17px; }
+.nav-dia { display:flex; align-items:center; gap:6px; }
+.nav-dia button { width:34px; height:34px; border:0; border-radius:50%; background:var(--lilas); color:var(--roxo3); font-size:22px; font-weight:800; line-height:1; cursor:pointer; }
+.nav-dia button:disabled { opacity:.35; cursor:default; }
 .btn { border-radius:30px; padding:16px; font-size:16px; margin-top:12px; }
 .btn.contorno { background:transparent; color:var(--roxo3); border:2px solid var(--roxo); padding:14px; }
 .btn.contorno.perigo { color:#B4232A; border-color:#E9C3C6; }

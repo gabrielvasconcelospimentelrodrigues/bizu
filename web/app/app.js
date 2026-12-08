@@ -881,6 +881,12 @@ function haQuanto(ts) {
   if (m < 1) return "agora"; if (m < 60) return `há ${m} min`;
   const h = Math.floor(m / 60); return h < 24 ? `há ${h} h` : new Date(ts).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "");
 }
+let diasAtras = 0; // 0 = hoje/turno; 1 = ontem...
+document.addEventListener("click", e => {
+  const b = e.target.closest("#metaDia [data-dia]");
+  if (!b || b.disabled) return;
+  diasAtras = Math.max(0, Math.min(30, diasAtras + +b.dataset.dia)); renderInicio();
+});
 function renderInicio() {
   renderConexao();
   const c = crit, web = !Android;
@@ -895,8 +901,12 @@ function renderInicio() {
     while (i > 0 && reais[i].ts - reais[i - 1].ts < 4 * 3600000 && Date.now() - reais[i - 1].ts < 18 * 3600000) i--;
     inicio = Math.min(meiaNoite, reais[i].ts);
   }
-  const turno = inicio < meiaNoite;
-  const ofertas = reais.filter(x => x.ts >= inicio);
+  let turno = inicio < meiaNoite, fim = Infinity;
+  if (diasAtras > 0) { // dia anterior escolhido nas setas: o dia do calendário inteiro
+    const d = new Date(meiaNoite); d.setDate(d.getDate() - diasAtras);
+    inicio = d.getTime(); d.setDate(d.getDate() + 1); fim = d.getTime(); turno = false;
+  }
+  const ofertas = reais.filter(x => x.ts >= inicio && x.ts < fim);
   const aceitas = ofertas.filter(x => x.status === "aceita");
   const soma = (l, k) => l.reduce((s, x) => s + x[k], 0);
   const fat = soma(aceitas, "valor"), kmA = soma(aceitas, "km"), minA = soma(aceitas, "min");
@@ -923,11 +933,14 @@ function renderInicio() {
   // Hoje: lucro, meta e números
   const meta = metaDiaria(c), pct = meta > 0 ? Math.min(100, fat / meta * 100) : 0, falta = meta - fat;
   const ml = +c.metaLucroDia || 0, pctL = ml > 0 ? Math.min(100, Math.max(0, lucro) / ml * 100) : 0, faltaL = ml - lucro;
-  const dataHoje = new Date().toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
+  const dataHoje = new Date(diasAtras ? inicio : Date.now()).toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
   const tile = (rot, v, sub) => `<div class="tile"><span>${rot}</span><b>${v}</b><small>${sub}</small></div>`;
   $("metaDia").innerHTML = `
-    <div class="cab-card"><h3>${turno ? "Seu turno" : "Hoje"}</h3><span class="data">${turno ? "desde " + new Date(inicio).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : dataHoje}</span></div>
-    <div class="lucro-hoje"><div><span>${turno ? "Lucro do turno" : "Lucro de hoje"}</span><b class="${lucro < 0 ? "t-RUIM" : "t-BOA"}">${r0(lucro)}</b></div>
+    <div class="cab-card"><h3>${diasAtras === 1 ? "Ontem" : diasAtras ? "Dia" : turno ? "Seu turno" : "Hoje"}</h3>
+      <div class="nav-dia"><button type="button" data-dia="1" aria-label="Dia anterior"${diasAtras >= 30 ? " disabled" : ""}>‹</button>
+      <span class="data">${turno && !diasAtras ? "desde " + new Date(inicio).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : dataHoje}</span>
+      <button type="button" data-dia="-1" aria-label="Dia seguinte"${diasAtras ? "" : " disabled"}>›</button></div></div>
+    <div class="lucro-hoje"><div><span>${diasAtras === 1 ? "Lucro de ontem" : diasAtras ? "Lucro do dia" : turno ? "Lucro do turno" : "Lucro de hoje"}</span><b class="${lucro < 0 ? "t-RUIM" : "t-BOA"}">${r0(lucro)}</b></div>
       <div class="par"><div><span>Ganho bruto</span><b>${r0(fat)}</b></div><div><span>Custo das corridas</span><b>${r0(custos)}</b></div></div></div>
     <div class="meta-l"><span>Pagar o dia</span><b>${r0(fat)} de ${r0(meta)}</b></div>
     <div class="barra-meta${falta <= 0 ? " ok" : ""}" role="progressbar" aria-label="Quanto do custo do dia já foi pago" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
@@ -967,7 +980,7 @@ function renderInicio() {
   const ambos = apps.length === 2 && apps.every(a => a.porKm > 0) && apps[0].porKm !== apps[1].porKm;
   const lider = ambos ? apps.reduce((m, a) => a.porKm > m.porKm ? a : m).app : null;
   $("porApp").hidden = !ofertas.length;
-  $("porApp").innerHTML = `<div class="cab-card"><h3>Uber e 99 hoje</h3><span class="sub-cab">barra = ofertas aceitas</span></div>` + apps.map(a => `
+  $("porApp").innerHTML = `<div class="cab-card"><h3>Uber e 99 ${diasAtras === 1 ? "ontem" : diasAtras ? "no dia" : "hoje"}</h3><span class="sub-cab">barra = ofertas aceitas</span></div>` + apps.map(a => `
     <div class="app-l">${selo(a.app)}<span class="info">${a.of} ${a.of === 1 ? "oferta" : "ofertas"} · ${a.ac} ${a.ac === 1 ? "aceita" : "aceitas"}${a.app === lider ? ' <em class="rende">rende mais</em>' : ""}</span>
       <b>${a.porKm ? brl(a.porKm) : "—"}<small>/km</small></b></div>
     <div class="barra-app"><i style="width:${a.of ? a.ac / a.of * 100 : 0}%"></i></div>`).join("");
@@ -977,7 +990,7 @@ function renderInicio() {
   if (melhor) {
     const lm = melhor.valor - melhor.km * custoKm(c);
     $("melhor").innerHTML = `<div class="card melhor"><img src="img/festa.webp" alt="" width="72" height="72">
-      <div class="meio"><span class="eyebrow">Melhor corrida de hoje</span><b>${brl(melhor.valor)} ${selo(melhor.app)}</b>
+      <div class="meio"><span class="eyebrow">Melhor corrida ${diasAtras === 1 ? "de ontem" : diasAtras ? "do dia" : "de hoje"}</span><b>${brl(melhor.valor)} ${selo(melhor.app)}</b>
         <small>${brl(melhor.km ? melhor.valor / melhor.km : 0)}/km · lucro <span class="nw">${menos(lm)}</span> (${melhor.valor ? Math.round(lm / melhor.valor * 100) : 0}%)</small></div>
       ${melhor.veredito ? `<span class="pilula ${melhor.veredito}">${ROTULO[melhor.veredito]}</span>` : ""}</div>`;
   } else $("melhor").innerHTML = "";
