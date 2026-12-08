@@ -3,6 +3,7 @@ import AVKit
 import AVFoundation
 import CoreMedia
 import BizuCore
+import UserNotifications
 
 /// Janela flutuante (picture-in-picture): o iPhone não deixa um app desenhar por cima de outro,
 /// então o aviso da oferta vira um "vídeo" de um quadro só, tocado na janelinha que fica sobre a Uber/99.
@@ -58,6 +59,9 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
         // Só a oferta que está na tela agora (no máximo 30 s, caso a leitura pare no meio)
         var aviso = arm.ultimoAviso().flatMap { agora - $0.momento < 30_000 ? $0 : nil }
         let lendo = arm.lendo
+        // A gravação de tela caiu (o iPhone fechou a leitura, ligação, etc.): avisa na hora para ligar de novo
+        if estavaLendo && !lendo && !arm.pausado { avisarQueParou() }
+        estavaLendo = lendo
         // Aceitou ou recusou (a oferta saiu da tela): some na hora e para de falar
         if let a = aviso, let saiu = arm.ofertaSaiuEm(), saiu > a.momento {
             if voz.isSpeaking { voz.stopSpeaking(at: .immediate) }
@@ -72,6 +76,17 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
         enfileirar(img)
     }
     private var ultimaImagem: UIImage?
+    private var estavaLendo = false
+
+    private func avisarQueParou() {
+        let n = UNMutableNotificationContent()
+        n.title = "⚠️ A leitura do Bizu parou"
+        n.body = "Ligue de novo: Central de Controle → segure Gravação de Tela → Bizu → Iniciar Transmissão"
+        n.sound = .default
+        n.interruptionLevel = .timeSensitive
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "leitura-parou", content: n, trigger: nil))
+        if arm.criterios().vozAtiva { falar("Atenção. A leitura do Bizu parou. Ligue a gravação de tela de novo.") }
+    }
     private var ultimaFalada: Int64 = Int64(Date().timeIntervalSince1970 * 1000)   // não fala o que chegou antes de abrir
     private let voz = AVSpeechSynthesizer()
 

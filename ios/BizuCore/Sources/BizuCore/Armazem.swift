@@ -213,7 +213,9 @@ public final class Armazem {
         if let h = try? FileHandle(forWritingTo: u) {
             h.seekToEndOfFile(); h.write(Data(linha.utf8)); try? h.close()
         } else { gravar("diagnostico.txt", linha) }
-        if let t = try? Data(contentsOf: u), t.count > 1_000_000 {
+        // tamanho pelo sistema de arquivos (sem carregar o arquivo); só corta quando passa de 1 MB
+        let tam = (try? FileManager.default.attributesOfItem(atPath: u.path)[.size] as? Int) ?? 0
+        if tam > 1_000_000, let t = try? Data(contentsOf: u) {
             let metade = String(decoding: t.suffix(t.count / 2), as: UTF8.self)
             gravar("diagnostico.txt", metade.split(separator: "\n", maxSplits: 1).last.map(String.init) ?? "")
         }

@@ -29,11 +29,14 @@ final class SampleHandler: RPBroadcastSampleHandler {
         let agora = Date()
         if agora.timeIntervalSince(ultimoPulso) > 4 { armazem.pulso(); ultimoPulso = agora }
         // ~1 quadro/s e um de cada vez
-        guard !lendo, agora.timeIntervalSince(ultimoQuadro) >= 1.0, !armazem.pausado,
+        // pausa conferida a cada 3 s (ler arquivo a cada quadro pesa)
+        if agora.timeIntervalSince(pausaConferidaEm) > 3 { pausadoCache = armazem.pausado; pausaConferidaEm = agora }
+        guard !lendo, agora.timeIntervalSince(ultimoQuadro) >= 1.0, !pausadoCache,
               let pixels = CMSampleBufferGetImageBuffer(buffer) else { return }
         ultimoQuadro = agora
         lendo = true
-        reconhecer(pixels)
+        // A extensão tem pouca memória (~50 MB): solta tudo do quadro antes do próximo
+        autoreleasepool { reconhecer(pixels) }
     }
 
     private func reconhecer(_ pixels: CVPixelBuffer) {
@@ -63,11 +66,14 @@ final class SampleHandler: RPBroadcastSampleHandler {
 
     private static func agoraMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
-    private var ultimoTextoDiag = ""
+    private var ultimoTextoDiag = "", ultimoDiagEm = Date.distantPast
+    private var pausadoCache = false, pausaConferidaEm = Date.distantPast
+    private var criteriosCache: Criterios?, criteriosEm = Date.distantPast
     private var ofertaNaTela = false, quadrosSemOferta = 0
     private var candidato: Double?          // valor novo visto 1 vez com outra oferta na tela (esperando confirmar)
     private func tratar(_ texto: String, _ pixels: CVPixelBuffer) {
-        let c = armazem.criterios()
+        if criteriosCache == nil || Date().timeIntervalSince(criteriosEm) > 5 { criteriosCache = armazem.criterios(); criteriosEm = Date() }
+        let c = criteriosCache!
         let oferta = OfferParser.parse(texto)
         let estavaNaTela = ofertaNaTela
         // Oferta saiu da tela (2 quadros seguidos sem ela, para não confundir com um quadro mal lido)
@@ -82,8 +88,9 @@ final class SampleHandler: RPBroadcastSampleHandler {
                 UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["oferta"])
             }
         }
-        if texto.count > 20, texto != ultimoTextoDiag {   // diário: o que foi lido (só quando a tela muda)
-            ultimoTextoDiag = texto
+        // diário: o que foi lido (quando a tela muda; fora das ofertas, no máximo a cada 4 s — o mapa muda sem parar)
+        if texto.count > 20, texto != ultimoTextoDiag, oferta != nil || Date().timeIntervalSince(ultimoDiagEm) > 4 {
+            ultimoTextoDiag = texto; ultimoDiagEm = Date()
             armazem.diagnostico("TELA " + (oferta != nil ? "[OFERTA] " : "") + String(texto.prefix(600)))
         }
         // Toda tela serve para acompanhar a viagem (não só as ofertas)
