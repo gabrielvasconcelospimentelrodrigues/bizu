@@ -885,8 +885,18 @@ function renderInicio() {
   renderConexao();
   const c = crit, web = !Android;
   const historico = Store.getHistorico();
-  const deHoje = x => new Date(x.ts).toDateString() === new Date().toDateString();
-  const ofertas = historico.filter(x => x.app !== "manual" && deHoje(x));
+  // "Hoje" = o turno: quem roda de noite não perde as corridas de antes da meia-noite.
+  // O turno começa na oferta depois da última pausa de 4 h (no máximo 18 h atrás).
+  const reais = historico.filter(x => x.app !== "manual").sort((p, q) => p.ts - q.ts);
+  const meiaNoite = new Date().setHours(0, 0, 0, 0);
+  let inicio = meiaNoite;
+  if (reais.length && Date.now() - reais[reais.length - 1].ts < 4 * 3600000) {
+    let i = reais.length - 1;
+    while (i > 0 && reais[i].ts - reais[i - 1].ts < 4 * 3600000 && Date.now() - reais[i - 1].ts < 18 * 3600000) i--;
+    inicio = Math.min(meiaNoite, reais[i].ts);
+  }
+  const turno = inicio < meiaNoite;
+  const ofertas = reais.filter(x => x.ts >= inicio);
   const aceitas = ofertas.filter(x => x.status === "aceita");
   const soma = (l, k) => l.reduce((s, x) => s + x[k], 0);
   const fat = soma(aceitas, "valor"), kmA = soma(aceitas, "km"), minA = soma(aceitas, "min");
@@ -916,8 +926,8 @@ function renderInicio() {
   const dataHoje = new Date().toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
   const tile = (rot, v, sub) => `<div class="tile"><span>${rot}</span><b>${v}</b><small>${sub}</small></div>`;
   $("metaDia").innerHTML = `
-    <div class="cab-card"><h3>Hoje</h3><span class="data">${dataHoje}</span></div>
-    <div class="lucro-hoje"><div><span>Lucro de hoje</span><b class="${lucro < 0 ? "t-RUIM" : "t-BOA"}">${r0(lucro)}</b></div>
+    <div class="cab-card"><h3>${turno ? "Seu turno" : "Hoje"}</h3><span class="data">${turno ? "desde " + new Date(inicio).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : dataHoje}</span></div>
+    <div class="lucro-hoje"><div><span>${turno ? "Lucro do turno" : "Lucro de hoje"}</span><b class="${lucro < 0 ? "t-RUIM" : "t-BOA"}">${r0(lucro)}</b></div>
       <div class="par"><div><span>Ganho bruto</span><b>${r0(fat)}</b></div><div><span>Custo das corridas</span><b>${r0(custos)}</b></div></div></div>
     <div class="meta-l"><span>Pagar o dia</span><b>${r0(fat)} de ${r0(meta)}</b></div>
     <div class="barra-meta${falta <= 0 ? " ok" : ""}" role="progressbar" aria-label="Quanto do custo do dia já foi pago" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
