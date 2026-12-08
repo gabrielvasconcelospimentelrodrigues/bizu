@@ -918,17 +918,17 @@ function renderInicio() {
   $("metaDia").innerHTML = `
     <div class="cab-card"><h3>Hoje</h3><span class="data">${dataHoje}</span></div>
     <div class="lucro-hoje"><div><span>Lucro de hoje</span><b class="${lucro < 0 ? "t-RUIM" : "t-BOA"}">${r0(lucro)}</b></div>
-      <div class="par"><div><span>Ganho bruto</span><b>${r0(fat)}</b></div><div><span>Custos</span><b>${r0(custos)}</b></div></div></div>
-    <div class="meta-l"><span>Meta do dia</span><b>${r0(fat)} de ${r0(meta)}</b></div>
-    <div class="barra-meta${falta <= 0 ? " ok" : ""}" role="progressbar" aria-label="Meta do dia" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-    <p class="desc">${falta <= 0 ? `<b class="t-BOA">Custos cobertos!</b> Passou ${r0(-falta)} dos custos de hoje.` : `Faltam ${r0(falta)} pra cobrir os custos de hoje.`}</p>
+      <div class="par"><div><span>Ganho bruto</span><b>${r0(fat)}</b></div><div><span>Custo das corridas</span><b>${r0(custos)}</b></div></div></div>
+    <div class="meta-l"><span>Pagar o dia</span><b>${r0(fat)} de ${r0(meta)}</b></div>
+    <div class="barra-meta${falta <= 0 ? " ok" : ""}" role="progressbar" aria-label="Quanto do custo do dia já foi pago" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+    <p class="desc">${falta <= 0 ? `<b class="t-BOA">Dia pago!</b> Passou ${r0(-falta)} do custo do dia.` : `Seu dia custa ${r0(meta)}: ${r0(fixosDia(c))} do carro (parcela, seguro…) + ${r0(rodagemDia(c))} de combustível e manutenção pra ${dec(c.kmPorDia, 0)} km. Faltam ${r0(falta)} de ganho pra pagar.`}</p>
     ${ml > 0 ? `<div class="meta-l"><span>Sua meta de lucro</span><b>${r0(Math.max(0, lucro))} de ${r0(ml)}</b></div>
     <div class="barra-meta${faltaL <= 0 ? " ok" : ""}" role="progressbar" aria-label="Meta de lucro do dia" aria-valuenow="${Math.round(pctL)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pctL}%"></i></div>
     <p class="desc">${faltaL <= 0 ? `<b class="t-BOA">Meta de lucro batida!</b> 🎉` : `Faltam ${r0(faltaL)} de lucro pra sua meta.`}</p>` : ""}
     <div class="tiles t2">
       ${tile("Aceitas", `${aceitas.length} de ${ofertas.length}`, `${ofertas.length ? Math.round(aceitas.length / ofertas.length * 100) : 0}% das ofertas`)}
       ${tile("R$ por km", kmB ? dec(vB / kmB) : "—", aceitas.length ? "média das aceitas" : "média das ofertas")}
-      ${tile("R$ por hora", minB ? dec(vB / minB * 60, 0) : "—", `${Math.floor(minA / 60)}h${String(minA % 60).padStart(2, "0")} em corridas`)}
+      ${tile("R$ por hora", minB ? dec(vB / minB * 60, 0) : "—", `só o tempo em corrida (${Math.floor(minA / 60)}h${String(minA % 60).padStart(2, "0")})`)}
       ${tile("km rodados", `${dec(kmA, 0)} km`, `custo de ${r0(custos)}`)}
     </div>`;
 
