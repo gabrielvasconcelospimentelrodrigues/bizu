@@ -2,11 +2,13 @@ package com.leitorcorridas
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -68,9 +70,21 @@ class Narrador(ctx: Context) {
         if (pronto) configurar()
     }
     private var tom = runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90) }.getOrNull()
+    private val audio = ctx.getSystemService(AudioManager::class.java)
+    // Abaixa a música/Waze enquanto fala e devolve o volume no fim
+    private val foco = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()).build()
+    private fun soltarFoco() { runCatching { audio?.abandonAudioFocusRequest(foco) } }
 
     private fun configurar() {
         tts.language = Locale("pt", "BR")
+        tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(id: String?) {}
+            override fun onDone(id: String?) = soltarFoco()
+            @Deprecated("API antiga") override fun onError(id: String?) = soltarFoco()
+            override fun onStop(id: String?, interrupted: Boolean) = soltarFoco()
+        })
         tts.setAudioAttributes(
             AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
@@ -94,7 +108,17 @@ class Narrador(ctx: Context) {
     fun falar(texto: String, velocidade: String = "normal", atrasoMs: Long = 0) {
         if (!pronto) return
         tts.setSpeechRate(when (velocidade) { "devagar" -> 0.85f; "rapida" -> 1.35f; else -> 1.05f })
-        handler.postDelayed({ tts.speak(texto, TextToSpeech.QUEUE_FLUSH, null, "oferta") }, atrasoMs)
+        handler.postDelayed({
+            runCatching { audio?.requestAudioFocus(foco) }
+            tts.speak(texto, TextToSpeech.QUEUE_FLUSH, null, "oferta")
+        }, atrasoMs)
+    }
+
+    /** Aceitou, recusou ou pausou: cala na hora (inclusive a fala que ia começar depois do bipe). */
+    fun parar() {
+        handler.removeCallbacksAndMessages(null)
+        if (pronto) runCatching { tts.stop() }
+        soltarFoco()
     }
 
     fun desligar() {

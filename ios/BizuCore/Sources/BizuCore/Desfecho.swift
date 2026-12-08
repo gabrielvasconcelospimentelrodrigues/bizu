@@ -23,7 +23,7 @@ public enum Desfecho {
     public static func telaInicial(_ t: String) -> Bool { reInicio.has(t) }
 
     private static let reViagem = Rx(
-        #"[1-5][.,]\d{1,2}\s*[•·]\s*(Uber\s*X|Comfort|Black|Priority|Flash|Moto|Envios|Uber)\b|(Iniciar|Concluir|Finalizar|Encerrar|Terminar) (a )?(viagem|corrida)|Deslize para (iniciar|concluir|finalizar|encerrar)|Cheguei\b|Chegou ao (local|embarque)|(Buscando|Pegando|Buscar|Pegar|Indo buscar) (o |a )?passageir|Aguardando (o |a )?passageir|Passageir[oa] (a bordo|embarcou)|Rota para o (embarque|destino)|Avali(e|ar) (o |a )?passageir"#,
+        #"[1-5][.,]\d{1,2}\s*[•·]\s*(Uber\s*X|Comfort|Black|Priority|Flash|Moto|Envios|Uber)\b|(Iniciar|Concluir|Finalizar|Encerrar|Terminar) (a )?(viagem|corrida)|Deslize para (iniciar|concluir|finalizar|encerrar)|Cheguei\b|Chegou ao (local|embarque)|(Buscando|Pegando|Buscar|Pegar|Indo buscar) (o |a )?passageir|Aguardando (o |a )?passageir|Passageir[oa] (a bordo|embarcou)|Rota para o (embarque|destino)|Avali(e|ar) (o |a )?passageir|min(utos)? at[ée] o (embarque|destino)|a caminho do (embarque|passageiro|destino)|(Buscando|Pegando|Buscar|Pegar) [A-ZÁÉÍÓÚÂÊÔÃÕ][a-záéíóúâêôãõç]+|Ir at[ée] o (embarque|local)|Embarque em \d|Pagamento em dinheiro|Ligar para (o |a )?passageir|Enviar mensagem|Corrida em andamento"#,
         ignoreCase: true)
     /// Viagem em andamento: "Catia 4,81 • UberX •", "Iniciar viagem", "Concluir viagem"...
     public static func viagemEmAndamento(_ t: String) -> Bool { reViagem.has(t) }
@@ -55,7 +55,12 @@ public enum Desfecho {
         let mesmoValor: Set<String> = semToque ? ["aceita", "interesse", "perdida", "", "recusada"] : ["aceita", "interesse", "perdida"]
         if let l = prontas.last(where: { mesmoValor.contains($0.status) && abs($0.valor - v) < 0.005 }) { return l }
         if !novo { return nil }
-        return prontas.last { $0.status == "aceita" || $0.status == "cancelada" }
+        if let l = prontas.last(where: { $0.status == "aceita" || $0.status == "cancelada" }) { return l }
+        // Valor pago diferente do oferecido (desvio, espera, adicional) e nada marcado como aceita: a oferta
+        // mais recente sem desfecho (ou dada como recusada) com valor até 25% diferente
+        guard semToque, v > 0 else { return nil }
+        let ultimaAceita = linhas.last { $0.status == "aceita" }?.momento ?? 0
+        return prontas.last { ["", "recusada"].contains($0.status) && $0.momento > ultimaAceita && abs($0.valor - v) / v <= 0.25 }
     }
 
     /// Cancelou: a aceita mais recente (últimos 60 min) que ainda não terminou.
@@ -67,7 +72,8 @@ public enum Desfecho {
 /// Acompanha a tela da Uber depois de cada oferta (o iPhone só tem o texto da tela, sem o toque nos botões):
 ///  - oferta nova com outra aguardando → a anterior foi recusada;
 ///  - a tela da viagem apareceu (sem oferta na tela) → a oferta aguardando foi aceita;
-///  - 30 s sem a viagem aparecer → recusada (se depois a Uber mostrar o mesmo valor pago, vira aceita);
+///  - voltou para a tela inicial da Uber → recusada (se depois "Última viagem" mostrar o valor, vira aceita);
+///  - nada disso em 10 min → fica sem desfecho;
 ///  - "Quer cancelar?" seguido da tela inicial, ou "passageiro cancelou" → cancelada;
 ///  - "Última viagem R$ X" → aceita com o valor pago.
 public final class Acompanhamento {
@@ -76,10 +82,13 @@ public final class Acompanhamento {
         public init(_ momento: Int64, _ status: String, _ valorFinal: Double? = nil) { self.momento = momento; self.status = status; self.valorFinal = valorFinal }
     }
 
-    public static let prazoDecisaoMs: Int64 = 30_000
+    /// Sem a tela da viagem nem a tela inicial por 10 min: fica sem desfecho (a pessoa marca, ou "Última viagem" resolve).
+    public static let prazoDecisaoMs: Int64 = 600_000
     public static let cancelandoMs: Int64 = 90_000
 
-    private var pendente: (momento: Int64, desde: Int64)?
+    private var pendente: (momento: Int64, desde: Int64, emViagem: Bool)?
+    private var viagemVistaEm: Int64 = 0
+    private var inicialSeguidas = 0
     private var cancelandoEm: Int64 = 0
     private var canceladaEm: Int64 = 0
     private var ultimaVista: Double?
@@ -91,7 +100,8 @@ public final class Acompanhamento {
     public func novaOferta(momento: Int64, agora: Int64) -> [Marca] {
         var r: [Marca] = []
         if let p = pendente { r.append(Marca(p.momento, "recusada")) }
-        pendente = (momento, agora)
+        // Oferta que chega no meio de uma viagem: a tela da viagem atrás dela não prova o aceite
+        pendente = (momento, agora, agora - viagemVistaEm < 20_000)
         return r
     }
 
@@ -100,10 +110,18 @@ public final class Acompanhamento {
         let texto = bruto.replacingOccurrences(of: "\u{00A0}", with: " ")
         var r: [Marca] = []
 
-        if let p = pendente {
-            if !temOferta && Desfecho.viagemEmAndamento(texto) { r.append(Marca(p.momento, "aceita")); pendente = nil }
-            else if agora - p.desde > Self.prazoDecisaoMs && !temOferta { r.append(Marca(p.momento, "recusada")); pendente = nil }
+        let emViagem = !temOferta && Desfecho.viagemEmAndamento(texto)
+        if let p = pendente, !temOferta {
+            if emViagem && !p.emViagem { r.append(Marca(p.momento, "aceita")); pendente = nil }
+            // Voltou para "Procurando viagens" / "Você está online": não aceitou (no meio da viagem não aparece)
+            else if Desfecho.telaInicial(texto) {
+                inicialSeguidas += 1   // 3 quadros seguidos (~3 s): não é só a passagem de uma tela para outra
+                if inicialSeguidas >= 3 { r.append(Marca(p.momento, "recusada")); pendente = nil }
+            }
+            else if agora - p.desde > Self.prazoDecisaoMs { pendente = nil }
         }
+        if emViagem { viagemVistaEm = agora }
+        if temOferta || !Desfecho.telaInicial(texto) { inicialSeguidas = 0 }
 
         // As marcas acima ainda não estão no histórico: aplica por cima para decidir o resto
         let linhas: () -> [Desfecho.Linha] = {

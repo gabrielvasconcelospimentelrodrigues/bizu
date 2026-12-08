@@ -25,10 +25,15 @@ final class Delegado: NSObject, UIApplicationDelegate, UNUserNotificationCenterD
         centro.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
         // Limpa as ofertas repetidas das versões antigas (a mesma oferta lida várias vezes)
         DispatchQueue.global(qos: .utility).async { Armazem.compartilhado.removerRepetidas() }
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in Comunicados.verificar(agora: true) }
         return true
     }
 
     func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse) async {
+        // Aviso do painel com link: abre no Safari
+        if let s = r.notification.request.content.userInfo["url"] as? String, let u = URL(string: s), s.hasPrefix("https://") {
+            await MainActor.run { UIApplication.shared.open(u) }; return
+        }
         guard let momento = (r.notification.request.content.userInfo["momento"] as? NSNumber)?.int64Value,
               r.actionIdentifier == "aceita" || r.actionIdentifier == "recusada" else { return }
         Armazem.compartilhado.marcar(momento: momento, status: r.actionIdentifier)

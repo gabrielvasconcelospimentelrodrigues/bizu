@@ -61,11 +61,32 @@ final class DesfechoTests: XCTestCase {
         XCTAssertEqual(a.tela("Fulana 4,81 • UberX • Verificado", temOferta: false, historico: { "" }, agora: 41_000), [.init(1, "aceita")])
     }
 
-    func testSemAViagemEmTrintaSegundosRecusa() {
+    func testVoltarParaATelaInicialRecusa() {
         let a = Acompanhamento()
         _ = a.novaOferta(momento: 1, agora: 0)
-        XCTAssertEqual(a.tela("Página inicial", temOferta: false, historico: { "" }, agora: 10_000), [])
-        XCTAssertEqual(a.tela("Página inicial", temOferta: false, historico: { "" }, agora: 31_000), [.init(1, "recusada")])
+        XCTAssertEqual(a.tela("Página inicial", temOferta: false, historico: { "" }, agora: 1_000), [])
+        XCTAssertEqual(a.tela("Página inicial", temOferta: false, historico: { "" }, agora: 2_000), [])
+        XCTAssertEqual(a.tela("Página inicial", temOferta: false, historico: { "" }, agora: 3_000), [.init(1, "recusada")])
+    }
+
+    func testIndoBuscarDepoisDeUmMinutoAindaContaComoAceita() {
+        let a = Acompanhamento()
+        _ = a.novaOferta(momento: 1, agora: 0)
+        XCTAssertEqual(a.tela("Mapa 3 min", temOferta: false, historico: { "" }, agora: 60_000), [])
+        XCTAssertEqual(a.tela("Buscando Catia 4 min até o embarque", temOferta: false, historico: { "" }, agora: 90_000), [.init(1, "aceita")])
+    }
+
+    func testOfertaNoMeioDaViagemNaoViraAceitaPelaTelaDaViagem() {
+        let a = Acompanhamento()
+        XCTAssertEqual(a.tela("Concluir viagem", temOferta: false, historico: { "" }, agora: 0), [])
+        _ = a.novaOferta(momento: 1, agora: 5_000)
+        XCTAssertEqual(a.tela("Concluir viagem", temOferta: false, historico: { "" }, agora: 20_000), [])
+    }
+
+    func testValorPagoDiferenteAchaAOfertaSemDesfecho() {
+        let linhas = [l("21:00", 10.00, 8, "recusada"), l("21:20", 12.00, 10, "")]
+        XCTAssertEqual(Desfecho.quemTerminou(linhas, 13.10, novo: true, agora: hora("21:45"), semToque: true)?.momento, hora("21:20"))
+        XCTAssertNil(Desfecho.quemTerminou(linhas, 30.00, novo: true, agora: hora("21:45"), semToque: true))
     }
 
     func testUltimaViagemGravaOValorPago() {

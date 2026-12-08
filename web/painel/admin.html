@@ -15,7 +15,7 @@
  <div class="card"><h1>Esta conta não é admin</h1><p class="sub" id="naEmail"></p><button class="btn" data-sair>Sair</button></div>
 </div>
 <div class="shell" id="telaPainel" hidden>
-<aside><div class="marca"><img src="img/logo.webp" alt="">Bizu <em>ADMIN</em></div><a href="#geral" data-p="geral">Visão geral</a><a href="#pix" data-p="pix">Pix <span class="badge" id="nPix" hidden></span></a><a href="#online" data-p="online">Online agora <span class="badge" id="nOn" hidden></span></a><a href="#usuarios" data-p="usuarios">Usuários</a><a href="#indicacoes" data-p="indicacoes">Indicações <span class="badge" id="nInd" hidden></span></a><a href="#config" data-p="config">Configurações</a><a href="#planos" data-p="planos">Planos e cupons</a><a href="#suporte" data-p="suporte">Suporte</a><a href="#falhas" data-p="falhas">Cobranças com falha</a><a href="#" data-sair class="sair">Sair</a></aside>
+<aside><div class="marca"><img src="img/logo.webp" alt="">Bizu <em>ADMIN</em></div><a href="#geral" data-p="geral">Visão geral</a><a href="#pix" data-p="pix">Pix <span class="badge" id="nPix" hidden></span></a><a href="#online" data-p="online">Online agora <span class="badge" id="nOn" hidden></span></a><a href="#usuarios" data-p="usuarios">Usuários</a><a href="#indicacoes" data-p="indicacoes">Indicações <span class="badge" id="nInd" hidden></span></a><a href="#avisos" data-p="avisos">Avisos aos clientes</a><a href="#config" data-p="config">Configurações</a><a href="#planos" data-p="planos">Planos e cupons</a><a href="#suporte" data-p="suporte">Suporte</a><a href="#falhas" data-p="falhas">Cobranças com falha</a><a href="#" data-sair class="sair">Sair</a></aside>
 <main>
 <div class="aviso" id="aviso" hidden></div>
 <section id="geral"><h1>Visão geral</h1><p class="sub">Como está o Bizu hoje. <button class="btn mini" data-recarregar>Atualizar</button></p>
@@ -44,6 +44,18 @@
 <section id="indicacoes" hidden><h1>Indicações</h1><p class="sub">Quem indicou alguém pelo código do app. Quando o indicado faz o <b>primeiro pagamento</b>, a indicação fica <b>a pagar</b>: mande o Pix para a chave do motorista e marque como paga.</p>
  <div class="barra"><label class="chk"><input type="checkbox" id="indTodos"> Mostrar todas (cadastradas, pagas e canceladas)</label></div>
  <div class="card"><table><thead><tr><th>Quem indicou</th><th>Chave Pix</th><th>Indicado</th><th>Valor</th><th></th></tr></thead><tbody id="tabI"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div></section>
+<section id="avisos" hidden><h1>Avisos aos clientes</h1><p class="sub">Escreva uma vez e mande como <b>notificação no app</b> e/ou <b>e-mail</b>. No app, o aviso chega em até 10 minutos para quem está com o Bizu ligado (e na hora em que a pessoa abre o app); vale por 7 dias.</p>
+ <form id="fAviso" class="card form-cupom">
+  <label class="largo">Título<input id="avTitulo" required maxlength="80" placeholder="Ex.: Novidade no Bizu"></label>
+  <label class="largo">Texto<textarea id="avCorpo" required maxlength="600" rows="4" placeholder="O que você quer contar"></textarea></label>
+  <label class="largo">Link (opcional)<input id="avUrl" type="url" placeholder="https://bizu.site/..." pattern="https://.*"></label>
+  <label>Para quem<select id="avPublico"><option value="todos">Todos</option><option value="teste">Em teste grátis</option><option value="assinantes">Assinantes</option><option value="vencidos">Teste acabou</option></select></label>
+  <label class="chk"><input type="checkbox" id="avApp" checked> Notificação no app</label>
+  <label class="chk"><input type="checkbox" id="avEmail"> E-mail</label>
+  <p class="sub largo" id="avConta" style="margin:0"></p>
+  <button class="btn p" type="submit">Enviar aviso</button><span class="sub" id="avEstado"></span>
+ </form>
+ <div class="card"><h2>Enviados</h2><table><thead><tr><th>Quando</th><th>Aviso</th><th>Para</th><th>Canais</th><th></th></tr></thead><tbody id="tabAv"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div></section>
 <section id="config" hidden><h1>Configurações</h1><p class="sub">Valem para todo o Bizu: site, app e painel.</p>
  <form id="fConfig" class="card form-cupom">
   <h2 class="largo" style="margin:0">Teste grátis</h2>
@@ -470,6 +482,50 @@ function desenharOnline() {
 $("onAtualizar").onclick = carregarOnline;
 $("onJanela").onchange = carregarOnline;
 
+/* ===== avisos aos clientes ===== */
+const PUBLICO = { todos: "Todos", teste: "Em teste", assinantes: "Assinantes", vencidos: "Teste acabou" };
+// E-mail: quem entra em cada público (assinante = pagou no site; quem assina pela loja ainda não aparece aqui)
+const doPublico = p => dados.usuarios.filter(u => u.email && u.sit !== "Suspenso" &&
+  (p === "todos" || (p === "teste" && u.sit === "Em teste") || (p === "assinantes" && u.sit === "Pago (Pix)") || (p === "vencidos" && u.sit === "Teste acabou")));
+function contarAviso() {
+  const n = doPublico($("avPublico").value).length;
+  $("avConta").textContent = $("avEmail").checked ? `O e-mail vai para ${n} ${n === 1 ? "pessoa" : "pessoas"}.` : "";
+}
+["avPublico", "avEmail"].forEach(id => $(id).onchange = contarAviso);
+async function carregarAvisos() {
+  try {
+    const L = await rpc("admin_comunicados") || [];
+    $("tabAv").innerHTML = L.map(c => `<tr><td>${esc(dm(c.criado))}</td><td><b>${esc(c.titulo)}</b><br><small style="color:var(--sub)">${esc(c.corpo)}</small></td><td>${esc(PUBLICO[c.publico] || c.publico)}</td>
+      <td>${[c.no_app ? "App" : "", c.por_email ? `E-mail (${esc(c.emails)})` : ""].filter(Boolean).join(" · ")}</td><td><button class="btn mini perigo" data-apagar-av="${esc(c.id)}">Apagar</button></td></tr>`).join("")
+      || '<tr><td colspan="5" style="color:var(--sub)">Nenhum aviso ainda.</td></tr>';
+  } catch (e) { if (e instanceof ErroSessao) return tratarErro(e); $("tabAv").innerHTML = `<tr><td colspan="5">Não consegui carregar: ${esc(e.message)}</td></tr>`; }
+}
+$("tabAv").onclick = async e => {
+  const b = e.target.closest("[data-apagar-av]"); if (!b) return;
+  if (!confirm("Apagar este aviso? Quem ainda não recebeu no app não vai receber mais. E-mails já enviados não voltam.")) return;
+  try { await rpc("admin_apagar_comunicado", { p_id: +b.dataset.apagarAv }); carregarAvisos(); } catch (e) { tratarErro(e, "Apagar"); }
+};
+$("fAviso").onsubmit = async e => {
+  e.preventDefault();
+  const titulo = $("avTitulo").value.trim(), corpo = $("avCorpo").value.trim(), url = $("avUrl").value.trim(), publico = $("avPublico").value;
+  const app = $("avApp").checked, email = $("avEmail").checked;
+  if (!app && !email) return alert("Escolha pelo menos um canal: app ou e-mail.");
+  const emails = email ? doPublico(publico).map(u => u.email) : [];
+  if (!confirm(`Enviar "${titulo}" para ${PUBLICO[publico]}${app ? " no app" : ""}${email ? `${app ? " e" : ""} por e-mail (${emails.length})` : ""}?`)) return;
+  $("avEstado").textContent = "Enviando…";
+  try {
+    const id = await rpc("admin_enviar_comunicado", { p_titulo: titulo, p_corpo: corpo, p_url: url || null, p_publico: publico, p_app: app, p_email: email });
+    let msg = app ? "Aviso no app publicado." : "";
+    if (email && emails.length) {
+      const r = await fetch(`${SB_URL}/functions/v1/enviar-comunicado`, { method: "POST", headers: { apikey: SB_CHAVE, authorization: "Bearer " + await token(), "content-type": "application/json" },
+        body: JSON.stringify({ id, titulo, corpo, url: url || null, emails }) });
+      const j = await r.json().catch(() => ({}));
+      msg += r.ok ? ` E-mails enviados: ${j.enviados}${j.falhas && j.falhas.length ? ` (falhas: ${j.falhas.length})` : ""}.` : ` E-mail não saiu: ${j.erro || "erro " + r.status}.`;
+    }
+    $("avEstado").textContent = msg.trim(); $("fAviso").reset(); $("avApp").checked = true; contarAviso(); carregarAvisos();
+  } catch (e) { $("avEstado").textContent = ""; tratarErro(e, "Enviar aviso"); }
+};
+
 /* ===== navegação ===== */
 const secs = [...document.querySelectorAll("main section")], abas = [...document.querySelectorAll("aside a[data-p]")];
 function ir() {
@@ -478,6 +534,7 @@ function ir() {
   if (!secs.some(s => s.id === alvo)) alvo = h = "geral";
   secs.forEach(s => s.hidden = s.id !== alvo); abas.forEach(a => a.classList.toggle("on", a.dataset.p === h));
   if (alvo === "online") carregarOnline();
+  if (alvo === "avisos") { carregarAvisos(); contarAviso(); }
 }
 addEventListener("hashchange", () => { ir(); scrollTo(0, 0); });
 

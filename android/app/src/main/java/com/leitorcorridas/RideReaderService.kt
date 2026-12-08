@@ -185,6 +185,7 @@ class RideReaderService : AccessibilityService() {
         if (status == "aceita") iniciarBarra(p.momento)
         if (status == "interesse") interesses[p.momento] = System.currentTimeMillis()
         if (decidiu) {
+            narrador.parar()
             val c = criterios()
             if ((pegou && c.fecharAoAceitar) || (status == "recusada" && c.fecharAoRecusar)) overlay.esconder()
         }
@@ -339,6 +340,7 @@ class RideReaderService : AccessibilityService() {
     private fun processar(pacote: String, texto: String) {
         if (destruido) return
         Presenca.manter(this)
+        Comunicados.verificar(this)
         // Mesmo pausado, acompanha a viagem que já estava em andamento (aceite, cancelamento e valor pago)
         if (pacote == PACOTE_UBER) runCatching { acompanharUber(texto) }
             .onFailure { Diagnostico.log(this, "ERRO ao acompanhar a viagem: $it") }
@@ -424,7 +426,10 @@ class RideReaderService : AccessibilityService() {
     }
 
     /** "Pausar" no Início: some com o cartão que estiver na tela. */
-    fun esconderCartao() { if (::overlay.isInitialized) handler.post { overlay.esconder() } }
+    fun esconderCartao() {
+        if (::narrador.isInitialized) handler.post { narrador.parar() }
+        if (::overlay.isInitialized) handler.post { overlay.esconder() }
+    }
 
     /**
      * Mostra o cartão (e toca o áudio) com uma oferta de exemplo — botão "Ver exemplo" no app.

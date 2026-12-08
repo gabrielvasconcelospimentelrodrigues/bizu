@@ -884,3 +884,74 @@ begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+
+-- ===== Avisos para os clientes: o admin escreve no painel e o Bizu entrega como notificação no app e/ou por e-mail =====
+-- O app pergunta de tempos em tempos (comunicados_novos) e mostra a notificação; o e-mail sai pela Edge Function enviar-comunicado.
+create table if not exists public.comunicados (
+  id        bigint generated always as identity primary key,
+  titulo    text not null check (char_length(titulo) between 1 and 80),
+  corpo     text not null check (char_length(corpo) between 1 and 600),
+  url       text check (url is null or url ~ '^https://'),
+  publico   text not null default 'todos' check (publico in ('todos', 'teste', 'assinantes', 'vencidos')),
+  no_app    boolean not null default true,
+  por_email boolean not null default false,
+  emails    int not null default 0,
+  criado    timestamptz not null default now()
+);
+alter table public.comunicados enable row level security;   -- sem políticas: só pelas funções
+
+create or replace function public.admin_enviar_comunicado(p_titulo text, p_corpo text, p_url text, p_publico text, p_app boolean, p_email boolean)
+returns bigint language plpgsql security definer set search_path = public as $$
+declare novo bigint;
+begin
+  perform public.admin_checar();
+  insert into public.comunicados (titulo, corpo, url, publico, no_app, por_email)
+  values (trim(p_titulo), trim(p_corpo), nullif(trim(coalesce(p_url, '')), ''), p_publico, p_app, p_email) returning id into novo;
+  return novo;
+end $$;
+
+create or replace function public.admin_comunicados() returns setof public.comunicados
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  return query select * from public.comunicados order by id desc limit 100;
+end $$;
+
+create or replace function public.admin_apagar_comunicado(p_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  delete from public.comunicados where id = p_id;
+end $$;
+
+-- Quantos e-mails saíram (gravado pela Edge Function, que roda com a sessão do admin)
+create or replace function public.admin_contar_emails(p_id bigint, p_n int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  update public.comunicados set emails = emails + greatest(p_n, 0) where id = p_id;
+end $$;
+
+do $$ declare f text; begin
+  foreach f in array array['admin_enviar_comunicado(text, text, text, text, boolean, boolean)', 'admin_comunicados()',
+    'admin_apagar_comunicado(bigint)', 'admin_contar_emails(bigint, int)'] loop
+    execute format('revoke all on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
+
+-- O app pergunta: "tem aviso novo depois do id X para quem está em <estado>?" (teste | ativa | cancelada | falha | vencida | nenhuma).
+-- Os avisos não são segredo; só os dos últimos 7 dias, no máximo 3 por vez.
+create or replace function public.comunicados_novos(p_desde bigint, p_estado text)
+returns table (id bigint, titulo text, corpo text, url text, criado timestamptz)
+language sql stable security definer set search_path = public as $$
+  select c.id, c.titulo, c.corpo, c.url, c.criado from public.comunicados c
+   where c.no_app and c.id > coalesce(p_desde, 0) and c.criado > now() - interval '7 days'
+     and (c.publico = 'todos'
+       or (c.publico = 'teste' and p_estado = 'teste')
+       or (c.publico = 'assinantes' and p_estado in ('ativa', 'cancelada', 'falha'))
+       or (c.publico = 'vencidos' and p_estado in ('vencida', 'nenhuma')))
+   order by c.id limit 3;
+$$;
+revoke all on function public.comunicados_novos(bigint, text) from public;
+grant execute on function public.comunicados_novos(bigint, text) to anon, authenticated;

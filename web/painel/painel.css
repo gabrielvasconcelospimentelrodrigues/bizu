@@ -38,3 +38,4 @@ aside a.sair { margin-top:auto; color:#FFC9CB; }
 .card.avisos { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
 #fConfig .largo { grid-column:1 / -1; } #fConfig .chk { display:flex; gap:8px; align-items:center; padding-bottom:10px; }
 #fConfig button[type=submit] { white-space:nowrap; }
+textarea { border:1px solid var(--line); border-radius:12px; padding:10px 14px; font:inherit; background:#fff; color:var(--txt); resize:vertical; } #fAviso label { display:flex; flex-direction:column; gap:6px; } #fAviso .largo { grid-column:1 / -1; } #fAviso .chk { flex-direction:row; gap:8px; padding-bottom:10px; }

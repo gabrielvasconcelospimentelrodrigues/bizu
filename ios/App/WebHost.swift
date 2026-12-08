@@ -109,6 +109,7 @@ final class Ponte: NSObject, WKScriptMessageHandler {
             arm.definirCidade(d["v"] as? String ?? "")
             if let c = arm.cidade { BairrosDoMapa.baixarSePrecisar(cidade: c, arm) }
         case "pausar": arm.pausar(d["v"] as? Bool ?? false)
+        case "estadoAssinatura": Comunicados.guardarEstado(d["v"] as? String ?? "nenhuma"); Comunicados.verificar(agora: true)
         case "copiarTexto": UIPasteboard.general.string = d["v"] as? String
         case "pedirNotificacoes":
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
@@ -146,9 +147,12 @@ final class Ponte: NSObject, WKScriptMessageHandler {
             n.body = tipo == "regiao" ? "📍 Destino num bairro que você marcou\nLucro ~R$ 12,10" : "Vale a pena! Corrida boa e perto.\nLucro ~R$ 12,10"
             n.sound = .default
             centro.add(UNNotificationRequest(identifier: "exemplo", content: n, trigger: nil))
-            Armazem.compartilhado.salvarUltimoAviso(titulo: n.title, corpo: n.body, veredito: "BOA",
-                                                     fala: "Exemplo do Bizu. Corrida boa. 2 reais e 26 por quilômetro.",
-                                                     dados: Ponte.dadosDeExemplo(tipo))
+            // A fala do exemplo segue os seus ajustes de voz (desligada = não fala)
+            let arm = Armazem.compartilhado, c = arm.criterios()
+            let o = RideOffer(valor: 18.5, kmBusca: 1.4, minBusca: 4, kmViagem: 6.8, minViagem: 14, destino: "Centro", categoria: "UberX")
+            let av = RideEvaluator.avaliar(o, c)
+            let fala = FraseVoz.deveFalar(av, c) ? "Exemplo do Bizu. " + FraseVoz.montar(o, av, c, bairroDestino: "Centro") : ""
+            arm.salvarUltimoAviso(titulo: n.title, corpo: n.body, veredito: "BOA", fala: fala, dados: Ponte.dadosDeExemplo(tipo))
             DispatchQueue.main.async { JanelaFlutuante.shared.abrir() }
         }
     }
@@ -247,6 +251,7 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         iniciarAssinatura: (plano, dias, cupom) => envia("iniciarAssinatura", { plano, dias, cupom }),
         restaurarCompra: () => envia("restaurarCompra"),
         abrirAssinaturasPlay: () => envia("abrirAssinaturasApple"),
+        guardarEstadoAssinatura: (v) => envia("estadoAssinatura", { v }),
       };
     })();
     """#

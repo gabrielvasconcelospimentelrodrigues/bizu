@@ -32,6 +32,7 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
         // "Tocando" sem tirar o som de outros apps (música, Waze)
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
+        voz.delegate = self
         vista.camada.videoGravity = .resizeAspect
         let c = AVPictureInPictureController(contentSource: .init(sampleBufferDisplayLayer: vista.camada, playbackDelegate: self))
         c.delegate = self
@@ -57,6 +58,7 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
 
     // ===== Desenho =====
     private func desenhar(forcar: Bool) {
+        Comunicados.verificar()
         let agora = Int64(Date().timeIntervalSince1970 * 1000)
         // Só a oferta que está na tela agora (no máximo 30 s, caso a leitura pare no meio)
         var aviso = arm.ultimoAviso().flatMap { agora - $0.momento < 30_000 ? $0 : nil }
@@ -70,7 +72,11 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
             ultimaFalada = Swift.max(ultimaFalada, a.momento)
             aviso = nil
         }
-        if let a = aviso, a.momento > ultimaFalada { ultimaFalada = a.momento; falar(a.fala) }
+        // Fala só oferta fresca (até 8 s) e confere a voz de novo (pode ter sido desligada depois da leitura)
+        if let a = aviso, a.momento > ultimaFalada {
+            ultimaFalada = a.momento
+            if agora - a.momento < 8_000 && arm.criterios().vozAtiva { falar(a.fala) }
+        }
         let chave = "\(aviso?.momento ?? 0)|\(lendo)|\(arm.pausado)"
         // mesmo quadro de novo a cada segundo mantém o "vídeo" vivo; redesenha só quando muda
         guard let img = forcar || chave != ultimoDesenho ? imagem(aviso, lendo: lendo) : ultimaImagem else { return }
@@ -295,4 +301,17 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
     func pictureInPictureControllerIsPlaybackPaused(_ c: AVPictureInPictureController) -> Bool { false }
     func pictureInPictureController(_ c: AVPictureInPictureController, didTransitionToRenderSize s: CMVideoDimensions) {}
     func pictureInPictureController(_ c: AVPictureInPictureController, skipByInterval i: CMTime, completion: @escaping () -> Void) { completion() }
+}
+
+/// Terminou (ou cortou) a fala: devolve o volume da música e do Waze (sem isso ficavam baixos até fechar o app).
+extension JanelaFlutuante: AVSpeechSynthesizerDelegate {
+    private func soltarAudio() {
+        guard !voz.isSpeaking else { return }
+        let s = AVAudioSession.sharedInstance()
+        try? s.setActive(false, options: .notifyOthersOnDeactivation)
+        try? s.setCategory(.playback, mode: .moviePlayback, options: [.mixWithOthers])
+        try? s.setActive(true)
+    }
+    func speechSynthesizer(_ v: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { DispatchQueue.main.async { self.soltarAudio() } }
+    func speechSynthesizer(_ v: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) { DispatchQueue.main.async { self.soltarAudio() } }
 }

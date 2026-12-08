@@ -37,7 +37,7 @@
   const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const fmt = ts => new Date(ts).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "");
   const ler = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { estado: "nenhuma" }; } catch { return { estado: "nenhuma" }; } };
-  const gravar = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+  const gravar = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} try { B && B.guardarEstadoAssinatura && B.guardarEstadoAssinatura(s.estado || "nenhuma"); } catch {} };
   const dias = ts => Math.max(0, Math.ceil((ts - Date.now()) / DIA));
   const plural = n => n + (n === 1 ? " dia" : " dias");
   const nomePlano = p => p === "anual" ? "Bizu anual" : "Bizu mensal";
@@ -295,5 +295,6 @@
   document.addEventListener("bizu-intro-fim", ofertar);
   window.bizuAssinatura = { abrir, ler };
   verificar();
+  try { B && B.guardarEstadoAssinatura && B.guardarEstadoAssinatura(ler().estado || "nenhuma"); } catch {}
   if (!document.getElementById("splash") && !document.getElementById("onb")) ofertar();
 })();

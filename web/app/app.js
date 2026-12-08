@@ -1,6 +1,8 @@
 // ===== Armazenamento: usa o app Android se existir, senão o navegador =====
 const Android = window.Android; // injetado pelo MainActivity (WebView) ou, no iPhone, pelo shim do app iOS
 const IOS = window.BIZU_PLATAFORMA === "ios";
+// iPhone: o aviso toca o som da notificação; bipe por cor e vibração não existem lá
+if (IOS) document.addEventListener("DOMContentLoaded", () => ["somAtivo", "vibrar"].forEach(id => { const e = document.getElementById(id); if (e) e.closest("label").hidden = true; }));
 
 // Mesmos padrões do Criterios (RideEvaluator.kt). 0 = alerta desligado.
 const PADRAO = {
@@ -78,7 +80,7 @@ const Store = {
 function historicoDoCsv(texto) {
   return String(texto || "").trim().split("\n").filter(Boolean).map(l => {
     const [ts, valor, km, min, veredito, app, status, final, categoria, , , , bairroDestino, bairroEmbarque] = l.trim().split(";");
-    const pago = final ? +final : +valor;
+    const pago = final !== undefined && final !== "" && Number.isFinite(+final) ? +final : +valor;
     return { ts: +ts, valor: pago, oferta: +valor, km: +km, min: +min, veredito, app: app || "uber", status: status || "", categoria: categoria || "",
       bairroDestino: bairroDestino || "", bairroEmbarque: bairroEmbarque || "" };
   }).filter(h => h.ts > 0 && h.valor >= 0);
@@ -638,7 +640,7 @@ function renderPrevCrit() {
 function renderComoSoa() {
   const o = { valor: 22.4, kmBusca: 1.2, minBusca: 4, kmViagem: 8.9, minViagem: 19 };
   const a = avaliar(o, crit);
-  $("comoSoa").textContent = crit.vozAtiva ? fraseVoz(a, o.valor, crit) : "A voz está desligada. Só toca o bipe" + (crit.somAtivo ? "." : ", e ele também está desligado.");
+  $("comoSoa").textContent = crit.vozAtiva ? fraseVoz(a, o.valor, crit) : IOS ? "A voz está desligada. Só toca o som da notificação." : "A voz está desligada. Só toca o bipe" + (crit.somAtivo ? "." : ", e ele também está desligado.");
 }
 
 $("btnExemplo").onclick = () => {
@@ -726,7 +728,7 @@ function renderAjustes() {
       const onde = { destino: "olha o destino", embarque: "olha o embarque", ambos: "olha destino e embarque" }[c.regiaoOnde] || "";
       return ev || pr ? `${ev ? `${ev} ${ev === 1 ? "evitada" : "evitadas"}` : ""}${ev && pr ? " · " : ""}${pr ? `${pr} ${pr === 1 ? "preferida" : "preferidas"}` : ""} · ${onde}` : "Nenhum bairro marcado";
     })(), () => mostrarSub("regioes")]] : []),
-    ["audio", "Áudio", c.vozAtiva ? `${c.somAtivo ? "Som e voz ligados" : "Voz ligada"} · ${{ todas: "fala todas", boasMedias: "fala boas e médias", boas: "fala só as boas" }[c.vozFiltro]}` : c.somAtivo ? "Só o bipe" : "Desligado", () => mostrarSub("audio")],
+    ["audio", "Áudio", c.vozAtiva ? `${c.somAtivo && !IOS ? "Som e voz ligados" : "Voz ligada"} · ${{ todas: "fala todas", boasMedias: "fala boas e médias", boas: "fala só as boas" }[c.vozFiltro]}` : c.somAtivo && !IOS ? "Só o bipe" : "Desligado", () => mostrarSub("audio")],
     ...(window.Bizu?.indicacaoAtiva?.() ? [["indica", `Indique e ganhe ${window.Bizu.indicacaoValor()}`, "Ganhe em dinheiro por cada motorista que assinar", () => window.Bizu.abrirIndicacao()]] : []),
     ["dados", "Prints e diagnóstico", `${c.capturaAutomatica ? "Salvar print de cada oferta" : "Prints desligados"} · enviar diagnóstico`, () => mostrarSub("dados")],
   );
@@ -951,7 +953,7 @@ function renderInicio() {
     <div class="tiles t2">
       ${tile("Aceitas", `${aceitas.length} de ${ofertas.length}`, `${ofertas.length ? Math.round(aceitas.length / ofertas.length * 100) : 0}% das ofertas`)}
       ${tile("R$ por km", kmB ? dec(vB / kmB) : "—", aceitas.length ? "média das aceitas" : "média das ofertas")}
-      ${tile("R$ por hora", minB ? dec(vB / minB * 60, 0) : "—", `só o tempo em corrida (${Math.floor(minA / 60)}h${String(minA % 60).padStart(2, "0")})`)}
+      ${tile("R$ por hora", minB ? dec(vB / minB * 60, 0) : "—", `só o tempo em corrida (${Math.floor(minB / 60)}h${String(minB % 60).padStart(2, "0")}${aceitas.length ? "" : ", das ofertas"})`)}
       ${tile("km rodados", `${dec(kmA, 0)} km`, `custo de ${r0(custos)}`)}
     </div>`;
 

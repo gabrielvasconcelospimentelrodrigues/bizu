@@ -56,6 +56,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         web.evaluateJavascript("typeof atualizarStatus==='function'&&atualizarStatus()", null)
+        Comunicados.verificar(this, agora = true)
     }
 
     /** Volta do seletor de arquivos ("Restaurar backup"). */
@@ -285,6 +286,10 @@ class Ponte(private val ctx: Context) {
 
     @JavascriptInterface
     fun temChavePresenca(): Boolean = Presenca.temChave(ctx)
+
+    /** Estado da assinatura (teste, ativa, vencida...) para escolher quais avisos do painel chegam. */
+    @JavascriptInterface
+    fun guardarEstadoAssinatura(estado: String) = Comunicados.guardarEstado(ctx, estado)
 
     /** Exemplo da barra da corrida (Ajustes → Cartão). false se a leitura de tela estiver desligada. */
     @JavascriptInterface
