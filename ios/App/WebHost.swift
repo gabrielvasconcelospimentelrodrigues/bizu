@@ -20,6 +20,7 @@ struct WebHost: UIViewRepresentable {
         web.scrollView.bounces = false
         if #available(iOS 16.4, *) { web.isInspectable = true }
         p.web = web
+        web.navigationDelegate = p; web.uiDelegate = p
         // O XcodeGen copia a pasta web/app com o nome real ("app"); "www" fica como reserva
         if let index = ["app", "www"].lazy.compactMap({ Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: $0) }).first {
             web.loadFileURL(index, allowingReadAccessTo: index.deletingLastPathComponent())
@@ -37,6 +38,20 @@ struct WebHost: UIViewRepresentable {
         return caixa
     }
     func updateUIView(_ v: UIView, context: Context) {}
+}
+
+/// Links de fora (termos, privacidade, WhatsApp...) abrem no Safari / no app certo, não dentro do Bizu.
+extension Ponte: WKNavigationDelegate, WKUIDelegate {
+    private func externo(_ u: URL?) -> Bool {
+        guard let u, let esq = u.scheme?.lowercased(), esq != "file", esq != "bizu-print", esq != "about" else { return false }
+        UIApplication.shared.open(u); return true
+    }
+    func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        decisionHandler(a.targetFrame?.isMainFrame == true && externo(a.request.url) ? .cancel : .allow)
+    }
+    func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures f: WKWindowFeatures) -> WKWebView? {
+        _ = externo(a.request.url); return nil   // target=_blank / window.open
+    }
 }
 
 /// Equivale ao `Ponte` do MainActivity.kt. No Android as chamadas são síncronas; aqui o JS lê de um

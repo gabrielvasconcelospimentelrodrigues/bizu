@@ -11,11 +11,11 @@
   const CFGA = window.BIZU_CONFIG || {};
   const OBRIGATORIO = !!(SERVIDOR || (CFGA.supabaseUrl && CFGA.supabaseChave));
   const DIAS_TESTE = 7, CARENCIA = 3;
-  const PRECO = { mensal: 10.90, anual: 118.80 };
   const DIA = 864e5, KEY = "bizuAssinatura", VISTA = "bizuOfertaVista";
   const B = window.Android;
   // iPhone: a compra e a cobrança são da App Store (StoreKit); não mostramos Pix nem cupom do Bizu (regra da Apple).
   const IOS = window.BIZU_PLATAFORMA === "ios", LOJA = IOS ? "App Store" : "Google Play";
+  const PRECO = { mensal: 10.90, anual: IOS ? 118.90 : 118.80 };   // a App Store não tem R$ 118,80
   const api = (caminho, corpo) => {
     const h = { "content-type": "application/json" }; let t = ""; try { t = localStorage.getItem("bizuSessao") || ""; } catch {}
     if (t) h.authorization = "Bearer " + t;
@@ -80,7 +80,8 @@
           <div class="passo-t"><i style="background:#6F2DCD"></i><div><b>${fmt(fim)}</b><span>${cobra}</span></div></div></div>
         ${ctx.cupomAberto ? `<div class="campo-as"><input id="inCupom" aria-label="Código do cupom" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off"><button class="sec" style="padding:0 18px" data-a="cupom-ok">Aplicar</button></div>${ctx.erro ? `<p class="erro-as" role="alert">${String(ctx.erro).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";")}</p>` : ""}` : ""}
         <button class="cta" data-a="pagar">Começar ${d} dias grátis</button>
-        <p class="mini">Cobrança pela ${LOJA}. Cancele quando quiser em Assinaturas.</p>
+        <p class="mini">Cobrança pela ${LOJA}. ${IOS ? `A assinatura renova sozinha (${brl(PRECO.mensal)} por mês ou ${brl(PRECO.anual)} por ano) até você cancelar, pelo menos 24 h antes do fim do período, em Ajustes → Apple ID → Assinaturas.` : "Cancele quando quiser em Assinaturas."}</p>
+        ${IOS ? '<p class="mini"><a href="https://bizu.site/termos" target="_blank" rel="noopener">Termos de uso</a> · <a href="https://bizu.site/privacidade" target="_blank" rel="noopener">Política de privacidade</a></p>' : ""}
         <div class="linhas">${IOS ? "" : `<button class="link" data-a="cupom">${ctx.cupom ? "Trocar cupom" : "Tem um cupom?"}</button>`}<button class="link" data-a="restaurar">Restaurar compra</button>
         ${ENFORCAR || OBRIGATORIO ? "" : '<button class="link" data-a="fechar">Agora não</button>'}</div></div></div>`;
     },
