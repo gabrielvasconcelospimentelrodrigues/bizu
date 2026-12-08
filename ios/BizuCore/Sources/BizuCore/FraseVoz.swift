@@ -2,11 +2,17 @@ import Foundation
 
 /// Frase falada da oferta: igual ao FraseVoz.kt do Android e ao fraseVoz do app.js.
 public enum FraseVoz {
-    public static func montar(_ o: RideOffer, _ a: Avaliacao, _ c: Criterios, regiao: [AlertaRegiao] = []) -> String {
+    public static func montar(_ o: RideOffer, _ a: Avaliacao, _ c: Criterios, regiao: [AlertaRegiao] = [],
+                              bairroDestino: String? = nil) -> String {
         var partes = [a.veredito == .boa ? "Corrida boa." : a.veredito == .media ? "Atenção." : "Corrida ruim."]
         if let r = regiao.first {
             let lugar = r.onde == "destino" ? "Destino" : "Embarque"
-            partes.append(r.tipo == "evitar" ? "\(lugar) em região que você evita." : "\(lugar) em região preferida.")
+            partes.append(r.tipo == "evitar" ? "\(lugar) em região que você evita: \(r.bairro)." : "\(lugar) em região preferida: \(r.bairro).")
+        }
+        // Bairro do destino (se a região já falou o destino, não repete)
+        if let b = bairroDestino?.trimmingCharacters(in: .whitespaces), !b.isEmpty,
+           !regiao.contains(where: { $0.onde == "destino" }) {
+            partes.append("Destino: \(b).")
         }
         if c.vozValor { partes.append("\(reais(o.valor)).") }
         if c.vozKm { partes.append("\(reais(a.porKm)) por quilômetro.") }

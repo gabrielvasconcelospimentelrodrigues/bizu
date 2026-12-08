@@ -173,7 +173,8 @@ final class SampleHandler: RPBroadcastSampleHandler {
         if c.mostrarLucro { corpo.append("Lucro ~R$ " + String(format: "%.2f", a.lucroEstimado).replacingOccurrences(of: ".", with: ",")) }
         n.body = corpo.joined(separator: "\n")
         armazem.salvarUltimoAviso(titulo: n.title, corpo: n.body, veredito: "\(a.veredito)".uppercased(),
-                                  fala: FraseVoz.deveFalar(a, c) ? FraseVoz.montar(o, a, c, regiao: regiao) : "",
+                                  fala: FraseVoz.deveFalar(a, c) ? FraseVoz.montar(o, a, c, regiao: regiao,
+                                                                                   bairroDestino: Regioes.bairro(o.destino, cidade: armazem.cidade)) : "",
                                   dados: Self.dadosDoCard(o, a, c, app: app, regiao: regiao))
         n.sound = .default
         n.interruptionLevel = .timeSensitive          // fura o modo Foco; precisa da capability Time Sensitive
