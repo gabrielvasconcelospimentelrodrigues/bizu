@@ -1,4 +1,6 @@
-// Bizu — assinatura: 7 dias grátis, depois R$ 10,90/mês ou R$ 118,80/ano (R$ 9,90/mês).
+// Bizu — assinatura: 7 dias grátis, depois R$ 10,90/mês ou R$ 118,80/ano (iPhone: R$ 118,90).
+// REGRA: no app só se paga pela loja (Google Play / App Store). Pix e cartão só existem no site (bizu.site),
+// e o app nunca manda ninguém pagar lá. Quem pagou no site entra com a conta e fica liberado (pagoAte).
 // ATENÇÃO: a cobrança real (Google Play Billing) ainda não está ligada. Enquanto não existir a ponte
 // Android.iniciarAssinatura(plano, dias, cupom), tudo é SIMULADO no aparelho (localStorage) e o app
 // NÃO bloqueia ninguém (ENFORCAR = false). Os cupons ficam no Supabase (tabela cupons): o app só pergunta se um código vale.
@@ -91,8 +93,7 @@
         <div class="quadro">${L(nomePlano(ctx.plano), precoTxt(ctx.plano))}${L("Teste grátis", plural(ctx.dias))}${L("Primeira cobrança", fmt(Date.now() + ctx.dias * DIA))}${L("Hoje você paga", "R$ 0,00")}</div>
         <div role="radiogroup" aria-label="Forma de pagamento" style="display:flex;flex-direction:column;gap:10px">
           ${op("play", LOJA, IOS ? "Usa o cartão do seu Apple ID." : "O jeito mais simples: usa o cartão da sua conta Google.")}
-          ${IOS ? "" : op("pix", "Pix Automático", "Você autoriza uma vez e eu cobro todo mês no Pix.", true)}
-          ${IOS ? "" : op("cartao", "Cartão de crédito", "Cobrado todo mês no mesmo cartão.", true)}</div>
+</div>
         <button class="cta" data-a="confirmar" style="margin-top:auto">Continuar</button>
         <p class="mini">Ao continuar, você aceita os Termos de uso e a Política de privacidade.</p></div></div>`;
     },
@@ -110,8 +111,7 @@
       if (e === "nenhuma") return T.oferta();
       if (pix && e === "ativa") return `<div class="tela">${voltar("fechar")}<div class="corpo" style="padding-top:8px"><h1>Minha assinatura</h1>
         <div class="status-box ok"><small>ASSINATURA ATIVA</small><h2>${nomePlano(s.plano)}</h2><div class="ext"><span>Liberado até ${fmt(s.fim)}</span></div></div>
-        <div class="quadro">${L("Pagamento", "Pix")}${L("Liberado até", fmt(s.fim))}${L("Faltam", plural(dias(s.fim)))}</div>
-        <p class="mini">O Pix não renova sozinho: perto do fim, pague de novo para continuar.</p></div></div>`;
+        <div class="quadro">${L("Liberado até", fmt(s.fim))}${L("Faltam", plural(dias(s.fim)))}</div></div></div>`;
       if (e === "vencida") return T.acabou();
       const total = s.plano && s.inicio ? Math.max(1, Math.round((s.fim - s.inicio) / DIA)) : DIAS_TESTE, falta = dias(s.fim);
       const pct = Math.min(100, Math.max(4, (1 - falta / total) * 100));
@@ -197,8 +197,7 @@
       const ir = () => {
         const ini = inicioDoServidor(), acabou = ini && Date.now() >= ini + Math.max(ctx.dias, diasDoServidor()) * DIA;
         if (OBRIGATORIO && !ENFORCAR && !acabou) return gravarTeste();
-        if (IOS) return iniciar();                       // iPhone: direto para a App Store
-        if (B && B.iniciarAssinatura) return abrir("pagamento");
+        if (B && B.iniciarAssinatura) return iniciar();  // app: direto para a loja (App Store / Google Play), sem outra forma de pagar
         aviso("A assinatura é feita pelo app Bizu no celular, pela loja de apps.");
       };
       if (window.Bizu && Bizu.servidor) Bizu.garantirConta(ir); else ir();
