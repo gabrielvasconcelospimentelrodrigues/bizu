@@ -87,7 +87,7 @@ public final class Acompanhamento {
     public static let cancelandoMs: Int64 = 90_000
 
     private var pendente: (momento: Int64, desde: Int64, emViagem: Bool)?
-    private var viagemVistaEm: Int64 = 0
+    private var viagemVistaEm: Int64 = Int64.min / 2
     private var inicialSeguidas = 0
     private var cancelandoEm: Int64 = 0
     private var canceladaEm: Int64 = 0
