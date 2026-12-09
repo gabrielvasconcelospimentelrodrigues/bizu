@@ -56,7 +56,7 @@ class RegioesTest {
     @Test fun vozAvisaARegiao() {
         val a = RideEvaluator.avaliar(oferta, Criterios())
         val f = FraseVoz.montar(oferta, a, Criterios(), listOf(AlertaRegiao("evitar", "destino", "Shopping Park")))
-        assertTrue(f, f.contains("Destino em região que você evita."))
+        assertTrue(f, f.contains("Destino em região que você evita:"))
     }
 
     @Test fun historicoGuardaOsBairros() {

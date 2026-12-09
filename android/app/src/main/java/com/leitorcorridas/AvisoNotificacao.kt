@@ -16,7 +16,7 @@ object AvisoNotificacao {
     private const val CANAL = "ofertas"
     private const val ID = 78
 
-    fun mostrar(ctx: Context, o: RideOffer, a: Avaliacao, app: String) = runCatching {
+    fun mostrar(ctx: Context, o: RideOffer, a: Avaliacao, app: String, regiao: List<AlertaRegiao> = emptyList()) = runCatching {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
             NotificationChannel(CANAL, "Ofertas lidas", NotificationManager.IMPORTANCE_LOW)
@@ -25,7 +25,10 @@ object AvisoNotificacao {
         val selo = when (a.veredito) { Veredito.BOA -> "🟢 BOA"; Veredito.MEDIA -> "🟡 MÉDIA"; Veredito.RUIM -> "🔴 RUIM" }
         val nomeApp = if (app == "99") "99" else "Uber"
         val titulo = "$selo · $nomeApp · R$ %.2f · R$ %.2f/km".format(o.valor, a.porKm)
-        val texto = "R$ %.0f/h · lucro R$ %.2f · %.1f km · %d min".format(a.porHora, a.lucroEstimado, o.kmTotal, o.minTotal) +
+        val reg = regiao.firstOrNull()?.let { r ->
+            "📍 ${if (r.onde == "destino") "Destino" else "Embarque"}: ${r.bairro} · ${if (r.tipo == "evitar") "região que você evita" else "região preferida"}\n"
+        } ?: ""
+        val texto = reg + "R$ %.0f/h · lucro R$ %.2f · %.1f km · %d min".format(a.porHora, a.lucroEstimado, o.kmTotal, o.minTotal) +
             (if (a.motivos.isNotEmpty()) "\n" + a.motivos.joinToString(" · ") else "")
         val n = Notification.Builder(ctx, CANAL)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
@@ -38,6 +41,26 @@ object AvisoNotificacao {
             .setContentIntent(PendingIntent.getActivity(ctx, 1, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
             .build()
         nm.notify(ID, n)
+    }
+
+    /** O motorista aceitou ou recusou: a notificação da oferta sai (igual ao iPhone). */
+    fun cancelar(ctx: Context) = runCatching {
+        (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(ID)
+    }
+
+    /** A leitura parou sem o motorista pausar: avisa com som, e o toque abre a acessibilidade para religar. */
+    fun leituraParou(ctx: Context) = runCatching {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(NotificationChannel("leitura", "Leitura parou", NotificationManager.IMPORTANCE_HIGH))
+        val abrir = Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val n = Notification.Builder(ctx, "leitura")
+            .setSmallIcon(android.R.drawable.stat_sys_warning)
+            .setContentTitle("⚠️ A leitura do Bizu parou")
+            .setContentText("Toque para ligar de novo em Acessibilidade → Bizu.")
+            .setAutoCancel(true)
+            .setContentIntent(PendingIntent.getActivity(ctx, 3, abrir, PendingIntent.FLAG_IMMUTABLE))
+            .build()
+        nm.notify(80, n)
     }
 
     /** "Meta do dia batida!" (Ajustes → Custos e rotina → Sua meta de lucro). */

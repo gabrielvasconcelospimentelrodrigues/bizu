@@ -145,6 +145,13 @@ class Ponte(private val ctx: Context) {
     @JavascriptInterface
     fun bairrosVistos(): String = Regioes.vistosJson(ctx)
 
+    /** Histórico: o motorista corrige uma oferta para "aceita" ou "recusada" (igual ao iPhone). */
+    @JavascriptInterface
+    fun marcarDesfecho(ts: String, status: String) {
+        val m = ts.toLongOrNull() ?: return
+        if (status in setOf("aceita", "recusada", "")) Historico.marcar(ctx, m, status)
+    }
+
     /** Cidade digitada nos Ajustes ("" = excluir). */
     @JavascriptInterface
     fun definirCidade(nome: String) = Geocodificar.definirCidade(ctx, nome)

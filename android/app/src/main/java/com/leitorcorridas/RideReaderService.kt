@@ -154,7 +154,18 @@ class RideReaderService : AccessibilityService() {
     // ===== Aceita ou recusada? (o app só observa; quem toca é o motorista) =====
     private data class Pendente(val momento: Long, val pacote: String, val assinatura: String)
     private var pendente: Pendente? = null
-    private val tempoEsgotado = Runnable { if (!destruido) concluir("recusada") }
+    private val tempoEsgotado = Runnable {
+        if (destruido) return@Runnable
+        // Uber: o toque pode ter escapado; se a tela da viagem aparecer logo depois, vira aceita (ver acompanharUber)
+        pendente?.takeIf { it.pacote == PACOTE_UBER && !ofertaEmViagem }?.let { recusaUber = it; recusaUberEm = System.currentTimeMillis() }
+        concluir("recusada")
+    }
+    /** Uber: a última "recusada" pelo prazo (sem toque), que ainda pode virar aceita se a viagem aparecer. */
+    private var recusaUber: Pendente? = null
+    private var recusaUberEm = 0L
+    /** Última vez que a tela de viagem da Uber apareceu; oferta que chega durante uma viagem não vira aceita pela tela. */
+    private var viagemVistaEm = 0L
+    private var ofertaEmViagem = false
     /** 99: leituras seguidas sem a oferta na tela; e a última "recusada" que ainda pode virar aceite. */
     private var semOferta99 = 0
     private var recusa99: Pendente? = null
@@ -166,6 +177,7 @@ class RideReaderService : AccessibilityService() {
     private fun aguardarDecisao(momento: Long, pacote: String, assinatura: String) {
         pendente?.let { concluir("recusada") } // chegou outra oferta: a anterior não foi aceita
         pendente = Pendente(momento, pacote, assinatura)
+        ofertaEmViagem = pacote == PACOTE_UBER && System.currentTimeMillis() - viagemVistaEm < 90_000L
         semOferta99 = 0
         handler.removeCallbacks(tempoEsgotado)
         handler.postDelayed(tempoEsgotado, PRAZO_DECISAO_MS)
@@ -180,6 +192,7 @@ class RideReaderService : AccessibilityService() {
         pendente = null
         handler.removeCallbacks(tempoEsgotado)
         Historico.marcar(this, p.momento, status)
+        if (decidiu) AvisoNotificacao.cancelar(this)   // a oferta saiu da tela: a notificação dela também sai
         val pegou = status == "aceita" || status == "interesse"
         if (pegou) aceitasRecentes[p.assinatura] = System.currentTimeMillis()
         if (status == "aceita") iniciarBarra(p.momento)
@@ -237,6 +250,24 @@ class RideReaderService : AccessibilityService() {
             }
         }
 
+        // A tela da viagem apareceu sem oferta na tela: o motorista aceitou (o toque pode não ter sido visto). Igual ao iPhone.
+        if (!texto.contains("R$") && Desfecho.viagemEmAndamento(texto)) {
+            val p = pendente
+            if (p != null && p.pacote == PACOTE_UBER && !ofertaEmViagem) {
+                Diagnostico.log(this, "-> oferta ${p.momento}: viagem apareceu sem ver o toque")
+                concluir("aceita", decidiu = true)
+            } else recusaUber?.let { r ->
+                recusaUber = null
+                if (agora - recusaUberEm < CORRIGE_ACEITE_MS) {
+                    Historico.marcar(this, r.momento, "aceita")
+                    aceitasRecentes[r.assinatura] = agora
+                    iniciarBarra(r.momento)
+                    Diagnostico.log(this, "-> oferta ${r.momento}: corrigida para aceita (viagem apareceu)")
+                }
+            }
+            viagemVistaEm = agora
+        }
+
         acompanharBarra(texto, agora)
 
         if (Desfecho.cancelando(texto)) cancelandoEm = agora
@@ -258,7 +289,7 @@ class RideReaderService : AccessibilityService() {
         if (v == anterior && agora - ultimaConferidaEm < 15_000L) return
         ultimaVistaUber = v; ultimaConferidaEm = agora
         val novo = anterior != null && anterior != v // ao ligar o serviço, a tela ainda mostra uma viagem antiga
-        Desfecho.quemTerminou(Desfecho.linhas(Historico.ler(this)), v, novo, agora)?.let {
+        Desfecho.quemTerminou(Desfecho.linhas(Historico.ler(this)), v, novo, agora, semToque = true)?.let {
             interesses.remove(it.momento)
             marcarDesfecho(it.momento, "aceita", v, "Uber pagou R$ $v (oferta R$ ${it.valor})")
             fimDaBarra(it.momento)
@@ -394,7 +425,7 @@ class RideReaderService : AccessibilityService() {
             Regioes.bairro(oferta.destino, cidade), Regioes.bairro(oferta.embarque, cidade))
         lidas[momento] = Lida(oferta, avaliacao, app)
         if (criterios.capturaAutomatica) salvarPrint(momento, pacote)
-        if (mostrar && criterios.avisoNotificacao) AvisoNotificacao.mostrar(this, oferta, avaliacao, app)
+        if (mostrar && criterios.avisoNotificacao) AvisoNotificacao.mostrar(this, oferta, avaliacao, app, regiao)
         aguardarDecisao(momento, pacote, assinatura)
     }
 
@@ -422,7 +453,8 @@ class RideReaderService : AccessibilityService() {
         if (c.somAtivo) narrador.bipe(a.veredito)
         if (c.vibrar) Vibrar.veredito(this, a.veredito)
         if (FraseVoz.deveFalar(a, c))
-            narrador.falar(FraseVoz.montar(o, a, c, regiao), c.vozVelocidade, atrasoMs = if (c.somAtivo) 400 else 0)
+            narrador.falar(FraseVoz.montar(o, a, c, regiao, Regioes.bairro(o.destino, Geocodificar.cidade(this))),
+                c.vozVelocidade, atrasoMs = if (c.somAtivo) 400 else 0)
     }
 
     /** "Pausar" no Início: some com o cartão que estiver na tela. */
@@ -459,6 +491,8 @@ class RideReaderService : AccessibilityService() {
     } }
 
     override fun onDestroy() {
+        // O Android desligou a leitura sem o motorista pausar (Xiaomi, economia de bateria...): avisa na hora
+        if (!Pausa.ativa(this)) AvisoNotificacao.leituraParou(this)
         destruido = true
         instancia = null
         rodando = false

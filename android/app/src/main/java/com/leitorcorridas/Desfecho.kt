@@ -32,7 +32,7 @@ object Desfecho {
 
     /** Viagem em andamento: "Catia 4,81 • UberX •", "Iniciar viagem", "Concluir viagem"... */
     private val reViagem = Regex(
-        """[1-5][.,]\d{1,2}\s*•\s*(Uber\s*X|Comfort|Black|Priority|Flash|Moto|Envios|Uber)\b|Iniciar viagem|Concluir viagem|Finalizar viagem|Deslize para (iniciar|concluir|finalizar)""",
+        """[1-5][.,]\d{1,2}\s*[•·]\s*(Uber\s*X|Comfort|Black|Priority|Flash|Moto|Envios|Uber)\b|(Iniciar|Concluir|Finalizar|Encerrar|Terminar) (a )?(viagem|corrida)|Deslize para (iniciar|concluir|finalizar|encerrar)|Cheguei\b|Chegou ao (local|embarque)|(Buscando|Pegando|Buscar|Pegar|Indo buscar) (o |a )?passageir|Aguardando (o |a )?passageir|Passageir[oa] (a bordo|embarcou)|Rota para o (embarque|destino)|Avali(e|ar) (o |a )?passageir|min(utos)? at[ée] o (embarque|destino)|a caminho do (embarque|passageiro|destino)|(Buscando|Pegando|Buscar|Pegar) [A-ZÁÉÍÓÚÂÊÔÃÕ][a-záéíóúâêôãõç]+|Ir at[ée] o (embarque|local)|Embarque em \d|Pagamento em dinheiro|Ligar para (o |a )?passageir|Enviar mensagem|Corrida em andamento""",  // igual ao Desfecho.swift
         RegexOption.IGNORE_CASE
     )
     fun viagemEmAndamento(texto: String) = reViagem.containsMatchIn(texto)
@@ -54,14 +54,20 @@ object Desfecho {
      *     final que já teve tempo de acontecer: o valor pago mudou (trajeto, taxa de cancelamento).
      * Só olha as últimas 3 h e espera metade do tempo da corrida (a tela antiga ainda mostra a viagem anterior).
      */
-    fun quemTerminou(linhas: List<Linha>, v: Double, novo: Boolean, agora: Long): Linha? {
+    fun quemTerminou(linhas: List<Linha>, v: Double, novo: Boolean, agora: Long, semToque: Boolean = false): Linha? {
         val prontas = linhas.filter {
             it.valorFinal == null && agora - it.momento in (it.min * 30_000L)..(3 * 3600_000L)
         }
-        prontas.lastOrNull { it.status in setOf("aceita", "interesse", "perdida") && Math.abs(it.valor - v) < 0.005 }
-            ?.let { return it }
+        // [semToque]: o toque em "Aceitar" pode ter escapado (deu "recusada" pelo prazo): o MESMO valor pago é a prova
+        val mesmoValor = if (semToque) setOf("aceita", "interesse", "perdida", "", "recusada") else setOf("aceita", "interesse", "perdida")
+        prontas.lastOrNull { it.status in mesmoValor && Math.abs(it.valor - v) < 0.005 }?.let { return it }
         if (!novo) return null
-        return prontas.lastOrNull { it.status == "aceita" || it.status == "cancelada" }
+        prontas.lastOrNull { it.status == "aceita" || it.status == "cancelada" }?.let { return it }
+        // Pago diferente do oferecido (desvio, espera, adicional) e nada aceito: a oferta mais recente sem desfecho
+        // (ou dada como recusada) com valor até 25% diferente, depois da última aceita. Igual ao iPhone.
+        if (!semToque || v <= 0) return null
+        val ultimaAceita = linhas.lastOrNull { it.status == "aceita" }?.momento ?: 0L
+        return prontas.lastOrNull { it.status in setOf("", "recusada") && it.momento > ultimaAceita && Math.abs(it.valor - v) / v <= 0.25 }
     }
 
     /** Cancelou: a aceita mais recente (últimos 60 min) que ainda não terminou. */

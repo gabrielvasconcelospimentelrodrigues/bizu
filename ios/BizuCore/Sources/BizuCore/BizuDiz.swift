@@ -77,9 +77,24 @@ public enum BizuDiz {
         return Int64(Calendar.current.startOfDay(for: d).timeIntervalSince1970 * 1000)
     }
 
-    /// Lucro líquido das corridas aceitas hoje. Histórico: momento;valor;km;min;veredito;app;status[;valorPago...]
+    /// Início do turno (igual ao BizuDiz.kt e ao app.js): a oferta depois da última pausa de 4 h, no máximo 18 h atrás.
+    public static func inicioTurno(_ historico: String, agora: Int64) -> Int64 {
+        let meiaNoite = inicioDoDia(agora), h: Int64 = 3_600_000
+        let reais = historico.split(separator: "
+").compactMap { l -> Int64? in
+            let p = l.split(separator: ";", omittingEmptySubsequences: false)
+            guard p.count > 5, p[5] != "manual", let ts = Int64(p[0]), ts <= agora else { return nil }
+            return ts
+        }.sorted()
+        guard let ultima = reais.last, agora - ultima < 4 * h else { return meiaNoite }
+        var i = reais.count - 1
+        while i > 0 && reais[i] - reais[i - 1] < 4 * h && agora - reais[i - 1] < 18 * h { i -= 1 }
+        return min(meiaNoite, reais[i])
+    }
+
+    /// Lucro líquido das corridas aceitas no turno. Histórico: momento;valor;km;min;veredito;app;status[;valorPago...]
     public static func lucroHoje(_ historico: String, _ c: Criterios, agora: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) -> Double {
-        let ini = inicioDoDia(agora)
+        let ini = inicioTurno(historico, agora: agora)
         var soma = 0.0
         for l in historico.split(separator: "\n", omittingEmptySubsequences: false) {
             let p = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init)

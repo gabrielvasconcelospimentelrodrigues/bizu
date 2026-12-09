@@ -75,4 +75,22 @@ class DesfechoTest {
         val h = "${agora - 1000};13.4;10.0;20;RUIM;uber;aceita;7.43\n${agora - 2000};7.92;1.4;5;BOA;uber;cancelada\n"
         assertEquals(7.43 - 10.0 * c.custoPorKm, BizuDiz.lucroHoje(h, c, agora), 0.001)
     }
+
+    @Test
+    fun semToqueRecusadaComMesmoValorViraAceita() {
+        val agora = 10_000_000L
+        val l = listOf(Desfecho.Linha(agora - 20 * 60_000, 15.0, 20, "recusada", null))
+        assertEquals(null, Desfecho.quemTerminou(l, 15.0, true, agora))
+        assertEquals(l[0], Desfecho.quemTerminou(l, 15.0, true, agora, semToque = true))
+        // valor diferente até 25%: só com valor novo
+        assertEquals(l[0], Desfecho.quemTerminou(l, 17.5, true, agora, semToque = true))
+        assertEquals(null, Desfecho.quemTerminou(l, 25.0, true, agora, semToque = true))
+    }
+
+    @Test
+    fun telasDeViagemDoIphone() {
+        assertTrue(Desfecho.viagemEmAndamento("Buscando Maria 3 min até o embarque"))
+        assertTrue(Desfecho.viagemEmAndamento("Passageiro a bordo"))
+        assertFalse(Desfecho.viagemEmAndamento("Procurando viagens"))
+    }
 }
