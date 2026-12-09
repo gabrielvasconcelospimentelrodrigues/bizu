@@ -59,4 +59,15 @@ class BizuDizTest {
         """.trimIndent()
         assertEquals(20.0 - 10.0 * c.custoPorKm, BizuDiz.lucroHoje(hist, c, agora), 0.001)
     }
+
+    @Test
+    fun lucroDoTurnoAtravessaAMeiaNoite() {
+        val agora = 1_764_565_200_000L // 1º/dez/2025, 2h da manhã (Brasília)
+        val hist = """
+            ${agora - 3 * 3_600_000L};30.0;10.0;20;BOA;uber;aceita
+            ${agora - 1 * 3_600_000L};20.0;10.0;20;BOA;99;aceita
+            ${agora - 20 * 3_600_000L};50.0;10.0;20;BOA;uber;aceita
+        """.trimIndent()
+        assertEquals(50.0 - 20.0 * c.custoPorKm, BizuDiz.lucroHoje(hist, c, agora), 0.001)
+    }
 }

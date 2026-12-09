@@ -38,7 +38,8 @@
   const SLIDES = [
     { img: "ativo", alt: "Bizu, o Rastreador, com uma lupa e o polegar para cima", ic: [PIN, MAPA], t: "Oi, eu sou o Bizu",
       h: `<p>Eu leio as ofertas da Uber e do 99 e dou o palpite certo antes de você aceitar a corrida.</p>
-          <div style="display:flex;gap:8px"><span class="selo uber">Uber</span><span class="selo n99">99</span></div>` },
+          <div style="display:flex;gap:8px"><span class="selo uber">Uber</span><span class="selo n99">99</span></div>
+          <p><b>Não mexo na sua conta:</b> não aceito, não recuso e não clico em nada. Só leio e aviso.</p>` },
     { img: "verde", alt: "Bizu piscando com o polegar para cima", ic: [PIN, MAPA], t: "Um semáforo pra decidir rápido",
       h: sem("#0E7C3F", "#fff", "Verde", "Vale a pena, pode aceitar") + sem("#FFC21A", "#2B2000", "Amarelo", "Pense antes de aceitar") + sem("#D92D33", "#fff", "Vermelho", "Melhor passar essa") },
     { img: "festa", alt: "Bizu comemorando", ic: [MOEDA, POSTO], t: "Seu lucro de verdade",

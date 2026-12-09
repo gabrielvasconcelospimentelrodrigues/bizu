@@ -229,10 +229,19 @@ function bizuDiz(o, a, c) {
 }
 /** Para onde vai o dinheiro da corrida. */
 const dinheiro = (a, c) => ({ combustivel: a.kmTotal * combKm(c), outros: a.kmTotal * (custoKm(c) - combKm(c)), lucro: a.lucro });
-/** Lucro das corridas aceitas hoje (com o custo por km de agora). */
-const lucroHoje = c => Store.getHistorico()
-  .filter(x => x.status === "aceita" && new Date(x.ts).toDateString() === new Date().toDateString())
-  .reduce((s, x) => s + x.valor - x.km * custoKm(c), 0);
+/** Início do turno: a oferta depois da última pausa de 4 h (no máximo 18 h atrás); sem turno, a meia-noite.
+ *  Quem roda de noite não perde as corridas de antes da meia-noite. Igual a BizuDiz.inicioTurno (Kotlin). */
+function inicioTurno(historico, agora = Date.now()) {
+  const reais = historico.filter(x => x.app !== "manual" && x.ts <= agora).map(x => x.ts).sort((p, q) => p - q);
+  const meiaNoite = new Date(agora).setHours(0, 0, 0, 0), H = 3600000;
+  if (!reais.length || agora - reais[reais.length - 1] >= 4 * H) return meiaNoite;
+  let i = reais.length - 1;
+  while (i > 0 && reais[i] - reais[i - 1] < 4 * H && agora - reais[i - 1] < 18 * H) i--;
+  return Math.min(meiaNoite, reais[i]);
+}
+/** Lucro das corridas aceitas no turno (com o custo por km de agora). */
+const lucroHoje = c => { const h = Store.getHistorico(), ini = inicioTurno(h);
+  return h.filter(x => x.status === "aceita" && x.ts >= ini).reduce((s, x) => s + x.valor - x.km * custoKm(c), 0); };
 
 const SUBTITULO = { BOA: "Pode aceitar", MEDIA: "Pense antes", RUIM: "Melhor passar" };
 const MASCOTE = { BOA: "verde", MEDIA: "lupa", RUIM: "susto" };
@@ -268,7 +277,7 @@ function cartaoResultado(a, o, c, app = "manual") {
       <div class="barra-din">${barra}</div>
       <div class="legenda">${leg("comb", "Combustível", brl(d.combustivel))}${leg("fixo", "Manut. + fixos", brl(d.outros))}${
         d.lucro >= 0 ? leg("lucro " + a.corLucro, "Lucro", brl(d.lucro), a.corLucro) : leg("prej", "Prejuízo", menos(d.lucro), "RUIM")}</div>` : ""}
-      ${hoje == null || compacto || c.mostrarLucro === false ? "" : `<div class="hoje"><span>Seu lucro hoje</span><b>${reaisInt(hoje)} → ${reaisInt(hoje + d.lucro)}</b>
+      ${hoje == null || compacto || c.mostrarLucro === false ? "" : `<div class="hoje"><span>Lucro do turno</span><b>${reaisInt(hoje)} → ${reaisInt(hoje + d.lucro)}</b>
         <em class="p-${a.corLucro}">${sinal(d.lucro)}</em></div>`}
     </div></div>`;
 }
@@ -897,12 +906,7 @@ function renderInicio() {
   // O turno começa na oferta depois da última pausa de 4 h (no máximo 18 h atrás).
   const reais = historico.filter(x => x.app !== "manual").sort((p, q) => p.ts - q.ts);
   const meiaNoite = new Date().setHours(0, 0, 0, 0);
-  let inicio = meiaNoite;
-  if (reais.length && Date.now() - reais[reais.length - 1].ts < 4 * 3600000) {
-    let i = reais.length - 1;
-    while (i > 0 && reais[i].ts - reais[i - 1].ts < 4 * 3600000 && Date.now() - reais[i - 1].ts < 18 * 3600000) i--;
-    inicio = Math.min(meiaNoite, reais[i].ts);
-  }
+  let inicio = inicioTurno(reais);
   let turno = inicio < meiaNoite, fim = Infinity;
   if (diasAtras > 0) { // dia anterior escolhido nas setas: o dia do calendário inteiro
     const d = new Date(meiaNoite); d.setDate(d.getDate() - diasAtras);
@@ -915,7 +919,7 @@ function renderInicio() {
   const custos = kmA * custoKm(c), lucro = fat - custos;
   const base = aceitas.length ? aceitas : ofertas; // médias: das aceitas; sem aceitas, das ofertas
   const vB = soma(base, "valor"), kmB = soma(base, "km"), minB = soma(base, "min");
-  ["metaDia", "semana", "porApp", "melhor", "ultimaOferta"].forEach(id => $(id).hidden = web);
+  ["metaDia", "semana", "porApp", "melhor", "poupou", "ultimaOferta"].forEach(id => $(id).hidden = web);
   const pm = web ? null : metaProgresso(historico, c);
   $("metaCorridas").hidden = !pm;
   if (pm) $("metaCorridas").innerHTML = cardMeta(pm, c);
@@ -996,6 +1000,18 @@ function renderInicio() {
         <small>${brl(melhor.km ? melhor.valor / melhor.km : 0)}/km · lucro <span class="nw">${menos(lm)}</span> (${melhor.valor ? Math.round(lm / melhor.valor * 100) : 0}%)</small></div>
       ${melhor.veredito ? `<span class="pilula ${melhor.veredito}">${ROTULO[melhor.veredito]}</span>` : ""}</div>`;
   } else $("melhor").innerHTML = "";
+
+  // O que o Bizu poupou: corridas vermelhas que o motorista deixou passar
+  const ruins = ofertas.filter(x => x.veredito === "RUIM" && x.status !== "aceita");
+  if (ruins.length) {
+    const kmR = soma(ruins, "km"), vR = soma(ruins, "valor");
+    const prej = ruins.reduce((s, x) => s + Math.max(0, x.km * custoKm(c) - x.valor), 0);
+    const quando = diasAtras === 1 ? "ontem" : diasAtras ? "no dia" : turno ? "no turno" : "hoje";
+    $("poupou").innerHTML = `<div class="card melhor"><img src="img/ativo.webp" alt="" width="72" height="72">
+      <div class="meio"><span class="eyebrow">O Bizu te poupou ${quando}</span>
+        <b>${prej >= 1 ? `${r0(prej)} de prejuízo` : `${dec(kmR, 0)} km mal pagos`}</b>
+        <small>Você deixou passar ${ruins.length} ${ruins.length === 1 ? "corrida vermelha" : "corridas vermelhas"}: ${dec(kmR, 0)} km pagando ${brl(kmR ? vR / kmR : 0)}/km em média.</small></div></div>`;
+  } else $("poupou").innerHTML = "";
 }
 
 /** Cartão de conexão: lendo, pausado, desligado ou travado, e o botão que resolve. */

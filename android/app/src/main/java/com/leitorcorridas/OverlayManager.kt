@@ -177,7 +177,7 @@ class OverlayManager(private val ctx: Context) {
             val (t, v) = when {
                 p == null -> o.categoria to null
                 p >= 0.05 -> "${o.categoria} · ${"%.0f".format(p * 100)}% acima do normal (${reais(a.normal!!)})" to Veredito.BOA
-                p <= -c.limiteCategoria / 100.0 -> "${o.categoria} · ${"%.0f".format(-p * 100)}% abaixo do normal (${reais(a.normal!!)})" to Veredito.RUIM
+                c.limiteCategoria > 0 && p <= -c.limiteCategoria / 100.0 -> "${o.categoria} · ${"%.0f".format(-p * 100)}% abaixo do normal (${reais(a.normal!!)})" to Veredito.RUIM
                 p < -0.05 -> "${o.categoria} · ${"%.0f".format(-p * 100)}% abaixo do normal (${reais(a.normal!!)})" to Veredito.MEDIA
                 else -> "${o.categoria} · no normal (${reais(a.normal!!)})" to null
             }
@@ -269,7 +269,7 @@ class OverlayManager(private val ctx: Context) {
             if (c.mostrarLucroHoje) {
             val hoje = BizuDiz.lucroHoje(Historico.ler(ctx), c)
             val linhaHoje = linha()
-            linhaHoje.addView(texto("Seu lucro hoje", 13f, corSub), LinearLayout.LayoutParams(0, -2, 1f))
+            linhaHoje.addView(texto("Lucro do turno", 13f, corSub), LinearLayout.LayoutParams(0, -2, 1f))
             linhaHoje.addView(texto("${reaisInt(hoje)} → ${reaisInt(hoje + d.lucro)}", 13f, negrito = true))
             linhaHoje.addView(texto(reais(d.lucro, true), 12f, corNum(a.corLucro), true).apply {
                 background = fundo(corPilula(a.corLucro), 10); setPadding(dp(8), dp(2), dp(8), dp(2))

@@ -81,13 +81,30 @@ object BizuDiz {
     }
 
     /**
-     * Lucro das corridas aceitas hoje, com o custo por km de agora.
+     * Início do turno, igual ao app.js (renderInicio): começa na oferta depois da última pausa de 4 h,
+     * no máximo 18 h atrás. Sem turno em andamento, a meia-noite de hoje.
+     */
+    fun inicioTurno(historico: String, agora: Long = System.currentTimeMillis()): Long {
+        val meiaNoite = Calendar.getInstance().apply {
+            timeInMillis = agora; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val reais = historico.lineSequence().mapNotNull { l ->
+            val p = l.split(';')
+            if (p.getOrNull(5) == "manual") null else p.getOrNull(0)?.toLongOrNull()
+        }.filter { it <= agora }.sorted().toList()
+        val h4 = 4 * 3_600_000L; val h18 = 18 * 3_600_000L
+        if (reais.isEmpty() || agora - reais.last() >= h4) return meiaNoite
+        var i = reais.size - 1
+        while (i > 0 && reais[i] - reais[i - 1] < h4 && agora - reais[i - 1] < h18) i--
+        return minOf(meiaNoite, reais[i])
+    }
+
+    /**
+     * Lucro das corridas aceitas no turno (ver [inicioTurno]), com o custo por km de agora.
      * Histórico: momento;valor;km;min;veredito;app;status
      */
     fun lucroHoje(historico: String, c: Criterios, agora: Long = System.currentTimeMillis()): Double {
-        val ini = Calendar.getInstance().apply {
-            timeInMillis = agora; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        val ini = inicioTurno(historico, agora)
         return historico.lineSequence().mapNotNull { l ->
             val p = l.split(';')
             val ts = p.getOrNull(0)?.toLongOrNull() ?: return@mapNotNull null
