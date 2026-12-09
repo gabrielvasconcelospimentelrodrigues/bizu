@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bizu: o palpite certo antes de aceitar a corrida</title>
-<meta name="description" content="App para motoristas de Uber e 99, no Android e em breve no iPhone. Lê a oferta, calcula o lucro e mostra um semáforo em segundos. Crie sua conta e teste grátis.">
+<title>Bizu: calculadora de corrida para motorista de Uber e 99</title>
+<meta name="description" content="Calculadora de corrida para motorista de Uber e 99, no iPhone e no Android. Lê a oferta, calcula o lucro, o R$/km e o R$/hora e mostra um semáforo em segundos. Teste grátis.">
 <meta name="theme-color" content="#6F2DCD">
 <link rel="icon" href="img/logo.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -432,6 +432,7 @@ details a { color: var(--roxo); font-weight: 700; }
 .indique-box strong { color:var(--ink); }
 @media (max-width:640px) { .indique-box { flex-direction:column; align-items:flex-start; padding:24px 20px; gap:14px; } .indique-box img { width:84px; height:84px; } }
 </style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Bizu: Calculadora de Corrida","operatingSystem":"iOS, Android","applicationCategory":"BusinessApplication","description":"Calculadora de corrida para motorista de aplicativo: lucro, R$/km e R$/hora de cada oferta antes de aceitar.","url":"https://bizu.site","downloadUrl":"https://apps.apple.com/br/app/id6844227717","offers":{"@type":"Offer","price":"10.90","priceCurrency":"BRL"}}</script>
 </head>
 <body>
 <header class="topo">
@@ -454,7 +455,7 @@ details a { color: var(--roxo); font-weight: 700; }
         <a class="btn btn-amarelo" href="cadastro">Criar conta e testar grátis</a>
         <a class="btn btn-contorno" href="#baixar">Baixar o app</a>
       </div>
-      <p class="nota lojas-nota"><span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.6v16.8c0 .5.5.8.9.5l14-8.4a.6.6 0 0 0 0-1L5.9 3.1c-.4-.3-.9 0-.9.5z"/></svg>Android</span><span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.800-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.100-.5 2.7-1.3z"/></svg>iPhone <small>em breve</small></span><span><span class="diasT">7</span> dias grátis, sem cartão</span><span>Só lê e avisa</span></p>
+      <p class="nota lojas-nota"><span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.6v16.8c0 .5.5.8.9.5l14-8.4a.6.6 0 0 0 0-1L5.9 3.1c-.4-.3-.9 0-.9.5z"/></svg>Android</span><span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.800-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.100-.5 2.7-1.3z"/></svg>iPhone</span><span><span class="diasT">7</span> dias grátis, sem cartão</span><span>Só lê e avisa</span></p>
     </div>
     <div class="palco" id="palco">
       <div class="cena" id="cena">
@@ -631,7 +632,7 @@ details a { color: var(--roxo); font-weight: 700; }
     <div class="dois inverso" style="align-items:start;margin-top:28px"><div>
     <div class="aviso-app" role="note" style="margin-top:0">
       <img src="img/festa.webp" alt="" width="64" height="64">
-      <div><b>Crie a conta aqui no site ou no app.</b><span>A mesma conta vale nos dois. Depois do teste, assine pelo Google Play, pela App Store (em breve) ou com Pix aqui no site.</span></div>
+      <div><b>Crie a conta aqui no site ou no app.</b><span>A mesma conta vale nos dois. Depois do teste, assine pelo Google Play, pela App Store ou com Pix aqui no site.</span></div>
     </div>
     <div class="planos">
       <article class="plano">
@@ -652,7 +653,7 @@ details a { color: var(--roxo); font-weight: 700; }
       <h3>Como assinar</h3>
       <ol>
         <li><a href="cadastro">Crie sua conta aqui no site</a> ou direto no app. <span>Nome, celular, e-mail e senha. O teste de <span class="diasT">7</span> dias começa na hora.</span></li>
-        <li>Baixe o Bizu e entre com a mesma conta. <span>Android pelo Google Play. iPhone em breve na App Store.</span></li>
+        <li>Baixe o Bizu e entre com a mesma conta. <span>Android pelo Google Play. iPhone pela <a href="https://apps.apple.com/br/app/id6844227717" rel="noopener">App Store</a>.</span></li>
         <li>Escolha mensal ou anual. <span>No app, pelo Google Play ou App Store, só depois do teste. Ou <a href="assinar">com Pix aqui no site</a>.</span></li>
       </ol>
       <p style="margin-top:14px;color:var(--sub);font-size:15px">Tem um cupom? Digite no app, na hora de assinar. Pix e cupom não valem no iPhone: lá a assinatura é só pela App Store.</p>
@@ -662,7 +663,7 @@ details a { color: var(--roxo); font-weight: 700; }
     </div>
     <div class="baixar" id="baixar">
       <a class="loja" href="https://play.google.com/store/apps/details?id=com.leitorcorridas" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.6v16.8c0 .5.5.8.9.5l14-8.4a.6.6 0 0 0 0-1L5.9 3.1c-.4-.3-.9 0-.9.5z"/></svg><span><small>Disponível no</small>Google Play</span><em>Android 8 ou mais novo</em></a>
-      <span class="loja breve" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.800-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.100-.5 2.7-1.3z"/></svg><span><small>Em breve na</small>App Store</span><em>iPhone</em></span>
+      <a class="loja" href="https://apps.apple.com/br/app/id6844227717" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.800-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.100-.5 2.7-1.3z"/></svg><span><small>Baixar na</small>App Store</span><em>iPhone</em></a>
       <a class="loja conta" href="cadastro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span><small>Ou comece pelo</small>site</span><em>Criar conta grátis</em></a>
     </div>
   </div>
@@ -685,7 +686,7 @@ details a { color: var(--roxo); font-weight: 700; }
     <h2>O que os motoristas perguntam.</h2>
     <div class="duvidas-grade">
     <div class="faq">
-      <details><summary>Funciona no iPhone?</summary><p>Está chegando. No iPhone, o Bizu lê a oferta pela gravação de tela, que você liga no começo do turno, e o veredito chega como notificação, porque o iPhone não deixa mostrar o cartão por cima de outro app. A assinatura no iPhone é pela App Store. Enquanto isso, você já pode criar a sua conta aqui no site.</p></details>
+      <details><summary>Funciona no iPhone?</summary><p>Sim, <a href="https://apps.apple.com/br/app/id6844227717" rel="noopener">baixe na App Store</a>. No iPhone, o Bizu lê a oferta pela gravação de tela, que você liga no começo do turno, e o veredito chega como notificação, porque o iPhone não deixa mostrar o cartão por cima de outro app. A assinatura no iPhone é pela App Store. Você também pode criar a sua conta aqui no site.</p></details>
       <details><summary>Posso me cadastrar e pagar pelo site?</summary><p>Pode. <a href="cadastro">Crie a conta aqui</a> e o teste de <span class="diasT">7</span> dias começa na hora; depois é só entrar no app com o mesmo e-mail e senha. Para pagar fora da loja, use <a href="assinar">Assinar com Pix</a>. Se preferir, assine dentro do app pelo Google Play ou, no iPhone, pela App Store.</p></details>
       <details><summary>O Bizu aceita ou recusa corridas por mim?</summary><p>Nunca. Ele só lê a oferta e mostra o cartão. Aceitar ou recusar continua sendo com você, no app da Uber ou do 99.</p></details>
       <details><summary>Posso ser bloqueado na Uber ou no 99 por usar o Bizu?</summary><p>O Bizu não toca no app da Uber nem do 99: não aceita, não recusa, não clica, não muda sua localização e não pede sua senha deles. Ele só lê a oferta que já está na sua tela, como você leria, e mostra a conta. O que as plataformas proíbem são robôs que aceitam corridas sozinhos ou falsificam o GPS, e o Bizu não faz nada disso.</p></details>
@@ -718,14 +719,14 @@ details a { color: var(--roxo); font-weight: 700; }
   <div class="wrap">
     <div class="rodape-cta">
       <img src="img/festa.webp" alt="" width="120" height="120">
-      <div><h2>Descubra se a próxima corrida vale a pena.</h2><p>Crie sua conta e teste <span class="diasT">7</span> dias grátis. Android agora, iPhone em breve.</p></div>
+      <div><h2>Descubra se a próxima corrida vale a pena.</h2><p>Crie sua conta e teste <span class="diasT">7</span> dias grátis. No iPhone e no Android.</p></div>
       <a class="btn btn-amarelo" href="cadastro">Criar conta grátis</a>
     </div>
     <div class="rodape-grade">
       <div class="rodape-marca">
         <a class="marca" href="#topo"><img src="img/logo_branco.webp" alt="" width="44" height="44">Bizu</a>
         <p>O palpite certo antes de aceitar a corrida. Lê a oferta da Uber ou do 99, desconta o seu custo e mostra um semáforo em segundos. Android e iPhone.</p>
-        <span class="selo-and">Android 8+ · iPhone em breve</span>
+        <span class="selo-and">Android 8+ · iPhone (iOS 16+)</span>
       </div>
       <nav aria-label="Navegue"><h3>Navegue</h3><a href="#topo">Início</a><a href="#como">Como funciona</a><a href="#app">O app por dentro</a><a href="#planos">Planos e valores</a><a href="cadastro">Criar conta</a><a href="assinar">Assinar com Pix</a><a href="#duvidas">Dúvidas</a></nav>
       <nav aria-label="Ajuda e segurança"><h3>Ajuda e segurança</h3><a href="#seguranca">O que o Bizu lê e guarda</a><a href="#duvidas">Como cancelo?</a><a href="privacidade">Política de privacidade</a><a href="#duvidas">Apagar meus dados</a><a href="mailto:contato@bizu.site">contato@bizu.site</a><a href="https://play.google.com/store/apps/details?id=com.leitorcorridas" rel="noopener">Página no Google Play</a></nav>
