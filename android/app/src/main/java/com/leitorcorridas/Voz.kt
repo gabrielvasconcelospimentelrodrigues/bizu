@@ -75,15 +75,23 @@ class Narrador(ctx: Context) {
     private val foco = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()).build()
-    private fun soltarFoco() { runCatching { audio?.abandonAudioFocusRequest(foco) } }
+    private var comFoco = false
+    private fun soltarFoco() { handler.removeCallbacks(vigia); comFoco = false; runCatching { audio?.abandonAudioFocusRequest(foco) } }
+    // Garantia: se o fim da fala não avisar (erro do TTS, fala cortada por outra), devolve o volume assim que ela parar
+    private val vigia = object : Runnable {
+        override fun run() {
+            if (!comFoco) return
+            if (runCatching { tts.isSpeaking }.getOrDefault(false)) handler.postDelayed(this, 1000) else soltarFoco()
+        }
+    }
 
     private fun configurar() {
         tts.language = Locale("pt", "BR")
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String?) {}
-            override fun onDone(id: String?) = soltarFoco()
-            @Deprecated("API antiga") override fun onError(id: String?) = soltarFoco()
-            override fun onStop(id: String?, interrupted: Boolean) = soltarFoco()
+            override fun onDone(id: String?) { handler.post { if (!tts.isSpeaking) soltarFoco() } }
+            @Deprecated("API antiga") override fun onError(id: String?) { handler.post { soltarFoco() } }
+            override fun onStop(id: String?, interrupted: Boolean) { handler.post { if (!tts.isSpeaking) soltarFoco() } }
         })
         tts.setAudioAttributes(
             AudioAttributes.Builder()
@@ -110,7 +118,10 @@ class Narrador(ctx: Context) {
         tts.setSpeechRate(when (velocidade) { "devagar" -> 0.85f; "rapida" -> 1.35f; else -> 1.05f })
         handler.postDelayed({
             runCatching { audio?.requestAudioFocus(foco) }
-            tts.speak(texto, TextToSpeech.QUEUE_FLUSH, null, "oferta")
+            comFoco = true
+            if (tts.speak(texto, TextToSpeech.QUEUE_FLUSH, null, "oferta") != TextToSpeech.SUCCESS) { soltarFoco(); return@postDelayed }
+            handler.removeCallbacks(vigia)
+            handler.postDelayed(vigia, 1500)
         }, atrasoMs)
     }
 
@@ -122,6 +133,7 @@ class Narrador(ctx: Context) {
     }
 
     fun desligar() {
+        soltarFoco()
         pronto = false
         handler.removeCallbacksAndMessages(null)
         tts.shutdown()

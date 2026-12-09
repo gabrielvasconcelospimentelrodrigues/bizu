@@ -129,7 +129,9 @@ public final class Armazem {
     /// Cidade digitada pelo motorista (Ajustes → Regiões); vale mais que a aprendida nas ofertas.
     public func definirCidade(_ nome: String) {
         trava.lock(); defer { trava.unlock() }
-        gravar("cidade_fixa", nome.trimmingCharacters(in: .whitespacesAndNewlines))
+        let n = nome.trimmingCharacters(in: .whitespacesAndNewlines)
+        gravar("cidade_fixa", n)
+        if n.isEmpty { gravar("cidades", "") }   // excluir: some também a cidade aprendida pelas ofertas
     }
     public var cidade: String? {
         trava.lock(); defer { trava.unlock() }

@@ -145,6 +145,10 @@ class Ponte(private val ctx: Context) {
     @JavascriptInterface
     fun bairrosVistos(): String = Regioes.vistosJson(ctx)
 
+    /** Cidade digitada nos Ajustes ("" = excluir). */
+    @JavascriptInterface
+    fun definirCidade(nome: String) = Geocodificar.definirCidade(ctx, nome)
+
     /** Quantas ofertas de cada categoria o Bizu já leu (para "faltam N ofertas para aprender"). */
     @JavascriptInterface
     fun ofertasPorCategoria(): String =

@@ -153,7 +153,7 @@
   const T = {
     entrar() {
       const g = googleOk();
-      return `<div class="tela">${topo("ativo")}<div class="corpo"><h1>Entre para começar seu teste grátis</h1>
+      return `<div class="tela">${topo("ativo")}<div class="corpo"><h1>${ctx.jaTenho ? "Entre na sua conta" : "Entre para começar seu teste grátis"}</h1>
         <p class="sub">É rápido e o Bizu fica guardado na sua conta: se trocar de celular, é só entrar de novo.</p>
         ${appleOk() ? `<button class="btn-a" data-a="apple">${APPLE}Continuar com a Apple</button>` : ""}
         ${g ? `<button class="btn-g" data-a="google">${G}Continuar com Google</button>` : ""}
@@ -331,9 +331,10 @@
   };
 
   /** Garante conta logada e com cadastro completo; só então roda `depois`. Sem servidor, roda direto (modo local). */
-  async function garantir(depois) {
+  async function garantir(depois, jaTenho) {
     if (!ATIVO) { depois(); return; }
-    ctx.depois = depois;
+    ctx.depois = depois; ctx.jaTenho = !!jaTenho;
+    if (jaTenho) ctx.criar = false;   // "Já tenho conta": o e-mail abre em "Entrar", não em "Criar conta"
     if (!sessao()) { abrir("entrar"); return; }
     try {
       const c = await api("/v1/conta");

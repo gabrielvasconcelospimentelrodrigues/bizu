@@ -59,6 +59,8 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
     // ===== Desenho =====
     private func desenhar(forcar: Bool) {
         Comunicados.verificar()
+        // Garantia: terminou de falar e o volume dos outros apps ainda está abaixado → devolve
+        if !voz.isSpeaking { soltarAudio() }
         let agora = Int64(Date().timeIntervalSince1970 * 1000)
         // Só a oferta que está na tela agora (no máximo 30 s, caso a leitura pare no meio)
         var aviso = arm.ultimoAviso().flatMap { agora - $0.momento < 30_000 ? $0 : nil }
@@ -305,10 +307,18 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
 
 /// Terminou (ou cortou) a fala: devolve o volume da música e do Waze (sem isso ficavam baixos até fechar o app).
 extension JanelaFlutuante: AVSpeechSynthesizerDelegate {
-    private func soltarAudio() {
+    /// Só abaixa os outros apps enquanto fala. Se o iPhone recusar desligar (o áudio da fala ainda fechando),
+    /// tenta de novo: sem isso a música do carro ficava baixa até fechar o Bizu.
+    func soltarAudio(tentativa: Int = 0) {
         guard !voz.isSpeaking else { return }
         let s = AVAudioSession.sharedInstance()
-        try? s.setActive(false, options: .notifyOthersOnDeactivation)
+        guard s.categoryOptions.contains(.duckOthers) else { return }
+        do {
+            try s.setActive(false, options: .notifyOthersOnDeactivation)
+        } catch {
+            if tentativa < 10 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.soltarAudio(tentativa: tentativa + 1) } }
+            return
+        }
         try? s.setCategory(.playback, mode: .moviePlayback, options: [.mixWithOthers])
         try? s.setActive(true)
     }

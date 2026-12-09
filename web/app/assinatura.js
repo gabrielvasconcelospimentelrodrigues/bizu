@@ -85,6 +85,7 @@
         <p class="mini">Cobrança pela ${LOJA}. ${IOS ? `A assinatura renova sozinha (${brl(PRECO.mensal)} por mês ou ${brl(PRECO.anual)} por ano) até você cancelar, pelo menos 24 h antes do fim do período, em Ajustes → Apple ID → Assinaturas.` : "Cancele quando quiser em Assinaturas."}</p>
         ${IOS ? '<p class="mini"><a href="https://bizu.site/termos" target="_blank" rel="noopener">Termos de uso</a> · <a href="https://bizu.site/privacidade" target="_blank" rel="noopener">Política de privacidade</a></p>' : ""}
         <div class="linhas">${IOS ? "" : `<button class="link" data-a="cupom">${ctx.cupom ? "Trocar cupom" : "Tem um cupom?"}</button>`}<button class="link" data-a="restaurar">Restaurar compra</button>
+        ${window.Bizu && Bizu.logado && !Bizu.logado() ? '<button class="link" data-a="jaTenho">Já tenho conta</button>' : ""}
         ${ENFORCAR || OBRIGATORIO ? "" : '<button class="link" data-a="fechar">Agora não</button>'}</div></div></div>`;
     },
     pagamento() {
@@ -224,6 +225,8 @@
     "cancelar-ok": () => { if (ler().estado === "ativa" && B && B.abrirAssinaturasPlay) { aviso("Cancele na " + LOJA + ", em Assinaturas"); return B.abrirAssinaturasPlay(); } const s = ler(); s.estado = "cancelada"; gravar(s); abrir("minha"); },
     suporte: () => { if (window.Bizu && Bizu.abrirSuporte) Bizu.abrirSuporte("acesso"); },
     gerenciar: () => { if (B && B.abrirAssinaturasPlay) B.abrirAssinaturasPlay(); else window.open("https://play.google.com/store/account/subscriptions", "_blank"); },
+    // Já tem conta (pagou no site ou em outro celular): entra; a assinatura da conta libera o app sozinha
+    jaTenho: () => { el.hidden = true; Bizu.garantirConta(() => { if (window.Bizu && Bizu.atualizarConta) Bizu.atualizarConta(); }, true); },
     restaurar: () => { if (B && B.restaurarCompra) B.restaurarCompra(); else aviso("Nenhuma compra encontrada nesta conta"); },
   };
   const $i = () => document.getElementById("inCupom");

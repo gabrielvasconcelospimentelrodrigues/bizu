@@ -516,6 +516,7 @@ function renderRegioes() {
   $("regTitulo").textContent = cidade ? `Bairros de ${cidade}` : "Bairros";
   const digitaCidade = !!(Android && Android.definirCidade);
   $("regCidade").hidden = !!cidade || !digitaCidade;
+  $("regTrocar").hidden = !cidade || !digitaCidade;
   if (!cidade) {
     $("regDesc").textContent = digitaCidade
       ? "Digite sua cidade para o Bizu baixar a lista de bairros. Ele também descobre sozinho nas ofertas que ler."
@@ -558,6 +559,20 @@ $("regCidadeOk").onclick = () => {
   Android.definirCidade(v); aviso("Baixando os bairros de " + v + "…");
   // a lista do mapa chega em alguns segundos
   [800, 6000, 15000, 30000].forEach(t => setTimeout(() => { if ($("listaBairros").offsetParent || t === 800) { bairrosCache = null; renderRegioes(); } }, t));
+};
+// Trocar ou excluir a cidade: 1º toque pede confirmação; o 2º apaga a cidade e as marcações dela
+$("regTrocar").onclick = () => {
+  const b = $("regTrocar"), { cidade } = bairrosVistos();
+  if (!b.dataset.confirma) {
+    b.dataset.confirma = "1"; b.textContent = `Toque de novo para excluir ${cidade}`;
+    setTimeout(() => { delete b.dataset.confirma; b.textContent = "Trocar ou excluir a cidade"; }, 5000); return;
+  }
+  delete b.dataset.confirma; b.textContent = "Trocar ou excluir a cidade";
+  const r = { ...(crit.regioes || {}) };
+  Object.keys(r).filter(x => semAcento(x) === semAcento(cidade)).forEach(x => delete r[x]);
+  crit.regioes = r; mudou(true);
+  Android.definirCidade(""); bairrosCache = null; $("regBusca").value = ""; $("regCidadeIn").value = "";
+  renderRegioes(); aviso(cidade + " excluída. Digite outra cidade, se quiser.");
 };
 $("btnExemploRegiao").onclick = () => {
   const { cidade } = bairrosVistos();

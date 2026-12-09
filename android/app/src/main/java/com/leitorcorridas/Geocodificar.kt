@@ -71,11 +71,21 @@ object Geocodificar {
     private const val RECENTES = 20
 
 
-    /** Cidade onde o motorista está rodando (aprendida pelos endereços da Uber). */
-    fun cidade(ctx: Context): String? = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("cidade", null)
+    /** Cidade onde o motorista está rodando: a que ele digitou ou, sem ela, a aprendida pelos endereços da Uber. */
+    fun cidade(ctx: Context): String? = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let { p ->
+        p.getString("cidade_fixa", null)?.takeIf { it.isNotBlank() } ?: p.getString("cidade", null)
+    }
+
+    /** O motorista digitou a cidade (igual ao iPhone). Vazio = exclui a cidade (a digitada e a aprendida). */
+    fun definirCidade(ctx: Context, nome: String) {
+        val n = nome.trim()
+        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        if (n.isEmpty()) p.remove("cidade_fixa").remove("cidade").remove("recentes").apply()
+        else { p.putString("cidade_fixa", n).apply(); Regioes.baixarBairros(ctx, n) }
+    }
 
     private fun completarCidade(ctx: Context, endereco: String): String {
-        val cidade = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("cidade", null)
+        val cidade = cidade(ctx)
         return if (cidade != null && !endereco.contains(cidade, ignoreCase = true)) "$endereco, $cidade" else endereco
     }
 }
