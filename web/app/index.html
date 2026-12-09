@@ -373,7 +373,7 @@
       <label class="sw"><span><b>Janela flutuante</b><small>No iPhone, o aviso aparece numa janelinha de vídeo por cima da Uber e da 99. Ela abre sozinha quando você sai do Bizu.</small></span><input type="checkbox" id="janelaFlutuante"></label>
       <button class="btn contorno" id="btnAbrirJanela" type="button" style="margin:8px 0 4px">Abrir a janela agora</button>
     </div>
-    <div class="card">
+    <div class="card" data-so="android">
       <h3>Tamanho</h3>
       <div class="icones seg" data-campo="tamanhoCartao" style="margin-top:0"><button data-v="compacto">Compacto</button><button data-v="completo">Completo</button></div>
       <p class="desc" style="margin-top:8px">O compacto mostra só o veredito, o valor e o lucro, pra não cobrir os botões de aceitar da Uber e do 99.</p>
@@ -385,20 +385,20 @@
       <label class="sw"><span><b>R$ por hora</b></span><input type="checkbox" id="mostrarHora"></label>
       <label class="sw"><span><b>Lucro em reais</b></span><input type="checkbox" id="mostrarLucro"></label>
       <label class="sw"><span><b>Lucro em porcentagem</b></span><input type="checkbox" id="mostrarLucroPct"></label>
-      <label class="sw"><span><b>Para onde vai o dinheiro</b><small>Barra com combustível, fixos e lucro</small></span><input type="checkbox" id="mostrarDinheiro"></label>
-      <label class="sw"><span><b>Seu lucro hoje</b><small>Antes e depois desta corrida</small></span><input type="checkbox" id="mostrarLucroHoje"></label>
-      <label class="sw"><span><b>Motivos do alerta</b><small>Ex.: R$/km baixo, tem 1 parada</small></span><input type="checkbox" id="mostrarMotivos"></label>
-      <label class="sw"><span><b>Endereços e botões de mapa</b><small>Trajeto com km e minutos</small></span><input type="checkbox" id="mostrarEnderecos"></label>
+      <label class="sw" data-so="android"><span><b>Para onde vai o dinheiro</b><small>Barra com combustível, fixos e lucro</small></span><input type="checkbox" id="mostrarDinheiro"></label>
+      <label class="sw" data-so="android"><span><b>Seu lucro hoje</b><small>Antes e depois desta corrida</small></span><input type="checkbox" id="mostrarLucroHoje"></label>
+      <label class="sw" data-so="android"><span><b>Motivos do alerta</b><small>Ex.: R$/km baixo, tem 1 parada</small></span><input type="checkbox" id="mostrarMotivos"></label>
+      <label class="sw" data-so="android"><span><b>Endereços e botões de mapa</b><small>Trajeto com km e minutos</small></span><input type="checkbox" id="mostrarEnderecos"></label>
     </div>
-    <div class="card">
+    <div class="card" data-so="android">
       <h3>Mostrar o cartão para</h3>
       <div class="icones seg" data-campo="cartaoFiltro" style="margin-top:0"><button data-v="todas">Todas</button><button data-v="boasMedias">Boas e médias</button><button data-v="boas">Só boas</button></div>
       <p class="desc" style="margin-top:8px">As outras ofertas não aparecem na tela, mas continuam no histórico.</p>
     </div>
-    <div class="card">
+    <div class="card" data-so="android">
       <label class="sw"><span><b>Também avisar na barra de notificações</b></span><input type="checkbox" id="avisoNotificacao"></label>
     </div>
-    <div class="card">
+    <div class="card" data-so="android">
       <h3>Quanto tempo o cartão fica na tela</h3>
       <div class="icones tempos" data-campo="tempoCartao">
         <button data-v="5"><b>5</b>seg</button><button data-v="8"><b>8</b>seg</button><button data-v="10"><b>10</b>seg</button>
@@ -410,7 +410,7 @@
       <label class="sw"><span><b>Sumir quando eu recusar</b></span><input type="checkbox" id="fecharAoRecusar"></label>
       <p class="desc">Com o mapa aberto, o cartão fica pelo menos 30 segundos. Tocar no cartão também fecha.</p>
     </div>
-    <div class="card">
+    <div class="card" data-so="android">
       <h3>Aparência</h3>
       <label class="rot">Tema</label>
       <div class="icones seg" data-campo="temaCartao" style="margin-top:0"><button data-v="claro">Claro</button><button data-v="escuro">Escuro</button><button data-v="auto">Automático</button></div>
@@ -540,7 +540,7 @@
     </div>
     <div class="card">
       <h3>Permissões</h3>
-      <p class="desc">Se o Android desligou alguma permissão, abra a tela do celular e ligue de novo.</p>
+      <p class="desc">Se o celular desligou alguma permissão, abra a tela do celular e ligue de novo.</p>
       <button id="btnAcess" class="btn contorno">Configurar permissões do celular</button>
     </div>
   </div>
@@ -567,7 +567,7 @@
   <div id="histVazio" class="vazio"><img src="img/dormindo.webp" alt="" width="150" height="150"><p id="histVazioTxt">Nenhuma oferta registrada ainda.</p><small>Quando chegar uma corrida na Uber ou no 99, ela aparece aqui.</small></div>
   <button id="btnLimpar" class="btn contorno perigo">Limpar histórico</button>
 
-  <div class="card" style="margin-top:12px">
+  <div class="card" data-so="android" style="margin-top:12px">
     <h3>Backup e sincronização</h3>
     <p class="desc">Guarda critérios, histórico e mensagens num arquivo. Os prints não entram.</p>
     <button id="btnBackup" class="btn">Salvar backup (Google Drive…)</button>
@@ -583,7 +583,7 @@
 <!-- MENSAGENS RÁPIDAS -->
 <section id="msg">
   <p class="cab-desc topo">Toque para copiar e cole no chat do passageiro. O app não envia sozinho.</p>
-  <div class="card" id="cardNotifPrev"></div>
+  <div class="card" id="cardNotifPrev" data-so="android"></div>
   <div class="card"><div id="listaMsg"></div></div>
   <div class="card">
     <h3>Adicionar nova</h3>
@@ -591,7 +591,7 @@
     <div class="campo"><input id="novaMsg" placeholder="Escreva uma resposta pronta"></div>
     <button id="btnAddMsg" class="btn amarelo">Adicionar mensagem</button>
   </div>
-  <div class="card" id="cardNotif">
+  <div class="card" id="cardNotif" data-so="android">
     <label class="sw"><span><b>Atalho na barra de notificações</b><small>As 3 primeiras mensagens viram botões na notificação, para copiar sem abrir o app.</small></span><input type="checkbox" id="notifMsg"></label>
   </div>
 </section>

@@ -1,6 +1,7 @@
 // ===== Armazenamento: usa o app Android se existir, senão o navegador =====
 const Android = window.Android; // injetado pelo MainActivity (WebView) ou, no iPhone, pelo shim do app iOS
 const IOS = window.BIZU_PLATAFORMA === "ios";
+if (IOS) document.documentElement.classList.add("ios");
 // iPhone: o aviso toca o som da notificação; bipe por cor e vibração não existem lá
 if (IOS) document.addEventListener("DOMContentLoaded", () => ["somAtivo", "vibrar"].forEach(id => { const e = document.getElementById(id); if (e) e.closest("label").hidden = true; }));
 
@@ -741,7 +742,7 @@ function renderAjustes() {
     ["crit", "Critérios", `R$/km ${dec(c.kmRuim)}–${dec(c.kmBom)} · R$/h ${dec(c.horaRuim, 0)}–${dec(c.horaBom, 0)} · nota ${dec(c.notaMinima)}`, () => mostrarSub("criterios")],
     ["custos", "Custos e rotina", c.veiculo === "bicicleta" ? `fixos ${brl(c.custosFixos)}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}` :
       `${brl(c.precoCombustivel)}/L · ${dec(c.consumoKmL, 0)} km/l · fixos ${brl(c.custosFixos).replace(/,00$/, "")}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}`, () => mostrarSub("custos")],
-    ["cartao", "Cartão da corrida", `${c.tamanhoCartao === "compacto" ? "Compacto" : "Completo"} · some em ${c.tempoCartao} segundos`, () => mostrarSub("cartao")],
+    ["cartao", "Cartão da corrida", IOS ? (Android && Android.janelaFlutuante && Android.janelaFlutuante() ? "Janela flutuante ligada" : "Aviso por notificação") : `${c.tamanhoCartao === "compacto" ? "Compacto" : "Completo"} · some em ${c.tempoCartao} segundos`, () => mostrarSub("cartao")],
     ["cat", "Categorias e tarifas", [...listaCat(c.categoriasUber), ...listaCat(c.categorias99).map(x => "99 " + x)].join(" · ") || "Nenhuma marcada", () => mostrarSub("categorias")],
     ["meta", "Meta de corridas", (() => { const p = metaProgresso(Store.getHistorico(), c);
       return p ? `<em class="destaque">${p.feitas} de ${p.total}</em> · ${escH(c.metaNome)}` : "Desligada"; })(), () => mostrarSub("meta")],

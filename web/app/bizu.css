@@ -1,3 +1,5 @@
+/* iPhone: some o que só existe no Android (cartão por cima, barra, backup no Google...) */
+html.ios [data-so="android"] { display: none !important; }
 /* Bizu — tema do redesign (carrega depois do estilo base e sobrescreve as cores e formas) */
 :root {
   --bg:#F4F1FB; --card:#FFFFFF; --txt:#1F1833; --sub:#655F78; --line:#E6E0F3; --campo:#F8F6FD;
