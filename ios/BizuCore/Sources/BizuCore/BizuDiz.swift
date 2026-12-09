@@ -80,8 +80,7 @@ public enum BizuDiz {
     /// Início do turno (igual ao BizuDiz.kt e ao app.js): a oferta depois da última pausa de 4 h, no máximo 18 h atrás.
     public static func inicioTurno(_ historico: String, agora: Int64) -> Int64 {
         let meiaNoite = inicioDoDia(agora), h: Int64 = 3_600_000
-        let reais = historico.split(separator: "
-").compactMap { l -> Int64? in
+        let reais = historico.split(separator: "\n").compactMap { l -> Int64? in
             let p = l.split(separator: ";", omittingEmptySubsequences: false)
             guard p.count > 5, p[5] != "manual", let ts = Int64(p[0]), ts <= agora else { return nil }
             return ts

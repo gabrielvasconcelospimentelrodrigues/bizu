@@ -4,6 +4,7 @@ options:
   bundleIdPrefix: br.com.bizu
   deploymentTarget: { iOS: "16.0" }
   createIntermediateGroups: true
+  developmentLanguage: pt-BR   # a App Store mostra o idioma do app pelo que vem aqui (antes saía "Inglês")
 packages:
   BizuCore: { path: BizuCore }
 settings:
@@ -11,7 +12,7 @@ settings:
     SWIFT_VERSION: "5.9"
     DEVELOPMENT_TEAM: BK88C6XV54   # Team ID da conta Apple Developer
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "1.0.0"
+    MARKETING_VERSION: "1.1.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   Bizu:
@@ -35,6 +36,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Bizu
+        CFBundleDevelopmentRegion: pt-BR
+        CFBundleLocalizations: [pt-BR]
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         UILaunchScreen: {}
