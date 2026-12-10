@@ -89,6 +89,10 @@ function historicoDoCsv(texto) {
 
 // ===== Regras (iguais ao RideEvaluator.kt) =====
 const fixosMes = c => c.fixosPeriodo === "semana" ? c.custosFixos * 52 / 12 : c.custosFixos;
+/** Carro elétrico: mesma conta, em R$/kWh e km/kWh. */
+const eletrico = c => c.veiculo === "eletrico";
+const unid = c => eletrico(c) ? "kWh" : "L";
+const nomeComb = c => eletrico(c) ? "Energia" : "Combustível";
 const combKm = c => c.veiculo !== "bicicleta" && c.consumoKmL > 0 ? c.precoCombustivel / c.consumoKmL : 0;
 function custoKm(c) {
   const kmMes = c.kmPorDia * c.diasPorMes;
@@ -276,7 +280,7 @@ function cartaoResultado(a, o, c, app = "manual") {
       ${nums && !compacto ? `<div class="nums">${nums}</div>` : ""}
       ${c.mostrarLucro !== false && ver("mostrarDinheiro") ? `<div class="rot">Para onde vai o dinheiro</div>
       <div class="barra-din">${barra}</div>
-      <div class="legenda">${leg("comb", "Combustível", brl(d.combustivel))}${leg("fixo", "Manut. + fixos", brl(d.outros))}${
+      <div class="legenda">${leg("comb", nomeComb(c), brl(d.combustivel))}${leg("fixo", "Manut. + fixos", brl(d.outros))}${
         d.lucro >= 0 ? leg("lucro " + a.corLucro, "Lucro", brl(d.lucro), a.corLucro) : leg("prej", "Prejuízo", menos(d.lucro), "RUIM")}</div>` : ""}
       ${hoje == null || compacto || c.mostrarLucro === false ? "" : `<div class="hoje"><span>Lucro do turno</span><b>${reaisInt(hoje)} → ${reaisInt(hoje + d.lucro)}</b>
         <em class="p-${a.corLucro}">${sinal(d.lucro)}</em></div>`}
@@ -400,16 +404,28 @@ function marcarIcones() {
   document.querySelectorAll(".icones").forEach(g =>
     g.querySelectorAll("button").forEach(b => { const sel = b.dataset.v === String(crit[g.dataset.campo]); b.classList.toggle("sel", sel); b.setAttribute("aria-pressed", sel); }));
   $("custosComb").style.display = crit.veiculo === "bicicleta" ? "none" : "";
+  const el = eletrico(crit);
+  $("rotPreco").textContent = el ? "Preço da energia" : "Preço do combustível";
+  $("unPreco").textContent = el ? "R$/kWh" : "R$/L";
+  $("unConsumo").textContent = el ? "km/kWh" : "km/l";
+  $("dicaComb").textContent = el ? "Energia: em casa, o R$/kWh da conta de luz (≈ R$ 0,90); em eletroposto, o preço do carregador (≈ R$ 2,00). Consumo: veja no painel do carro (km/kWh)."
+    : "Combustível: valor para encher ÷ litros do tanque (ex.: R$ 168 ÷ 44 L = R$ 3,82).";
   $("vozOpcoes").style.display = crit.vozAtiva ? "" : "none";
 }
 $("vozAtiva").addEventListener("change", marcarIcones);
 $("avisoNotificacao").addEventListener("change", () => { if (Android && $("avisoNotificacao").checked) Android.pedirNotificacoes(); });
-/** Ao trocar de veículo, sugere o consumo típico (se a pessoa ainda não mudou o padrão). */
+/** Ao trocar de veículo, sugere o consumo (e o preço) típico, se a pessoa ainda não mudou o padrão. */
 function ajustarVeiculo(antes) {
-  const tipico = { carro: PADRAO.consumoKmL, moto: 35 };   // carro = o mesmo padrão dos custos
+  const tipico = { carro: PADRAO.consumoKmL, moto: 35, eletrico: 6.5 };   // carro = o mesmo padrão dos custos
+  const preco = { carro: PADRAO.precoCombustivel, moto: PADRAO.precoCombustivel, eletrico: 1.0 };
   if (tipico[crit.veiculo] && crit.consumoKmL === tipico[antes]) {
     crit.consumoKmL = tipico[crit.veiculo];
     $("consumoKmL").value = String(crit.consumoKmL);
+  }
+  // Litro ⇄ kWh: o preço antigo não serve na outra unidade
+  if (preco[crit.veiculo] && preco[antes] && crit.precoCombustivel === preco[antes] && preco[antes] !== preco[crit.veiculo]) {
+    crit.precoCombustivel = preco[crit.veiculo];
+    $("precoCombustivel").value = String(crit.precoCombustivel);
   }
 }
 
@@ -645,8 +661,8 @@ function renderResumoMes() {
       <div class="tile"><span>Custo por km</span><b>${brl(custoKm(c))}</b><small>o que cada km custa</small></div>
       <div class="tile"><span>Meta do dia</span><b>${brl(metaDiaria(c))}</b><small>pra cobrir os custos</small></div>
     </div>
-    <div class="linhas">${linha("Combustível por km", brl(combKm(c)))}${linha("Custos fixos por km", brl(fixosKm))}${linha("Manutenção por km", brl(c.manutencaoPorKm))}${
-      linha("Combustível do dia", brl(c.kmPorDia * combKm(c)))}${linha("Custos fixos do dia", brl(fixosDia(c)))}</div>
+    <div class="linhas">${linha(`${nomeComb(c)} por km`, brl(combKm(c)))}${linha("Custos fixos por km", brl(fixosKm))}${linha("Manutenção por km", brl(c.manutencaoPorKm))}${
+      linha(`${nomeComb(c)} do dia`, brl(c.kmPorDia * combKm(c)))}${linha("Custos fixos do dia", brl(fixosDia(c)))}</div>
     <p class="desc">Esse custo por km entra no lucro de cada corrida e na meta do Início.</p>`;
 }
 
@@ -725,9 +741,9 @@ document.querySelectorAll(".voltar").forEach(b => b.onclick = () => voltarUm(() 
 
 function renderAjustes() {
   const c = crit, A = window.bizuAssinatura;
-  const veic = { carro: "Carro", moto: "Moto", bicicleta: "Bicicleta" }[c.veiculo] || "Veículo";
-  $("ajHero").innerHTML = `<div class="hero on aj"><span class="eyebrow">Seu ${c.veiculo === "carro" ? "carro" : "veículo"} e suas contas</span>
-    <h2>${veic}${c.veiculo !== "bicicleta" ? ` · ${brl(c.precoCombustivel)}/L` : ""}</h2>
+  const veic = { carro: "Carro", eletrico: "Carro elétrico", moto: "Moto", bicicleta: "Bicicleta" }[c.veiculo] || "Veículo";
+  $("ajHero").innerHTML = `<div class="hero on aj"><span class="eyebrow">Seu ${["carro", "eletrico"].includes(c.veiculo) ? "carro" : "veículo"} e suas contas</span>
+    <h2>${veic}${c.veiculo !== "bicicleta" ? ` · ${brl(c.precoCombustivel)}/${unid(c)}` : ""}</h2>
     <div class="par"><div><span>Custo por km</span><b>${brl(custoKm(c))}</b></div><div><span>Meta do dia</span><b>≈ ${r0(metaDiaria(c))}</b></div></div>
     <img class="masc" src="img/lupa.webp" alt=""></div>`;
   const itens = [];
@@ -741,7 +757,7 @@ function renderAjustes() {
   itens.push(
     ["crit", "Critérios", `R$/km ${dec(c.kmRuim)}–${dec(c.kmBom)} · R$/h ${dec(c.horaRuim, 0)}–${dec(c.horaBom, 0)} · nota ${dec(c.notaMinima)}`, () => mostrarSub("criterios")],
     ["custos", "Custos e rotina", c.veiculo === "bicicleta" ? `fixos ${brl(c.custosFixos)}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}` :
-      `${brl(c.precoCombustivel)}/L · ${dec(c.consumoKmL, 0)} km/l · fixos ${brl(c.custosFixos).replace(/,00$/, "")}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}`, () => mostrarSub("custos")],
+      `${brl(c.precoCombustivel)}/${unid(c)} · ${dec(c.consumoKmL, eletrico(c) ? 1 : 0)} km/${eletrico(c) ? "kWh" : "l"} · fixos ${brl(c.custosFixos).replace(/,00$/, "")}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}`, () => mostrarSub("custos")],
     ["cartao", "Cartão da corrida", IOS ? (Android && Android.janelaFlutuante && Android.janelaFlutuante() ? "Janela flutuante ligada" : "Aviso por notificação") : `${c.tamanhoCartao === "compacto" ? "Compacto" : "Completo"} · some em ${c.tempoCartao} segundos`, () => mostrarSub("cartao")],
     ["cat", "Categorias e tarifas", [...listaCat(c.categoriasUber), ...listaCat(c.categorias99).map(x => "99 " + x)].join(" · ") || "Nenhuma marcada", () => mostrarSub("categorias")],
     ["meta", "Meta de corridas", (() => { const p = metaProgresso(Store.getHistorico(), c);
@@ -991,7 +1007,7 @@ function renderInicio() {
       <div class="par"><div><span>Ganho bruto</span><b>${r0(fat)}</b></div><div><span>Custo das corridas</span><b>${r0(custos)}</b></div></div></div>
     <div class="meta-l"><span>Pagar o dia</span><b>${r0(fat)} de ${r0(meta)}</b></div>
     <div class="barra-meta${falta <= 0 ? " ok" : ""}" role="progressbar" aria-label="Quanto do custo do dia já foi pago" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-    <p class="desc">${falta <= 0 ? `<b class="t-BOA">Dia pago!</b> Passou ${r0(-falta)} do custo do dia.` : `Seu dia custa ${r0(meta)}: ${r0(fixosDia(c))} do carro (parcela, seguro…) + ${r0(rodagemDia(c))} de combustível e manutenção pra ${dec(c.kmPorDia, 0)} km. Faltam ${r0(falta)} de ganho pra pagar.`}</p>
+    <p class="desc">${falta <= 0 ? `<b class="t-BOA">Dia pago!</b> Passou ${r0(-falta)} do custo do dia.` : `Seu dia custa ${r0(meta)}: ${r0(fixosDia(c))} do carro (parcela, seguro…) + ${r0(rodagemDia(c))} de ${eletrico(c) ? "energia" : "combustível"} e manutenção pra ${dec(c.kmPorDia, 0)} km. Faltam ${r0(falta)} de ganho pra pagar.`}</p>
     ${ml > 0 ? `<div class="meta-l"><span>Sua meta de lucro</span><b>${r0(Math.max(0, lucro))} de ${r0(ml)}</b></div>
     <div class="barra-meta${faltaL <= 0 ? " ok" : ""}" role="progressbar" aria-label="Meta de lucro do dia" aria-valuenow="${Math.round(pctL)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pctL}%"></i></div>
     <p class="desc">${faltaL <= 0 ? `<b class="t-BOA">Meta de lucro batida!</b> 🎉` : `Faltam ${r0(faltaL)} de lucro pra sua meta.`}</p>` : ""}

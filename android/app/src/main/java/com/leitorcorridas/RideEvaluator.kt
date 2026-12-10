@@ -29,7 +29,7 @@ data class Criterios(
     val appUber: Boolean = true,
     val app99: Boolean = true,
 
-    val veiculo: String = "carro",       // carro | moto | bicicleta
+    val veiculo: String = "carro",       // carro | eletrico | moto | bicicleta
 
     // Metas em faixa: abaixo de "ruim" = vermelho, acima de "bom" = verde, entre = amarelo.
     // Padrão de exemplo: Onix Sedan alugado (R$ 798/semana) com etanol → custo ≈ R$ 1,31/km.

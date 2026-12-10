@@ -9,7 +9,7 @@ public enum Veredito: Int, Comparable {
 /// para ler o mesmo JSON que a tela de Ajustes (www/app.js) guarda.
 public struct Criterios {
     public var appUber = true, app99 = true
-    public var veiculo = "carro"                    // carro | moto | bicicleta
+    public var veiculo = "carro"                    // carro | eletrico | moto | bicicleta
 
     public var kmRuim = 1.40, kmBom = 2.00
     public var horaRuim = 25.0, horaBom = 40.0

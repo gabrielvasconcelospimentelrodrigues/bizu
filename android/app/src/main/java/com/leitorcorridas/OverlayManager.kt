@@ -259,7 +259,7 @@ class OverlayManager(private val ctx: Context) {
                 col.addView(texto(valor, 13f, corValor, true))
                 legenda.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
             }
-            item("Combustível", reais(d.combustivel), fundo(ROXO_BARRA, 4))
+            item(if (c.veiculo == "eletrico") "Energia" else "Combustível", reais(d.combustivel), fundo(ROXO_BARRA, 4))
             item("Manut. + fixos", reais(d.outros), fundo(LILAS, 4))
             if (d.lucro >= 0) item("Lucro", reais(d.lucro), fundo(cor(a.corLucro), 4), corNum(a.corLucro))
             else item("Prejuízo", reais(-d.prejuizo), Listras(VERMELHO, dp(4).toFloat()), corNum(Veredito.RUIM))
