@@ -579,6 +579,7 @@
 
 <!-- HISTÓRICO -->
 <section id="hist">
+  <button class="btn" id="btnRelatorio" type="button" style="margin:0 0 12px">📊 Relatório do dia, semana e mês</button>
   <div class="seg abas" id="abasHist">
     <button data-v="todas" class="sel">Mostradas</button>
     <button data-v="aceita">Aceitas</button>
@@ -613,6 +614,12 @@
 </section>
 
 <!-- MENSAGENS RÁPIDAS -->
+<section id="rel">
+  <div class="seg" id="relTipo"><button data-v="dia" class="sel">Dia</button><button data-v="semana">Semana</button><button data-v="mes">Mês</button></div>
+  <div class="rl-nav"><button id="relAnt" aria-label="Período anterior">‹</button><b id="relNome"></b><button id="relProx" aria-label="Próximo período">›</button></div>
+  <div id="relCorpo"></div>
+</section>
+
 <section id="carro">
   <p class="cab-desc topo">Óleo, revisão, quanto o carro perde de valor e onde abastecer.</p>
   <div class="card" id="carroAlerta" hidden></div>
@@ -724,6 +731,7 @@
 <script src="intro.js"></script>
 <script src="app.js"></script>
 <script src="carro.js"></script>
+<script src="relatorio.js"></script>
 <script src="config.js"></script>
 <script src="conta.js"></script>
 <script src="assinatura.js"></script>

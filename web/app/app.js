@@ -164,10 +164,10 @@ const COR = { BOA: "var(--verde)", MEDIA: "var(--amarelo)", RUIM: "var(--vermelh
 function aviso(t) { const a = $("aviso"); a.textContent = t; a.classList.add("ver"); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove("ver"), Math.max(1200, t.length * 60)); }
 
 // ===== Navegação por abas =====
-const TITULOS = { hist: "Histórico", msg: "Mensagens", crit: "Ajustes", carro: "Carro" };
+const TITULOS = { hist: "Histórico", msg: "Mensagens", crit: "Ajustes", carro: "Carro", rel: "Relatório" };
 function abrir(aba, semHistorico) {
   const antes = abaAtiva();
-  if (!semHistorico && (aba === "calc" || aba === "setup") && antes !== aba) empilhar();
+  if (!semHistorico && (aba === "calc" || aba === "setup" || aba === "rel") && antes !== aba) empilhar();
   document.body.dataset.tela = aba;
   $("marca").hidden = !!TITULOS[aba]; $("tituloAba").hidden = !TITULOS[aba]; $("tituloAba").textContent = TITULOS[aba] || "";
   if (aba === "crit") mostrarSub(null, true); else document.body.dataset.sub = "";
@@ -178,6 +178,7 @@ function abrir(aba, semHistorico) {
   if (aba === "setup") renderSetup();
   if (aba === "msg") renderMensagens();
   if (aba === "carro") window.renderCarro?.();
+  if (aba === "rel") window.renderRelatorio?.();
   if (aba === "inicio") renderInicio();
   window.scrollTo(0, 0);
 }
