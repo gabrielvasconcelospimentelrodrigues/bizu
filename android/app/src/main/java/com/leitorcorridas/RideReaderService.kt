@@ -227,6 +227,7 @@ class RideReaderService : AccessibilityService() {
     private val interesses = mutableMapOf<Long, Long>() // momento da oferta -> quando tocou "Tenho interesse"
     private var cancelandoEm = 0L
     private var canceladaEm = 0L
+    private var inicialUberDesde = 0L
     private var ultimaVistaUber: Double? = null
     private var ultimaConferidaEm = 0L
     private var ultimoTextoDepois = ""
@@ -283,6 +284,14 @@ class RideReaderService : AccessibilityService() {
             Desfecho.quemCancelou(Desfecho.linhas(Historico.ler(this)), agora)
                 ?.let { marcarDesfecho(it.momento, "cancelada", null, "passageiro cancelou"); fimDaBarra(it.momento) }
         }
+
+        // Tela inicial parada, sem oferta esperando: se voltou cedo demais, a aceita foi cancelada (Desfecho.voltouCedo)
+        if (pendente == null && interesses.isEmpty() && !Desfecho.viagemEmAndamento(texto) && Desfecho.telaInicial(texto)) {
+            if (inicialUberDesde == 0L) inicialUberDesde = agora
+            else Desfecho.voltouCedo(Desfecho.linhas(Historico.ler(this)), inicialUberDesde, agora)?.let {
+                marcarDesfecho(it.momento, "cancelada", null, "voltou para a tela inicial antes de a corrida terminar"); fimDaBarra(it.momento)
+            }
+        } else inicialUberDesde = 0
 
         // "Última viagem de Uber X R$ 6,42": confere quando o valor muda (ou a cada 15 s, a tela fica ali)
         val v = Desfecho.ultimaViagem(texto) ?: return

@@ -132,4 +132,11 @@ final class DesfechoTests: XCTestCase {
         XCTAssertEqual(t.map(Desfecho.statusAoTerminar), "cancelada")
         XCTAssertNil(Desfecho.quemTerminou([l], 0, novo: true, agora: 1_000 + 600_000))
     }
+
+    func testVoltouParaInicioCedoDemaisEhCancelada() {
+        let l = Desfecho.Linha(0, 15, 20)
+        XCTAssertEqual(Desfecho.voltouCedo([l], inicialDesde: 240_000, agora: 270_000)?.momento, 0)
+        XCTAssertNil(Desfecho.voltouCedo([l], inicialDesde: 240_000, agora: 250_000))
+        XCTAssertNil(Desfecho.voltouCedo([l], inicialDesde: 1_080_000, agora: 1_140_000))
+    }
 }

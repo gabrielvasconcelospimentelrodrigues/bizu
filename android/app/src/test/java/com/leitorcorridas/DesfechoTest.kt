@@ -113,4 +113,13 @@ class DesfechoTest {
         // Valor zero não mexe na cancelada
         assertNull(Desfecho.quemTerminou(listOf(l("21:12", 7.92, 5, status = "cancelada")), 0.0, true, hora("21:20")))
     }
+
+    @Test fun voltouParaInicioCedoDemaisEhCancelada() {
+        // 21:00 aceitou corrida de 20 min; 21:04 já está em "Procurando viagens" há 30 s: cancelou
+        val linhas = listOf(l("21:00", 15.0, 20))
+        assertEquals(hora("21:00"), Desfecho.voltouCedo(linhas, hora("21:04"), hora("21:04") + 30_000)!!.momento)
+        assertNull(Desfecho.voltouCedo(linhas, hora("21:04"), hora("21:04") + 10_000))  // ainda pode ser troca de tela
+        assertNull(Desfecho.voltouCedo(linhas, hora("21:18"), hora("21:19")))            // já deu tempo de fazer a corrida
+        assertNull(Desfecho.voltouCedo(listOf(l("21:00", 15.0, 20, final = 15.0)), hora("21:04"), hora("21:05"))) // terminou
+    }
 }

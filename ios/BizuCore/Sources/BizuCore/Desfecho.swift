@@ -67,6 +67,15 @@ public enum Desfecho {
     /// Cancelada continua cancelada mesmo que a Uber mostre um valor (taxa): não conta como corrida feita.
     public static func statusAoTerminar(_ l: Linha) -> String { l.status == "cancelada" ? "cancelada" : "aceita" }
 
+    /// Voltou para a tela inicial (parada há 30 s, sem "Última viagem" com o valor dela) antes de a corrida ter
+    /// tempo de terminar (pelo menos 80% do tempo da oferta): foi cancelada, mesmo sem ver a mensagem. Igual ao Desfecho.kt.
+    public static func voltouCedo(_ linhas: [Linha], inicialDesde: Int64, agora: Int64) -> Linha? {
+        guard inicialDesde > 0, agora - inicialDesde >= voltaMs else { return nil }
+        return linhas.last { $0.status == "aceita" && $0.valorFinal == nil && $0.min > 0 &&
+            $0.momento < inicialDesde && inicialDesde - $0.momento < Int64($0.min) * 48_000 }
+    }
+    public static let voltaMs: Int64 = 30_000
+
     /// Cancelou: a aceita mais recente (últimos 60 min) que ainda não terminou.
     public static func quemCancelou(_ linhas: [Linha], agora: Int64) -> Linha? {
         linhas.last { $0.status == "aceita" && $0.valorFinal == nil && agora - $0.momento < 3_600_000 }
@@ -93,6 +102,7 @@ public final class Acompanhamento {
     private var pendente: (momento: Int64, desde: Int64, emViagem: Bool)?
     private var viagemVistaEm: Int64 = Int64.min / 2
     private var inicialSeguidas = 0
+    private var inicialDesde: Int64 = 0
     private var cancelandoEm: Int64 = 0
     private var canceladaEm: Int64 = 0
     private var ultimaVista: Double?
@@ -151,6 +161,14 @@ public final class Acompanhamento {
             canceladaEm = agora
             if let l = cancelada() { r.append(Marca(l.momento, "cancelada")) }
         }
+
+        // Tela inicial parada, sem oferta esperando: se voltou cedo demais, a aceita foi cancelada
+        if !temOferta && pendente == nil && !emViagem && Desfecho.telaInicial(texto) {
+            if inicialDesde == 0 { inicialDesde = agora }
+            else if let l = Desfecho.voltouCedo(linhas(), inicialDesde: inicialDesde, agora: agora), !r.contains(where: { $0.momento == l.momento }) {
+                r.append(Marca(l.momento, "cancelada"))
+            }
+        } else if temOferta || emViagem || !Desfecho.telaInicial(texto) { inicialDesde = 0 }
 
         // "Última viagem de Uber X R$ 6,42": confere quando o valor muda (ou a cada 15 s)
         guard let v = Desfecho.ultimaViagem(texto) else { return r }

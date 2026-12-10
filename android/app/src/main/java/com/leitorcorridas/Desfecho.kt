@@ -77,6 +77,19 @@ object Desfecho {
     /** Cancelada continua cancelada mesmo que a Uber mostre um valor (taxa): não conta como corrida feita. */
     fun statusAoTerminar(l: Linha) = if (l.status == "cancelada") "cancelada" else "aceita"
 
+    /**
+     * Voltou para a tela inicial (parada ali há 30 s, sem "Última viagem" com o valor dela) antes de a corrida ter
+     * tempo de terminar (buscar + levar leva pelo menos 80% do tempo da oferta): foi cancelada, mesmo sem ver a mensagem.
+     */
+    fun voltouCedo(linhas: List<Linha>, inicialDesde: Long, agora: Long): Linha? {
+        if (inicialDesde <= 0 || agora - inicialDesde < VOLTA_MS) return null
+        return linhas.lastOrNull {
+            it.status == "aceita" && it.valorFinal == null && it.min > 0 &&
+                it.momento < inicialDesde && inicialDesde - it.momento < it.min * 48_000L
+        }
+    }
+    const val VOLTA_MS = 30_000L
+
     /** Cancelou: a aceita mais recente (últimos 60 min) que ainda não terminou. */
     fun quemCancelou(linhas: List<Linha>, agora: Long): Linha? =
         linhas.lastOrNull { it.status == "aceita" && it.valorFinal == null && agora - it.momento < 3600_000L }
