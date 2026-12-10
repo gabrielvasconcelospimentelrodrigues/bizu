@@ -336,12 +336,21 @@
     <div class="card">
       <h3>Carro e custos</h3>
       <div class="grid2" id="custosComb">
-        <div><label class="rot" for="precoCombustivel" id="rotPreco">Preço do combustível</label><div class="campo"><input id="precoCombustivel" inputmode="decimal"><span id="unPreco">R$/L</span></div></div>
+        <div id="celPreco"><label class="rot" for="precoCombustivel" id="rotPreco">Preço do combustível</label><div class="campo"><input id="precoCombustivel" inputmode="decimal"><span id="unPreco">R$/L</span></div></div>
         <div><label class="rot" for="consumoKmL">Consumo</label><div class="campo"><input id="consumoKmL" inputmode="decimal"><span id="unConsumo">km/l</span></div></div>
+      </div>
+      <div id="custosEletrico" hidden>
+        <div class="grid2">
+          <div><label class="rot" for="precoCasa">Carga em casa</label><div class="campo"><input id="precoCasa" inputmode="decimal"><span>R$/kWh</span></div></div>
+          <div><label class="rot" for="precoPosto">Eletroposto</label><div class="campo"><input id="precoPosto" inputmode="decimal"><span>R$/kWh</span></div></div>
+        </div>
+        <label class="rot" for="pctCasa">Quanto você carrega em casa</label>
+        <div class="campo"><input id="pctCasa" inputmode="numeric"><span>%</span></div>
+        <p class="desc" id="precoMedio" style="margin-top:6px"></p>
       </div>
       <label class="rot" for="manutencaoPorKm">Manutenção por km</label>
       <div class="campo"><input id="manutencaoPorKm" inputmode="decimal"><span>R$/km</span></div>
-      <p class="desc" style="margin-top:6px">Pneus, óleo e revisões. No carro alugado a locadora cobre, então fica R$ 0,00.</p>
+      <p class="desc" style="margin-top:6px" id="dicaManut">Pneus, óleo e revisões. No carro alugado a locadora cobre, então fica R$ 0,00.</p>
       <div class="grid2">
         <div><label class="rot" for="custosFixos">Custos fixos</label><div class="campo"><input id="custosFixos" inputmode="decimal" placeholder="0"><span>R$</span></div></div>
         <div><label class="rot">Cobrado por</label>

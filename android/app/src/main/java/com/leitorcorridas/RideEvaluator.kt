@@ -51,6 +51,8 @@ data class Criterios(
     // Custos e rotina (padrão de exemplo: Onix Sedan com etanol, carro alugado)
     val precoCombustivel: Double = 3.82, // R$/litro (R$ 168 ÷ tanque de 44 L)
     val consumoKmL: Double = 9.0,        // km/litro (Onix com etanol na cidade)
+    // Carro elétrico: precoCombustivel = preço médio do kWh (casa com perda na tomada + eletroposto), calculado no app
+    val precoCasa: Double = 0.90, val precoPosto: Double = 2.00, val pctCasa: Double = 80.0, val precoLitro: Double = 3.82,
     val manutencaoPorKm: Double = 0.0,   // pneus, óleo, revisões (no aluguel, a locadora cobre)
     val custosFixos: Double = 798.0,     // aluguel/parcela, seguro, IPVA, celular...
     val fixosPeriodo: String = "semana", // semana | mes

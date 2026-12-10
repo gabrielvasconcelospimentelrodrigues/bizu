@@ -14,7 +14,7 @@ const PADRAO = {
   valorMinimo: 0, notaMinima: 4.7,
   maxKmBusca: 4, maxMinBusca: 0, maxKmTotal: 0, maxMinTotal: 0,
   alertaParadas: true, alertaPassageiroNovo: true,
-  precoCombustivel: 3.82, consumoKmL: 9, manutencaoPorKm: 0, custosFixos: 798, fixosPeriodo: "semana",
+  precoCombustivel: 3.82, consumoKmL: 9, precoCasa: 0.9, precoPosto: 2, pctCasa: 80, precoLitro: 3.82, manutencaoPorKm: 0, custosFixos: 798, fixosPeriodo: "semana",
   kmPorDia: 150, horasPorDia: 10, diasPorMes: 26,
   mostrarKm: true, mostrarHora: true, mostrarLucro: true, mostrarLucroPct: true, mostrarEnderecos: true, mostrarMotivos: true,
   mostrarFrase: true, mostrarDinheiro: true, mostrarLucroHoje: true, tamanhoCartao: "completo",
@@ -33,7 +33,7 @@ const PADRAO = {
   regiaoAtiva: true, regiaoOnde: "destino", regioes: {},
 };
 const CAMPOS_NUM = ["valorMinimo", "notaMinima", "maxKmBusca", "maxMinBusca", "maxKmTotal", "maxMinTotal",
-  "precoCombustivel", "consumoKmL", "manutencaoPorKm", "custosFixos", "kmPorDia", "horasPorDia", "diasPorMes",
+  "precoCombustivel", "consumoKmL", "precoCasa", "precoPosto", "pctCasa", "manutencaoPorKm", "custosFixos", "kmPorDia", "horasPorDia", "diasPorMes",
   "limiteCategoria", "metaTotal", "metaFeitas", "metaLucroDia"];
 const CAMPOS_BOOL = ["appUber", "app99", "alertaParadas", "alertaPassageiroNovo", "mostrarKm", "mostrarHora", "mostrarLucro",
   "mostrarLucroPct", "mostrarEnderecos", "mostrarMotivos", "mostrarFrase", "mostrarDinheiro", "mostrarLucroHoje", "avisoNotificacao", "fecharAoAceitar", "barraViagem", "fecharAoRecusar", "vozAtiva", "vozValor", "vozKm", "vozHora", "vozLucro", "vozAlertas", "somAtivo", "vibrar", "capturaAutomatica",
@@ -92,6 +92,11 @@ const fixosMes = c => c.fixosPeriodo === "semana" ? c.custosFixos * 52 / 12 : c.
 /** Carro elétrico: mesma conta, em R$/kWh e km/kWh. */
 const eletrico = c => c.veiculo === "eletrico";
 const unid = c => eletrico(c) ? "kWh" : "L";
+/** Perda na tomada: o medidor de casa conta ~10% a mais do que entra na bateria (o painel mostra o km/kWh da bateria). */
+const PERDA_CASA = 1.10;
+/** Preço médio do kWh do elétrico: parte em casa (com a perda), parte no eletroposto. */
+const precoEletrico = c => { const p = Math.min(100, Math.max(0, +c.pctCasa || 0)) / 100;
+  return Math.round((p * (+c.precoCasa || 0) * PERDA_CASA + (1 - p) * (+c.precoPosto || 0)) * 100) / 100; };
 const nomeComb = c => eletrico(c) ? "Energia" : "Combustível";
 const combKm = c => c.veiculo !== "bicicleta" && c.consumoKmL > 0 ? c.precoCombustivel / c.consumoKmL : 0;
 function custoKm(c) {
@@ -405,10 +410,14 @@ function marcarIcones() {
     g.querySelectorAll("button").forEach(b => { const sel = b.dataset.v === String(crit[g.dataset.campo]); b.classList.toggle("sel", sel); b.setAttribute("aria-pressed", sel); }));
   $("custosComb").style.display = crit.veiculo === "bicicleta" ? "none" : "";
   const el = eletrico(crit);
+  $("celPreco").hidden = el; $("custosEletrico").hidden = !el;
+  if (el) $("precoMedio").innerHTML = `Custo médio da energia: <b>${brl(precoEletrico(crit))}/kWh</b> (já com ~10% de perda na tomada de casa) · ${brl(combKm(crit))} por km.`;
+  $("dicaManut").textContent = el ? "Pneus, freios e revisões (elétrico não troca óleo). No carro alugado a locadora cobre, então fica R$ 0,00."
+    : "Pneus, óleo e revisões. No carro alugado a locadora cobre, então fica R$ 0,00.";
   $("rotPreco").textContent = el ? "Preço da energia" : "Preço do combustível";
   $("unPreco").textContent = el ? "R$/kWh" : "R$/L";
   $("unConsumo").textContent = el ? "km/kWh" : "km/l";
-  $("dicaComb").textContent = el ? "Energia: em casa, o R$/kWh da conta de luz (≈ R$ 0,90); em eletroposto, o preço do carregador (≈ R$ 2,00). Consumo: veja no painel do carro (km/kWh)."
+  $("dicaComb").textContent = el ? "Em casa: o R$/kWh da conta de luz, com impostos (total da conta ÷ kWh). Eletroposto: o preço do carregador. Consumo: a média de km/kWh do painel do carro."
     : "Combustível: valor para encher ÷ litros do tanque (ex.: R$ 168 ÷ 44 L = R$ 3,82).";
   $("vozOpcoes").style.display = crit.vozAtiva ? "" : "none";
 }
@@ -417,16 +426,14 @@ $("avisoNotificacao").addEventListener("change", () => { if (Android && $("aviso
 /** Ao trocar de veículo, sugere o consumo (e o preço) típico, se a pessoa ainda não mudou o padrão. */
 function ajustarVeiculo(antes) {
   const tipico = { carro: PADRAO.consumoKmL, moto: 35, eletrico: 6.5 };   // carro = o mesmo padrão dos custos
-  const preco = { carro: PADRAO.precoCombustivel, moto: PADRAO.precoCombustivel, eletrico: 1.0 };
   if (tipico[crit.veiculo] && crit.consumoKmL === tipico[antes]) {
     crit.consumoKmL = tipico[crit.veiculo];
-    $("consumoKmL").value = String(crit.consumoKmL);
+    $("consumoKmL").value = String(crit.consumoKmL).replace(".", ",");
   }
-  // Litro ⇄ kWh: o preço antigo não serve na outra unidade
-  if (preco[crit.veiculo] && preco[antes] && crit.precoCombustivel === preco[antes] && preco[antes] !== preco[crit.veiculo]) {
-    crit.precoCombustivel = preco[crit.veiculo];
-    $("precoCombustivel").value = String(crit.precoCombustivel);
-  }
+  // Litro ⇄ kWh: guarda o preço do litro e usa o preço médio do kWh (e volta ao litro ao sair do elétrico)
+  if (crit.veiculo === "eletrico" && antes !== "eletrico") { crit.precoLitro = crit.precoCombustivel; crit.precoCombustivel = precoEletrico(crit); }
+  else if (antes === "eletrico" && crit.veiculo !== "eletrico") crit.precoCombustivel = crit.precoLitro || PADRAO.precoCombustivel;
+  $("precoCombustivel").value = String(crit.precoCombustivel).replace(".", ",");
 }
 
 // Campos de número e chaves
@@ -434,6 +441,9 @@ function ajustarVeiculo(antes) {
 const CAMPOS_INT = ["maxMinBusca", "maxMinTotal", "diasPorMes", "limiteCategoria", "metaTotal", "metaFeitas"];
 CAMPOS_NUM.forEach(k => $(k).addEventListener("input", () => {
   crit[k] = CAMPOS_INT.includes(k) ? Math.round(num(k)) : num(k);
+  // Elétrico: o preço que entra na conta (no Android e no iPhone) é o preço médio do kWh
+  if (["precoCasa", "precoPosto", "pctCasa"].includes(k)) { crit.precoCombustivel = precoEletrico(crit); marcarIcones(); }
+  if (k === "consumoKmL" && eletrico(crit)) marcarIcones();
   // "Já fiz" = o número que o app mostra agora: daqui em diante o Bizu soma sozinho
   if (k === "metaFeitas") crit.metaInicio = Date.now();
   mudou();
