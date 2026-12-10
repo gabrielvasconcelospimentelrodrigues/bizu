@@ -68,43 +68,72 @@
 </section>
 
 <!-- 4 -->
+<!-- 4 -->
 <section class="s claro" id="s4">
   <div class="topo">
-    <span class="tag">📊 Seu dia</span>
-    <h1>Lucro do dia e meta <em>na palma da mão</em></h1>
+    <span class="tag">📉 Lucro real</span>
+    <h1>Vale a pena rodar? <em>Veja o lucro real.</em></h1>
+    <p class="sub" style="color:#4B3F66">Depreciação, manutenção, km vazio e tudo mais, comparado com o salário mínimo.</p>
   </div>
-  <div class="fone" style="top:680px"><img src="01-main.png" style="margin-top:0"></div>
+  <div class="fone" style="top:760px"><img data-tela="estudo"></div>
 </section>
 
 <!-- 5 -->
 <section class="s claro" id="s5">
   <div class="topo">
-    <span class="tag">🧾 Histórico</span>
-    <h1>Toda oferta guardada, <em>com o que o app pagou</em></h1>
+    <span class="tag">📊 Relatório</span>
+    <h1>Dia, semana e mês: <em>onde você foi melhor e por quê</em></h1>
   </div>
-  <div class="fone" style="top:680px"><img src="05-historico.png"></div>
+  <div class="fone" style="top:760px"><img data-tela="relatorio"></div>
 </section>
 
 <!-- 6 -->
-<section class="s" id="s6">
+<section class="s claro" id="s6">
+  <div class="topo">
+    <span class="tag">🔧 Aba Carro</span>
+    <h1>Óleo, revisão e FIPE <em>no seu controle</em></h1>
+    <p class="sub" style="color:#4B3F66">Aviso antes de vencer, serviços lançados e postos perto.</p>
+  </div>
+  <div class="fone" style="top:760px"><img data-tela="carro"></div>
+</section>
+
+<!-- 7 -->
+<section class="s claro" id="s7">
+  <div class="topo">
+    <span class="tag">🧾 Histórico</span>
+    <h1>Toda oferta guardada. <em>Cancelada não conta.</em></h1>
+  </div>
+  <div class="fone" style="top:680px"><img data-tela="historico"></div>
+</section>
+
+<!-- 8 -->
+<section class="s" id="s8">
   <div class="topo">
     <span class="tag">🤝 Você no controle</span>
     <h1>Você decide. <em>O Bizu só avisa.</em></h1>
     <ul class="lista">
       <li><i>✓</i>Não toca no app da Uber ou da 99</li>
-      <li><i>✓</i>Seu histórico fica no seu celular</li>
-      <li><i>✓</i>Avisa bairros que você evita</li>
-      <li><i>✓</i>Meta de corridas e lucro do dia</li>
+      <li><i>✓</i>Lucro real, com tudo descontado</li>
+      <li><i>✓</i>Relatório do dia, semana e mês</li>
+      <li><i>✓</i>Aviso de óleo e revisão</li>
+      <li><i>✓</i>Funciona com carro elétrico</li>
     </ul>
   </div>
-  <img src="festa.webp" style="position:absolute; width:640px; right:-30px; bottom:120px">
-  <div class="rodape"><div class="logo"><img src="logo_branco.webp">Bizu</div><span class="chip n99" style="font-size:34px; padding:14px 30px">7 dias grátis</span></div>
+  <img src="../../web/app/img/festa.webp" style="position:absolute; width:600px; right:-30px; bottom:120px">
+  <div class="rodape"><div class="logo"><img src="../../web/app/img/logo_branco.webp">Bizu</div><span class="chip n99" style="font-size:34px; padding:14px 30px">7 dias grátis</span></div>
 </section>
+
+<script>
+  // ?ios: fotos da App Store (1284 × 2778) com as telas do iPhone; sem nada: Play (1080 × 1920)
+  const ios = location.search.includes("ios");
+  document.querySelectorAll("img[data-tela]").forEach(i => i.src = `telas/${ios ? "ios" : "android"}_${i.dataset.tela}.png`);
+  if (ios) document.head.insertAdjacentHTML("beforeend", "<style>.s{height:2337px!important} .s .card,.s .balao,.s .fone{margin-top:230px}</style>");
+</script>
 
 <!-- Imagem de destaque -->
 <section class="fg" id="fg">
   <div style="position:absolute; left:56px; top:64px; width:470px">
-    <div class="logo" style="font-size:46px"><img src="logo_branco.webp" style="height:60px">Bizu</div>
+    <div class="logo" style="font-size:46px"><img src="../../web/app/img/logo_branco.webp" style="height:60px">Bizu</div>
     <h1 style="font-size:50px; letter-spacing:-1px; margin-top:24px">O palpite certo <em>antes</em> de aceitar a corrida</h1>
     <div style="margin-top:28px; display:flex; gap:12px"><span class="chip uber" style="font-size:24px">Uber</span><span class="chip n99" style="font-size:24px">99</span></div>
   </div>
