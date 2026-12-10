@@ -76,4 +76,18 @@ object AvisoNotificacao {
             .build()
         nm.notify(79, n)
     }
+
+    fun manutencao(ctx: Context, i: Manutencao.Item) = runCatching {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(NotificationChannel("manutencao", "Óleo e revisão", NotificationManager.IMPORTANCE_DEFAULT))
+        val km = "%,.0f".format(java.util.Locale("pt", "BR"), Math.abs(i.faltam))
+        val n = Notification.Builder(ctx, "manutencao")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(if (i.faltam <= 0) "🔧 ${i.nome} atrasada" else "🔧 ${i.nome} chegando")
+            .setContentText(if (i.faltam <= 0) "Passou uns $km km do previsto. Fez? Lance na aba Carro." else "Faltam uns $km km. Confira o km do painel na aba Carro.")
+            .setAutoCancel(true)
+            .setContentIntent(PendingIntent.getActivity(ctx, 3, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+            .build()
+        nm.notify(if (i.chave == "oleo") 81 else 82, n)
+    }
 }

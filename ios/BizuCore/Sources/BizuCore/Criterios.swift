@@ -20,6 +20,9 @@ public struct Criterios {
     public var alertaParadas = true, alertaPassageiroNovo = true
 
     public var precoCombustivel = 3.82, consumoKmL = 9.0, manutencaoPorKm = 0.0
+    public var depreciacaoPorKm = 0.0   // carro próprio: perda de valor por km (tabela FIPE, aba Carro)
+    /// basico (só combustível) | medio (+ manutenção e fixos) | rigoroso (lucro real). Igual ao RideEvaluator.kt.
+    public var nivelCusto = "medio", vazioPct = 30.0, extrasMes = 150.0, reservaPct = 5.0
     public var custosFixos = 798.0, fixosPeriodo = "semana"      // semana | mes
     public var kmPorDia = 150.0, horasPorDia = 10.0, diasPorMes = 26
 
@@ -58,7 +61,8 @@ public struct Criterios {
         maxKmTotal = d("maxKmTotal", maxKmTotal); maxMinTotal = i("maxMinTotal", maxMinTotal)
         alertaParadas = b("alertaParadas", alertaParadas); alertaPassageiroNovo = b("alertaPassageiroNovo", alertaPassageiroNovo)
         precoCombustivel = d("precoCombustivel", precoCombustivel); consumoKmL = d("consumoKmL", consumoKmL)
-        manutencaoPorKm = d("manutencaoPorKm", manutencaoPorKm); custosFixos = d("custosFixos", custosFixos)
+        manutencaoPorKm = d("manutencaoPorKm", manutencaoPorKm); depreciacaoPorKm = d("depreciacaoPorKm", depreciacaoPorKm)
+        nivelCusto = s("nivelCusto", nivelCusto); vazioPct = d("vazioPct", vazioPct); extrasMes = d("extrasMes", extrasMes); reservaPct = d("reservaPct", reservaPct); custosFixos = d("custosFixos", custosFixos)
         fixosPeriodo = s("fixosPeriodo", fixosPeriodo); kmPorDia = d("kmPorDia", kmPorDia)
         horasPorDia = d("horasPorDia", horasPorDia); diasPorMes = i("diasPorMes", diasPorMes)
         mostrarKm = b("mostrarKm", mostrarKm); mostrarHora = b("mostrarHora", mostrarHora)
@@ -90,11 +94,25 @@ public struct Criterios {
     /// Custos fixos convertidos para o mês (52 semanas ÷ 12 meses).
     public var fixosMes: Double { fixosPeriodo == "semana" ? custosFixos * 52 / 12 : custosFixos }
     public var combustivelPorKm: Double { veiculo != "bicicleta" && consumoKmL > 0 ? precoCombustivel / consumoKmL : 0 }
-    /// Custo real por km: combustível + manutenção + parte dos custos fixos.
-    public var custoPorKm: Double { combustivelPorKm + manutencaoPorKm + (kmPorMes > 0 ? fixosMes / kmPorMes : 0) }
-    /// Quanto precisa faturar por dia para pagar o veículo e o combustível.
+    /// Rigoroso: tudo o que o carro custa no mês, com a reserva.
+    public var custoMesReal: Double { (kmPorMes * (combustivelPorKm + manutencaoPorKm + depreciacaoPorKm) + fixosMes + extrasMes) * (1 + max(0, reservaPct) / 100) }
+    /// Km que alguém paga no mês (tira o km rodado vazio).
+    public var kmPagosMes: Double { kmPorMes * (1 - min(90, max(0, vazioPct)) / 100) }
+    /// Custo por km pago, conforme o nível escolhido.
+    public var custoPorKm: Double {
+        switch nivelCusto {
+        case "basico": return combustivelPorKm
+        case "rigoroso": return kmPagosMes > 0 ? custoMesReal / kmPagosMes : combustivelPorKm
+        default: return combustivelPorKm + manutencaoPorKm + (kmPorMes > 0 ? fixosMes / kmPorMes : 0)
+        }
+    }
+    /// Quanto precisa faturar por dia para pagar o carro (no nível escolhido).
     public var metaDiaria: Double {
-        (diasPorMes > 0 ? fixosMes / Double(diasPorMes) : 0) + kmPorDia * (combustivelPorKm + manutencaoPorKm)
+        switch nivelCusto {
+        case "basico": return kmPorDia * combustivelPorKm
+        case "rigoroso": return diasPorMes > 0 ? custoMesReal / Double(diasPorMes) : 0
+        default: return (diasPorMes > 0 ? fixosMes / Double(diasPorMes) : 0) + kmPorDia * (combustivelPorKm + manutencaoPorKm)
+        }
     }
 
     public static let lucroPctRuim = 0.30

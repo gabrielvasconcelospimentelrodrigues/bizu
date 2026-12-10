@@ -235,12 +235,14 @@
   <div id="conexao"></div>
   <div id="checkHome"></div>
   <div id="ultimaOferta"></div>
+  <button class="card alerta-carro" id="alertaCarro" hidden></button>
   <div class="card" id="metaDia"></div>
   <div class="card" id="metaCorridas" hidden></div>
   <div class="card" id="semana"></div>
   <div class="card" id="porApp"></div>
   <div id="melhor"></div>
   <div id="poupou"></div>
+  <div class="card" id="estudoReal"></div>
   <div class="so-le" id="soLeInicio"><img src="img/susto.webp" alt="" width="56" height="56"><p>O Bizu só lê e avisa. Ele nunca aceita nem recusa corrida por você.</p></div>
   <button id="btnSimular" class="btn contorno">Simular uma corrida</button>
 </section>
@@ -290,6 +292,11 @@
   <div class="sub" data-sub="criterios" hidden>
     <div class="cab"><button class="voltar-sub" aria-label="Voltar">‹</button><h1>Critérios</h1></div>
     <p class="cab-desc">O que o Bizu considera bom, médio e ruim.</p>
+    <div class="card">
+      <h3>Nível de exigência</h3>
+      <div class="seg" id="nivelCrit"><button data-v="basico">Básico</button><button data-v="medio">Médio</button><button data-v="rigoroso">Rigoroso</button></div>
+      <p class="desc" id="nivelDesc" style="margin-top:6px"></p>
+    </div>
     <div class="card" id="prevCrit"></div>
     <div class="card">
       <h3>Veículo</h3>
@@ -332,6 +339,21 @@
   <div class="sub" data-sub="custos" hidden>
     <div class="cab"><button class="voltar-sub" aria-label="Voltar">‹</button><h1>Custos e rotina</h1></div>
     <p class="cab-desc">Com isso o Bizu calcula o lucro de verdade.</p>
+    <div class="card">
+      <h3>Quão real é o seu lucro?</h3>
+      <div class="seg" id="nivelCusto"><button data-v="basico">Básico</button><button data-v="medio">Médio</button><button data-v="rigoroso">Rigoroso</button></div>
+      <p class="desc" id="nivelCustoDesc" style="margin-top:6px"></p>
+      <div id="custosReais" hidden>
+        <div class="grid2">
+          <div><label class="rot" for="vazioPct">Km rodado vazio</label><div class="campo"><input id="vazioPct" inputmode="numeric"><span>%</span></div></div>
+          <div><label class="rot" for="reservaPct">Reserva imprevistos</label><div class="campo"><input id="reservaPct" inputmode="numeric"><span>%</span></div></div>
+        </div>
+        <p class="desc" style="margin-top:6px">Km vazio: procurando corrida e voltando, sem ninguém pagando (em geral 25% a 40%). Reserva: multa, franquia do seguro, conserto inesperado.</p>
+        <label class="rot" for="extrasMes">Outros custos do mês</label>
+        <div class="campo"><input id="extrasMes" inputmode="decimal"><span>R$</span></div>
+        <p class="desc" style="margin-top:6px">MEI ou INSS, plano do celular, lavagem, estacionamento. A depreciação vem da aba Carro (tabela FIPE).</p>
+      </div>
+    </div>
     <div class="card" id="resumoMes"></div>
     <div class="card">
       <h3>Carro e custos</h3>
@@ -591,6 +613,63 @@
 </section>
 
 <!-- MENSAGENS RÁPIDAS -->
+<section id="carro">
+  <p class="cab-desc topo">Óleo, revisão, quanto o carro perde de valor e onde abastecer.</p>
+  <div class="card" id="carroAlerta" hidden></div>
+  <div class="card">
+    <h3>Km do painel</h3>
+    <div class="grid2">
+      <div><label class="rot" for="cOdometro">Km agora</label><div class="campo"><input id="cOdometro" inputmode="numeric" placeholder="ex.: 52.300"><span>km</span></div></div>
+      <div style="display:flex;align-items:flex-end"><button class="btn" id="cSalvarKm" type="button" style="margin:0">Atualizar</button></div>
+    </div>
+    <p class="desc" id="cKmInfo" style="margin-top:6px"></p>
+  </div>
+  <div class="card" id="cCardOleo">
+    <h3>Troca de óleo</h3>
+    <div id="cOleoStatus"></div>
+    <div class="grid2">
+      <div><label class="rot" for="cOleoKm">Última troca</label><div class="campo"><input id="cOleoKm" inputmode="numeric"><span>km</span></div></div>
+      <div><label class="rot" for="cOleoInt">Trocar a cada</label><div class="campo"><input id="cOleoInt" inputmode="numeric"><span>km</span></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Revisão</h3>
+    <div id="cRevisaoStatus"></div>
+    <div class="grid2">
+      <div><label class="rot" for="cRevisaoKm">Última revisão</label><div class="campo"><input id="cRevisaoKm" inputmode="numeric"><span>km</span></div></div>
+      <div><label class="rot" for="cRevisaoInt">Revisar a cada</label><div class="campo"><input id="cRevisaoInt" inputmode="numeric"><span>km</span></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Lançar um serviço</h3>
+    <div class="seg" id="cLancTipo"><button data-v="oleo" class="sel">Óleo</button><button data-v="revisao">Revisão</button><button data-v="outro">Outro</button></div>
+    <div class="grid2">
+      <div><label class="rot" for="cLancKm">Km do painel</label><div class="campo"><input id="cLancKm" inputmode="numeric"><span>km</span></div></div>
+      <div><label class="rot" for="cLancValor">Quanto pagou</label><div class="campo"><input id="cLancValor" inputmode="decimal" placeholder="0"><span>R$</span></div></div>
+    </div>
+    <label class="rot" for="cLancObs">O que foi feito (opcional)</label>
+    <div class="campo"><input id="cLancObs" maxlength="80" placeholder="ex.: óleo 5W30 e filtro"></div>
+    <button class="btn" id="cLancar" type="button">Lançar</button>
+    <div id="cLancLista"></div>
+  </div>
+  <div class="card" id="cCardFipe">
+    <h3>Depreciação (tabela FIPE)</h3>
+    <label class="sw"><span><b>O carro é meu</b><small>Financiado ou quitado. Alugado não perde valor para você.</small></span><input type="checkbox" id="cProprio"></label>
+    <div id="cFipeCampos">
+      <label class="rot" for="cMarca">Marca</label><div class="campo"><select id="cMarca"></select></div>
+      <label class="rot" for="cModelo">Modelo</label><div class="campo"><select id="cModelo"></select></div>
+      <label class="rot" for="cAno">Ano</label><div class="campo"><select id="cAno"></select></div>
+      <div id="cFipeRes"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Onde abastecer</h3>
+    <p class="desc">Abre o mapa com o que está perto de você agora.</p>
+    <button class="btn contorno" id="cPostos" type="button">⛽ Postos de combustível</button>
+    <button class="btn contorno" id="cEletro" type="button">🔌 Eletropostos (carro elétrico)</button>
+  </div>
+</section>
+
 <section id="msg">
   <p class="cab-desc topo">Toque para copiar e cole no chat do passageiro. O app não envia sozinho.</p>
   <div class="card" id="cardNotifPrev" data-so="android"></div>
@@ -638,12 +717,13 @@
 <nav>
   <a href="#inicio" class="ativo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Início</a>
   <a href="#hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Histórico</a>
-  <a href="#msg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg>Mensagens</a>
+  <a href="#carro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M3 17v-4l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v4"/><path d="M3 13h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>Carro</a>
   <a href="#crit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Ajustes</a>
 </nav>
 
 <script src="intro.js"></script>
 <script src="app.js"></script>
+<script src="carro.js"></script>
 <script src="config.js"></script>
 <script src="conta.js"></script>
 <script src="assinatura.js"></script>

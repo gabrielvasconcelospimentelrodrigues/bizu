@@ -14,7 +14,8 @@ const PADRAO = {
   valorMinimo: 0, notaMinima: 4.7,
   maxKmBusca: 4, maxMinBusca: 0, maxKmTotal: 0, maxMinTotal: 0,
   alertaParadas: true, alertaPassageiroNovo: true,
-  precoCombustivel: 3.82, consumoKmL: 9, precoCasa: 0.9, precoPosto: 2, pctCasa: 80, precoLitro: 3.82, manutencaoPorKm: 0, custosFixos: 798, fixosPeriodo: "semana",
+  precoCombustivel: 3.82, consumoKmL: 9, precoCasa: 0.9, precoPosto: 2, pctCasa: 80, precoLitro: 3.82,
+  nivelCusto: "medio", vazioPct: 30, extrasMes: 150, reservaPct: 5, depreciacaoPorKm: 0, manutencaoPorKm: 0, custosFixos: 798, fixosPeriodo: "semana",
   kmPorDia: 150, horasPorDia: 10, diasPorMes: 26,
   mostrarKm: true, mostrarHora: true, mostrarLucro: true, mostrarLucroPct: true, mostrarEnderecos: true, mostrarMotivos: true,
   mostrarFrase: true, mostrarDinheiro: true, mostrarLucroHoje: true, tamanhoCartao: "completo",
@@ -33,7 +34,7 @@ const PADRAO = {
   regiaoAtiva: true, regiaoOnde: "destino", regioes: {},
 };
 const CAMPOS_NUM = ["valorMinimo", "notaMinima", "maxKmBusca", "maxMinBusca", "maxKmTotal", "maxMinTotal",
-  "precoCombustivel", "consumoKmL", "precoCasa", "precoPosto", "pctCasa", "manutencaoPorKm", "custosFixos", "kmPorDia", "horasPorDia", "diasPorMes",
+  "precoCombustivel", "consumoKmL", "precoCasa", "precoPosto", "pctCasa", "manutencaoPorKm", "vazioPct", "extrasMes", "reservaPct", "custosFixos", "kmPorDia", "horasPorDia", "diasPorMes",
   "limiteCategoria", "metaTotal", "metaFeitas", "metaLucroDia"];
 const CAMPOS_BOOL = ["appUber", "app99", "alertaParadas", "alertaPassageiroNovo", "mostrarKm", "mostrarHora", "mostrarLucro",
   "mostrarLucroPct", "mostrarEnderecos", "mostrarMotivos", "mostrarFrase", "mostrarDinheiro", "mostrarLucroHoje", "avisoNotificacao", "fecharAoAceitar", "barraViagem", "fecharAoRecusar", "vozAtiva", "vozValor", "vozKm", "vozHora", "vozLucro", "vozAlertas", "somAtivo", "vibrar", "capturaAutomatica",
@@ -99,13 +100,25 @@ const precoEletrico = c => { const p = Math.min(100, Math.max(0, +c.pctCasa || 0
   return Math.round((p * (+c.precoCasa || 0) * PERDA_CASA + (1 - p) * (+c.precoPosto || 0)) * 100) / 100; };
 const nomeComb = c => eletrico(c) ? "Energia" : "Combustível";
 const combKm = c => c.veiculo !== "bicicleta" && c.consumoKmL > 0 ? c.precoCombustivel / c.consumoKmL : 0;
-function custoKm(c) {
-  const kmMes = c.kmPorDia * c.diasPorMes;
+/** Quão real é a conta (igual ao RideEvaluator.kt): basico = só combustível; medio = + manutenção e fixos;
+ *  rigoroso = lucro real: + depreciação, km rodado vazio, outros custos do mês e reserva para imprevistos. */
+const nivelCusto = c => ["basico", "medio", "rigoroso"].includes(c.nivelCusto) ? c.nivelCusto : "medio";
+const kmMesDe = c => c.kmPorDia * c.diasPorMes;
+const reserva = c => 1 + Math.max(0, +c.reservaPct || 0) / 100;
+const vazio = c => Math.min(90, Math.max(0, +c.vazioPct || 0)) / 100;
+const variavelReal = c => combKm(c) + c.manutencaoPorKm + (+c.depreciacaoPorKm || 0);
+const custoMesReal = c => (kmMesDe(c) * variavelReal(c) + fixosMes(c) + (+c.extrasMes || 0)) * reserva(c);
+function custoKm(c, nivel = nivelCusto(c)) {
+  const kmMes = kmMesDe(c);
+  if (nivel === "basico") return combKm(c);
+  if (nivel === "rigoroso") { const pagos = kmMes * (1 - vazio(c)); return pagos > 0 ? custoMesReal(c) / pagos : combKm(c); }
   return combKm(c) + c.manutencaoPorKm + (kmMes > 0 ? fixosMes(c) / kmMes : 0);
 }
-/** Quanto precisa faturar por dia para pagar o veículo e o combustível. */
-const fixosDia = c => c.diasPorMes > 0 ? fixosMes(c) / c.diasPorMes : 0;
-const rodagemDia = c => c.kmPorDia * (combKm(c) + c.manutencaoPorKm);
+/** Quanto precisa faturar por dia para pagar o veículo e o combustível (no nível escolhido). */
+const fixosDia = c => { const n = nivelCusto(c); if (n === "basico" || !(c.diasPorMes > 0)) return 0;
+  return n === "rigoroso" ? (fixosMes(c) + (+c.extrasMes || 0)) * reserva(c) / c.diasPorMes : fixosMes(c) / c.diasPorMes; };
+const rodagemDia = c => { const n = nivelCusto(c);
+  return c.kmPorDia * (n === "basico" ? combKm(c) : n === "rigoroso" ? variavelReal(c) * reserva(c) : combKm(c) + c.manutencaoPorKm); };
 const metaDiaria = c => fixosDia(c) + rodagemDia(c);
 const faixa = (v, ruim, bom) => v < ruim ? "RUIM" : v < bom ? "MEDIA" : "BOA";
 const ORDEM = { BOA: 0, MEDIA: 1, RUIM: 2 };
@@ -151,7 +164,7 @@ const COR = { BOA: "var(--verde)", MEDIA: "var(--amarelo)", RUIM: "var(--vermelh
 function aviso(t) { const a = $("aviso"); a.textContent = t; a.classList.add("ver"); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove("ver"), Math.max(1200, t.length * 60)); }
 
 // ===== Navegação por abas =====
-const TITULOS = { hist: "Histórico", msg: "Mensagens", crit: "Ajustes" };
+const TITULOS = { hist: "Histórico", msg: "Mensagens", crit: "Ajustes", carro: "Carro" };
 function abrir(aba, semHistorico) {
   const antes = abaAtiva();
   if (!semHistorico && (aba === "calc" || aba === "setup") && antes !== aba) empilhar();
@@ -164,6 +177,7 @@ function abrir(aba, semHistorico) {
   if (aba === "crit") { carregarCriterios(); renderDiag(); }
   if (aba === "setup") renderSetup();
   if (aba === "msg") renderMensagens();
+  if (aba === "carro") window.renderCarro?.();
   if (aba === "inicio") renderInicio();
   window.scrollTo(0, 0);
 }
@@ -355,7 +369,7 @@ window.bizuAplicarAjustes = cfg => {
 window.renderAjustesDeNovo = () => { try { renderAjustes(); } catch {} };
 /** Salva sozinho. Chaves e ícones salvam na hora; campos de texto esperam a pessoa parar de digitar. */
 function mudou(naHora = false) {
-  renderResumoMes(); renderPrevCrit(); renderComoSoa(); renderAjustes(); renderMetaProg();
+  renderResumoMes(); renderPrevCrit(); renderComoSoa(); renderAjustes(); renderMetaProg(); window.marcarNivel?.(); window.marcarNivelCusto?.();
   clearTimeout(salvarDepois);
   const salvar = () => { Store.setCriterios(crit); aviso("Salvo ✓"); window.Bizu?.ajustesMudaram?.(crit); };
   if (naHora) salvar(); else salvarDepois = setTimeout(salvar, 500);
@@ -658,7 +672,7 @@ function carregarCriterios() {
   if (!crit.tarifasManuais || typeof crit.tarifasManuais !== "object") crit.tarifasManuais = {};
   marcarChips(); renderMetaProg();
   $("f_km").carregar(); $("f_hora").carregar();
-  marcarIcones(); renderResumoMes(); renderPrevCrit(); renderComoSoa(); renderAjustes();
+  marcarIcones(); renderResumoMes(); renderPrevCrit(); renderComoSoa(); renderAjustes(); window.marcarNivel?.(); window.marcarNivelCusto?.();
 }
 
 /** Custos e rotina: quanto cada km custa e quanto precisa faturar por dia. */
@@ -722,6 +736,7 @@ $("btnDiagLimpar").onclick = () => {
 
 // ===== Ajustes: menu com resumo de cada grupo =====
 const ICONE = {
+  msg: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
   cat: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   indica: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
@@ -769,6 +784,7 @@ function renderAjustes() {
     ["custos", "Custos e rotina", c.veiculo === "bicicleta" ? `fixos ${brl(c.custosFixos)}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}` :
       `${brl(c.precoCombustivel)}/${unid(c)} · ${dec(c.consumoKmL, eletrico(c) ? 1 : 0)} km/${eletrico(c) ? "kWh" : "l"} · fixos ${brl(c.custosFixos).replace(/,00$/, "")}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}`, () => mostrarSub("custos")],
     ["cartao", "Cartão da corrida", IOS ? (Android && Android.janelaFlutuante && Android.janelaFlutuante() ? "Janela flutuante ligada" : "Aviso por notificação") : `${c.tamanhoCartao === "compacto" ? "Compacto" : "Completo"} · some em ${c.tempoCartao} segundos`, () => mostrarSub("cartao")],
+    ["msg", "Mensagens rápidas", "Textos prontos para o passageiro", () => abrir("msg")],
     ["cat", "Categorias e tarifas", [...listaCat(c.categoriasUber), ...listaCat(c.categorias99).map(x => "99 " + x)].join(" · ") || "Nenhuma marcada", () => mostrarSub("categorias")],
     ["meta", "Meta de corridas", (() => { const p = metaProgresso(Store.getHistorico(), c);
       return p ? `<em class="destaque">${p.feitas} de ${p.total}</em> · ${escH(c.metaNome)}` : "Desligada"; })(), () => mostrarSub("meta")],
@@ -967,6 +983,11 @@ document.addEventListener("click", e => {
 });
 function renderInicio() {
   renderConexao();
+  try { window.renderEstudo?.(); } catch {}
+  // Óleo e revisão perto ou atrasados (aba Carro)
+  const ac = window.alertasCarro?.() || [];
+  $("alertaCarro").hidden = !ac.length;
+  $("alertaCarro").innerHTML = ac.map(i => `🔧 <b>${i.nome}</b> ${i.faltam <= 0 ? `atrasada uns ${Math.round(-i.faltam).toLocaleString("pt-BR")} km` : `em uns ${Math.round(i.faltam).toLocaleString("pt-BR")} km`}`).join("<br>") + " ›";
   const c = crit, web = !Android;
   const historico = Store.getHistorico();
   // "Hoje" = o turno: quem roda de noite não perde as corridas de antes da meia-noite.

@@ -354,7 +354,23 @@ class RideReaderService : AccessibilityService() {
     }
 
     /** Meta de lucro do dia: avisa (voz + notificação) uma vez por dia, na corrida aceita que fizer passar da meta. */
+    /** Óleo e revisão (aba Carro): avisa uma vez quando fica perto e uma vez quando passa do km. */
+    private fun conferirManutencao() {
+        val c = criterios()
+        val sp = getSharedPreferences("manutencao_aviso", MODE_PRIVATE)
+        for (i in Manutencao.itens(c, System.currentTimeMillis())) {
+            val fase = Manutencao.fase(i)
+            if (fase.isEmpty()) continue
+            val chave = "${i.chave}:${i.proxima.toLong()}"          // troca nova = próxima nova = avisa de novo
+            if (sp.getString(chave, "") == fase) continue
+            sp.edit().putString(chave, fase).apply()
+            AvisoNotificacao.manutencao(this, i)
+            Diagnostico.log(this, "manutenção: ${i.nome} $fase (faltam %.0f km)".format(i.faltam))
+        }
+    }
+
     private fun conferirMetaLucro() {
+        runCatching { conferirManutencao() }
         val c = criterios()
         if (c.metaLucroDia <= 0) return
         val lucro = BizuDiz.lucroHoje(Historico.ler(this), c)

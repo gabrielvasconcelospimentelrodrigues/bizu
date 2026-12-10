@@ -37,6 +37,8 @@ object Prefs {
         .put("alertaParadas", c.alertaParadas).put("alertaPassageiroNovo", c.alertaPassageiroNovo)
         .put("precoCombustivel", c.precoCombustivel).put("consumoKmL", c.consumoKmL)
         .put("manutencaoPorKm", c.manutencaoPorKm)
+        .put("depreciacaoPorKm", c.depreciacaoPorKm).put("nivelCusto", c.nivelCusto).put("vazioPct", c.vazioPct)
+        .put("extrasMes", c.extrasMes).put("reservaPct", c.reservaPct).put("carro", runCatching { JSONObject(c.carro) }.getOrDefault(JSONObject()))
         .put("precoCasa", c.precoCasa).put("precoPosto", c.precoPosto).put("pctCasa", c.pctCasa).put("precoLitro", c.precoLitro)
         .put("custosFixos", c.custosFixos).put("fixosPeriodo", c.fixosPeriodo)
         .put("kmPorDia", c.kmPorDia).put("horasPorDia", c.horasPorDia).put("diasPorMes", c.diasPorMes)
@@ -87,6 +89,10 @@ object Prefs {
             precoCombustivel = j.optDouble("precoCombustivel", d.precoCombustivel),
             consumoKmL = j.optDouble("consumoKmL", d.consumoKmL),
             manutencaoPorKm = j.optDouble("manutencaoPorKm", d.manutencaoPorKm),
+            depreciacaoPorKm = j.optDouble("depreciacaoPorKm", d.depreciacaoPorKm),
+            nivelCusto = j.optString("nivelCusto", d.nivelCusto), vazioPct = j.optDouble("vazioPct", d.vazioPct),
+            extrasMes = j.optDouble("extrasMes", d.extrasMes), reservaPct = j.optDouble("reservaPct", d.reservaPct),
+            carro = j.optJSONObject("carro")?.toString() ?: d.carro,
             precoCasa = j.optDouble("precoCasa", d.precoCasa), precoPosto = j.optDouble("precoPosto", d.precoPosto),
             pctCasa = j.optDouble("pctCasa", d.pctCasa), precoLitro = j.optDouble("precoLitro", d.precoLitro),
             // Versão anterior guardava "custosFixosMes" (sempre por mês)
