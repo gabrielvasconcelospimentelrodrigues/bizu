@@ -791,40 +791,65 @@ function noPeriodo(ts) {
   return ts >= Date.now() - (+periodoHist) * 86400000;
 }
 
-/** Resumo do período: quantas ofertas, quantas aceitou e a cor delas. */
-function renderResumoHist(lista, doPeriodo) {
-  const ofertas = doPeriodo.filter(x => x.app !== "manual");
+/** A aba do histórico vale para a página toda (resumo, "rende mais" e lista). Recusadas inclui "foi para outro". */
+const naAba = x => abaHist === "todas" || x.status === abaHist || (abaHist === "recusada" && x.status === "perdida");
+
+/** Resumo do período, da aba escolhida: quantas, a cor delas e o dinheiro. */
+function renderResumoHist(doPeriodo) {
+  const todas = doPeriodo.filter(x => x.app !== "manual");
+  const ofertas = todas.filter(naAba);
   const aceitas = ofertas.filter(x => x.status === "aceita");
   const conta = (l, v) => l.filter(x => x.veredito === v).length;
   const boas = conta(ofertas, "BOA"), medias = conta(ofertas, "MEDIA"), ruins = conta(ofertas, "RUIM");
-  const boasA = conta(aceitas, "BOA"), ruinsA = conta(aceitas, "RUIM");
-  const pct = ofertas.length ? Math.round(aceitas.length / ofertas.length * 100) : 0;
+  const boasA = conta(aceitas, "BOA"), ruinsA = conta(aceitas, "RUIM"), boasT = conta(todas, "BOA");
   const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
-  let fala;
-  if (!ofertas.length) fala = "Nenhuma oferta lida nesse período ainda.";
-  else if (!aceitas.length) fala = "Você ainda não aceitou nenhuma corrida nesse período.";
-  else if (ruinsA) fala = `Você aceitou ${plural(ruinsA, "corrida ruim", "corridas ruins")}. Confira o cartão antes de aceitar.`;
-  else if (boas && boasA === boas) fala = `Você aceitou ${boas === 1 ? "a corrida boa" : `as ${boas} corridas boas`} e nenhuma ruim. Ótimo!`;
-  else if (boasA) fala = `Você aceitou ${boasA} de ${plural(boas, "corrida boa", "corridas boas")} e nenhuma ruim.`;
-  else fala = `Você aceitou ${plural(aceitas.length, "corrida média", "corridas médias")} e nenhuma ruim.`;
-  const soma = k => aceitas.reduce((s, x) => s + x[k], 0);
-  const fat = soma("valor"), lucro = fat - soma("km") * custoKm(crit);
-  const largura = n => ofertas.length ? n / ofertas.length * 100 : 0;
+  const pctDe = (n, t) => t ? Math.round(n / t * 100) : 0;
+  const somaDe = (l, k) => l.reduce((s, x) => s + (x[k] || 0), 0);
+  const ck = custoKm(crit);
+  const fat = somaDe(aceitas, "valor"), kmA = somaDe(aceitas, "km"), minA = somaDe(aceitas, "min"), lucro = fat - kmA * ck;
+  const n = ofertas.length;
+  let fala, alerta = false, titulo, dir, dinheiro = "";
+  if (abaHist === "todas" || abaHist === "aceita") {
+    titulo = abaHist === "todas" ? "Ofertas lidas" : "Corridas aceitas";
+    dir = abaHist === "todas" ? `<span>Aceitou</span><b>${aceitas.length} <small>(${pctDe(aceitas.length, n)}%)</small></b>`
+      : `<span>Das ofertas</span><b>${pctDe(n, todas.length)}%</b>`;
+    if (aceitas.length) dinheiro = `<div class="fat"><span>Faturou <b>${brl(fat)}</b></span><span>Lucro estimado <b class="${lucro >= 0 ? "t-BOA" : "t-RUIM"}">${brl(lucro)}</b></span></div>
+      <div class="fat"><span>Média <b>${brl(kmA ? fat / kmA : 0)}/km</b></span><span><b>${brl(minA ? fat / minA * 60 : 0)}/h</b> · ${dec(kmA, 0)} km</span></div>`;
+    if (!n) fala = abaHist === "todas" ? "Nenhuma oferta lida nesse período ainda." : "Nenhuma corrida aceita nesse período.";
+    else if (!aceitas.length) fala = "Você ainda não aceitou nenhuma corrida nesse período.";
+    else if (ruinsA) { alerta = true; fala = `Você aceitou ${plural(ruinsA, "corrida ruim", "corridas ruins")}. Confira o cartão antes de aceitar.`; }
+    else if (boasT && boasA === boasT) fala = `Você aceitou ${boasT === 1 ? "a corrida boa" : `as ${boasT} corridas boas`} e nenhuma ruim. Ótimo!`;
+    else if (boasA) fala = `Você aceitou ${boasA} de ${plural(boasT, "corrida boa", "corridas boas")} e nenhuma ruim.`;
+    else fala = `Você aceitou ${plural(aceitas.length, "corrida média", "corridas médias")} e nenhuma ruim.`;
+  } else if (abaHist === "cancelada") {
+    titulo = "Canceladas"; dir = `<span>Das aceitas</span><b>${pctDe(n, n + todas.filter(x => x.status === "aceita").length)}%</b>`;
+    if (n) dinheiro = `<div class="fat"><span>Valor das canceladas <b>${brl(somaDe(ofertas, "valor"))}</b></span><span>Fora do lucro</span></div>`;
+    fala = n ? `${plural(n, "corrida cancelada", "corridas canceladas")} depois do aceite. Não ${n === 1 ? "entra" : "entram"} no faturamento nem no lucro.`
+      : "Nenhuma corrida cancelada nesse período.";
+  } else {
+    titulo = "Recusadas"; dir = `<span>Das ofertas</span><b>${pctDe(n, todas.length)}%</b>`;
+    const evitou = ofertas.filter(x => x.veredito === "RUIM").reduce((s, x) => s + Math.max(0, x.km * ck - x.valor), 0);
+    if (n) dinheiro = `<div class="fat"><span>Somavam <b>${brl(somaDe(ofertas, "valor"))}</b></span>${evitou >= 0.5 ? `<span>Prejuízo evitado <b class="t-BOA">${brl(evitou)}</b></span>` : ""}</div>`;
+    fala = !n ? "Nenhuma oferta recusada nesse período." : ruins ? `Você deixou passar ${plural(ruins, "oferta ruim", "ofertas ruins")}. Boa!`
+      : `Você recusou ${plural(n, "oferta", "ofertas")}, nenhuma ruim.`;
+  }
+  if (n && podeMarcar()) fala += " Alguma errada? Toque na etiqueta da corrida para corrigir.";
+  const largura = v => n ? v / n * 100 : 0;
   $("resumoHist").innerHTML = `
-    <div class="res-topo"><div><span>Ofertas lidas</span><b>${ofertas.length}</b></div>
-      <div class="dir"><span>Aceitou</span><b>${aceitas.length} <small>(${pct}%)</small></b></div></div>
-    <div class="dist">${[["BOA", boas], ["MEDIA", medias], ["RUIM", ruins]].map(([v, n]) => n ? `<i class="${v}" style="flex:${largura(n)}"></i>` : "").join("") || '<i class="vazia"></i>'}</div>
+    <div class="res-topo"><div><span>${titulo}</span><b>${n}</b></div><div class="dir">${dir}</div></div>
+    <div class="dist">${[["BOA", boas], ["MEDIA", medias], ["RUIM", ruins]].map(([v, q]) => q ? `<i class="${v}" style="flex:${largura(q)}"></i>` : "").join("") || '<i class="vazia"></i>'}</div>
     <div class="dist-leg"><span><i class="BOA"></i>${plural(boas, "boa", "boas")}</span><span><i class="MEDIA"></i>${plural(medias, "média", "médias")}</span><span><i class="RUIM"></i>${plural(ruins, "ruim", "ruins")}</span></div>
-    ${aceitas.length ? `<div class="fat"><span>Faturou <b>${brl(fat)}</b></span><span>Lucro estimado <b class="${lucro >= 0 ? "t-BOA" : "t-RUIM"}">${brl(lucro)}</b></span></div>` : ""}
-    <div class="fala ${ruinsA ? "alerta" : ""}"><img src="img/${ruinsA ? "susto" : "festa"}.webp" alt="" width="52" height="52"><p>${fala}</p></div>`;
+    ${dinheiro}
+    <div class="fala ${alerta ? "alerta" : ""}"><img src="img/${alerta ? "susto" : "festa"}.webp" alt="" width="52" height="52"><p>${fala}</p></div>`;
 }
 
 /** "Onde e quando rende mais": R$/km das ofertas dos últimos 30 dias por faixa de horário e por bairro de embarque.
  *  Tudo calculado no celular, com o histórico do próprio motorista. */
 const FAIXAS = [[0, 6, "Madrugada"], [6, 10, "Manhã"], [10, 14, "Meio do dia"], [14, 18, "Tarde"], [18, 22, "Noite"], [22, 24, "Fim da noite"]];
 function renderRendeMais() {
-  const el = $("rendeMais"), desde = Date.now() - 30 * DIA_MS;
-  const of = Store.getHistorico().filter(x => x.app !== "manual" && x.ts >= desde && x.km > 0 && (x.oferta || x.valor) > 0);
+  // Segue a aba e o período escolhidos ("Hoje" tem pouca oferta: usa os últimos 30 dias)
+  const el = $("rendeMais"), curto = periodoHist === "hoje", desde = Date.now() - 30 * DIA_MS;
+  const of = Store.getHistorico().filter(x => x.app !== "manual" && (curto ? x.ts >= desde : noPeriodo(x.ts)) && naAba(x) && x.km > 0 && (x.oferta || x.valor) > 0);
   if (of.length < 10) { el.hidden = true; return; }
   const grupo = chave => {
     const m = new Map();
@@ -840,7 +865,7 @@ function renderRendeMais() {
   const max = Math.max(...faixas.map(f => f.porKm), 0.01);
   const linha = (rot, f, destaque) => `<div class="rm-l${destaque ? " top" : ""}"><span>${escH(rot)}</span><i><b style="width:${f.porKm / max * 100}%"></b></i><em>${brl(f.porKm)}<small>/km</small></em></div>`;
   el.hidden = false;
-  el.innerHTML = `<div class="cab-card"><h3>Onde e quando rende mais</h3><span class="sub-cab">últimos 30 dias · ${of.length} ofertas</span></div>
+  el.innerHTML = `<div class="cab-card"><h3>Onde e quando rende mais</h3><span class="sub-cab">${curto ? "últimos 30 dias" : periodoHist === "tudo" ? "todo o histórico" : `últimos ${periodoHist} dias`} · ${of.length} ${{ todas: "ofertas", aceita: "aceitas", cancelada: "canceladas", recusada: "recusadas" }[abaHist]}</span></div>
     ${faixas.length ? `<p class="desc">${melhorF ? `Suas melhores ofertas vêm de <b>${escH(melhorF.k.toLowerCase())}</b>: ${brl(melhorF.porKm)}/km em média, ${melhorF.boas}% boas.` : ""}</p>
       <div class="rm">${faixas.map(f => linha(f.k, f, f === melhorF)).join("")}</div>` : ""}
     ${bairros.length ? `<h4 class="rm-t">Embarques que pagam melhor</h4><div class="rm">${bairros.slice(0, 3).map((b, i) => linha(b.k, { porKm: b.porKm }, i === 0)).join("")}</div>
@@ -867,12 +892,12 @@ function chipStatusTexto(x) {
 
 function renderHistorico() {
   const doPeriodo = Store.getHistorico().filter(x => noPeriodo(x.ts));
-  const h = doPeriodo.filter(x => abaHist === "todas" || x.status === abaHist || (abaHist === "recusada" && ["perdida", "cancelada"].includes(x.status))).reverse();
-  renderResumoHist(h, doPeriodo);
+  const h = doPeriodo.filter(naAba).reverse();
+  renderResumoHist(doPeriodo);
   renderRendeMais();
   $("histVazio").style.display = h.length ? "none" : "block";
   $("histVazioTxt").textContent = { todas: "Nenhuma oferta nesse período.", aceita: "Nenhuma corrida aceita nesse período.",
-    recusada: "Nenhuma oferta recusada nesse período." }[abaHist];
+    cancelada: "Nenhuma corrida cancelada nesse período.", recusada: "Nenhuma oferta recusada nesse período." }[abaHist];
   $("btnExportar").style.display = h.length ? "" : "none";
   const comPrint = capturas();
   $("listaHist").innerHTML = h.slice(0, limiteHist).map(x => cartaoHist(x, comPrint)).join("");
