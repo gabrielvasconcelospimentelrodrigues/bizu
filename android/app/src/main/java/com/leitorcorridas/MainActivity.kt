@@ -149,7 +149,7 @@ class Ponte(private val ctx: Context) {
     @JavascriptInterface
     fun marcarDesfecho(ts: String, status: String) {
         val m = ts.toLongOrNull() ?: return
-        if (status in setOf("aceita", "recusada", "")) Historico.marcar(ctx, m, status)
+        if (status in setOf("aceita", "recusada", "cancelada", "")) Historico.marcar(ctx, m, status)
     }
 
     /** Cidade digitada nos Ajustes ("" = excluir). */

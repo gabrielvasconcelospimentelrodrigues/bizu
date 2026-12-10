@@ -853,7 +853,7 @@ const podeMarcar = () => !!(Android && Android.marcarDesfecho);
 function chipStatus(x) {
   const c = chipStatusTexto(x);
   if (x.app === "manual" || !podeMarcar()) return c;
-  return `<button class="marcar" data-ts="${x.ts}" data-st="${x.status || ""}" aria-label="Trocar entre aceita e não aceita">${c || '<span class="st">marcar</span>'}</button>`;
+  return `<button class="marcar" data-ts="${x.ts}" data-st="${x.status || ""}" aria-label="Trocar entre aceita, cancelada e não aceita">${c || '<span class="st">marcar</span>'}</button>`;
 }
 function chipStatusTexto(x) {
   if (x.app === "manual") return `<span class="st">simulada</span>`;
@@ -1084,12 +1084,12 @@ function verPrint(e) {
   $("visorImg").src = img; $("visor").hidden = false;
 }
 $("listaHist").addEventListener("click", verPrint);
-// Tocar na etiqueta troca aceita ⇄ não aceita (no iPhone a leitura não vê o toque em "Aceitar")
+// Tocar na etiqueta troca aceita → cancelada → não aceita → aceita (a leitura pode errar; cancelada não conta no lucro)
 $("listaHist").addEventListener("click", e => {
   const b = e.target.closest("button.marcar"); if (!b || !podeMarcar()) return;
-  const novo = b.dataset.st === "aceita" ? "recusada" : "aceita";
+  const novo = b.dataset.st === "aceita" ? "cancelada" : b.dataset.st === "cancelada" ? "recusada" : "aceita";
   Android.marcarDesfecho(String(b.dataset.ts), novo);
-  aviso(novo === "aceita" ? "Marcada como aceita ✓" : "Marcada como não aceita");
+  aviso({ aceita: "Marcada como aceita ✓", cancelada: "Marcada como cancelada: não conta no lucro", recusada: "Marcada como não aceita" }[novo]);
   setTimeout(renderHistorico, 400);
 });
 $("ultimaOferta").addEventListener("click", verPrint);

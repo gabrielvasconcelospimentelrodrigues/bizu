@@ -10,11 +10,11 @@ public enum Desfecho {
         reUltima.find(texto.replacingOccurrences(of: "\u{00A0}", with: " ")).flatMap { OfferParser.numeroBr($0.groups[1]) }
     }
 
-    private static let reCancelando = Rx("quer cancelar a viagem|aceitei por engano", ignoreCase: true)
+    private static let reCancelando = Rx("quer cancelar a (viagem|corrida)|aceitei por engano|deseja (mesmo )?cancelar|tem certeza (de )?que (deseja|quer) cancelar|motivo do cancelamento|por ?que (voc[êe] )?(est[áa] )?cancelando|confirmar cancelamento", ignoreCase: true)
     /// Motorista abriu "cancelar".
     public static func cancelando(_ t: String) -> Bool { reCancelando.has(t) }
 
-    private static let reCancelada = Rx("(usu[aá]rio|passageir[oa]) cancelou|viagem (foi )?cancelada|cancelou a viagem", ignoreCase: true)
+    private static let reCancelada = Rx("(usu[aá]rio|passageir[oa]) cancelou|(viagem|corrida) (foi )?cancelada|cancelou a (viagem|corrida)|cancelad[oa] pel[oa] (usu[aá]rio|passageir[oa])|voc[êe] cancelou", ignoreCase: true)
     /// Passageiro (ou a Uber) cancelou.
     public static func canceladaPeloPassageiro(_ t: String) -> Bool { reCancelada.has(t) }
 
@@ -36,10 +36,10 @@ public enum Desfecho {
     }
 
     /// Linhas da Uber do histórico (momento;valor;km;min;veredito;app;status;valorPago;...).
-    public static func linhas(_ historico: String) -> [Linha] {
+    public static func linhas(_ historico: String, app: String = "uber") -> [Linha] {
         historico.split(separator: "\n").compactMap { l in
             let p = l.split(separator: ";", omittingEmptySubsequences: false).map(String.init)
-            guard p.count > 5, let ts = Int64(p[0]), p[5] == "uber", let v = Double(p[1]) else { return nil }
+            guard p.count > 5, let ts = Int64(p[0]), p[5] == app, let v = Double(p[1]) else { return nil }
             return Linha(ts, v, p.count > 3 ? Int(p[3]) ?? 0 : 0, p.count > 6 ? p[6] : "", p.count > 7 ? Double(p[7]) : nil)
         }
     }
@@ -55,13 +55,17 @@ public enum Desfecho {
         let mesmoValor: Set<String> = semToque ? ["aceita", "interesse", "perdida", "", "recusada"] : ["aceita", "interesse", "perdida"]
         if let l = prontas.last(where: { mesmoValor.contains($0.status) && abs($0.valor - v) < 0.005 }) { return l }
         if !novo { return nil }
-        if let l = prontas.last(where: { $0.status == "aceita" || $0.status == "cancelada" }) { return l }
+        // Cancelada com valor novo = taxa de cancelamento: guarda o valor, mas continua cancelada
+        if let l = prontas.last(where: { $0.status == "aceita" || ($0.status == "cancelada" && v > 0) }) { return l }
         // Valor pago diferente do oferecido (desvio, espera, adicional) e nada marcado como aceita: a oferta
         // mais recente sem desfecho (ou dada como recusada) com valor até 25% diferente
         guard semToque, v > 0 else { return nil }
         let ultimaAceita = linhas.last { $0.status == "aceita" }?.momento ?? 0
         return prontas.last { ["", "recusada"].contains($0.status) && $0.momento > ultimaAceita && abs($0.valor - v) / v <= 0.25 }
     }
+
+    /// Cancelada continua cancelada mesmo que a Uber mostre um valor (taxa): não conta como corrida feita.
+    public static func statusAoTerminar(_ l: Linha) -> String { l.status == "cancelada" ? "cancelada" : "aceita" }
 
     /// Cancelou: a aceita mais recente (últimos 60 min) que ainda não terminou.
     public static func quemCancelou(_ linhas: [Linha], agora: Int64) -> Linha? {
@@ -131,14 +135,21 @@ public final class Acompanhamento {
             }
         }
 
+        // Cancelou (Uber ou 99): a aceita mais recente. No 99 (sem "Última viagem") só com a viagem vista há pouco.
+        let cancelada: () -> Desfecho.Linha? = {
+            let u = Desfecho.quemCancelou(linhas(), agora: agora)
+            let n = agora - self.viagemVistaEm < 600_000 ? Desfecho.quemCancelou(Desfecho.linhas(historico(), app: "99"), agora: agora) : nil
+            return [u, n].compactMap { $0 }.max { $0.momento < $1.momento }
+        }
         if Desfecho.cancelando(texto) { cancelandoEm = agora }
+        else if cancelandoEm > 0 && emViagem { cancelandoEm = 0 }   // "Continuar viagem": não cancelou
         else if cancelandoEm > 0 && Desfecho.telaInicial(texto) {
-            if agora - cancelandoEm < Self.cancelandoMs, let l = Desfecho.quemCancelou(linhas(), agora: agora) { r.append(Marca(l.momento, "cancelada")) }
+            if agora - cancelandoEm < Self.cancelandoMs, let l = cancelada() { r.append(Marca(l.momento, "cancelada")) }
             cancelandoEm = 0
         }
         if Desfecho.canceladaPeloPassageiro(texto) && agora - canceladaEm > 60_000 {
             canceladaEm = agora
-            if let l = Desfecho.quemCancelou(linhas(), agora: agora) { r.append(Marca(l.momento, "cancelada")) }
+            if let l = cancelada() { r.append(Marca(l.momento, "cancelada")) }
         }
 
         // "Última viagem de Uber X R$ 6,42": confere quando o valor muda (ou a cada 15 s)
@@ -149,7 +160,7 @@ public final class Acompanhamento {
         let novo = anterior != nil && anterior != v        // ao ligar a gravação, a tela ainda mostra uma viagem antiga
         if let l = Desfecho.quemTerminou(linhas(), v, novo: novo, agora: agora, semToque: true) {
             if pendente?.momento == l.momento { pendente = nil }
-            r.append(Marca(l.momento, "aceita", v))
+            r.append(Marca(l.momento, Desfecho.statusAoTerminar(l), v))
         }
         return r
     }

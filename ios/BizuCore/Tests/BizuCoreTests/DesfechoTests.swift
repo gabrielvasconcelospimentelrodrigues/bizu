@@ -115,4 +115,21 @@ final class DesfechoTests: XCTestCase {
         arm.marcar(momento: m, status: "aceita", valorFinal: 7.43)
         XCTAssertEqual(arm.historico().trimmingCharacters(in: .newlines), "\(m);13.4;10.2;20;RUIM;uber;aceita;7.43")
     }
+
+    func testCancelamentoNaUberENo99() {
+        XCTAssertTrue(Desfecho.cancelando("Por que você está cancelando? Passageiro não apareceu"))
+        XCTAssertTrue(Desfecho.cancelando("Tem certeza que deseja cancelar a corrida?"))
+        XCTAssertFalse(Desfecho.cancelando("Cancelar corrida Ligar para o passageiro"))
+        XCTAssertTrue(Desfecho.canceladaPeloPassageiro("Corrida cancelada pelo passageiro"))
+        XCTAssertTrue(Desfecho.canceladaPeloPassageiro("Você cancelou a viagem"))
+        XCTAssertFalse(Desfecho.canceladaPeloPassageiro("Taxa de cancelamento"))
+    }
+
+    func testCanceladaComTaxaContinuaCancelada() {
+        let l = Desfecho.Linha(1_000, 7.92, 5, "cancelada")
+        let t = Desfecho.quemTerminou([l], 3.5, novo: true, agora: 1_000 + 600_000, semToque: true)
+        XCTAssertEqual(t?.momento, 1_000)
+        XCTAssertEqual(t.map(Desfecho.statusAoTerminar), "cancelada")
+        XCTAssertNil(Desfecho.quemTerminou([l], 0, novo: true, agora: 1_000 + 600_000))
+    }
 }

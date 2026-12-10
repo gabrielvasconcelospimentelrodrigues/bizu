@@ -16,13 +16,16 @@ object Desfecho {
     private val reUltima = Regex("""[ÚU]ltima viagem de.{0,40}?R\$\s*([\d.]+,\d{2}|\d+)""", RegexOption.IGNORE_CASE)
     fun ultimaViagem(texto: String): Double? = reUltima.find(texto.replace(' ', ' '))?.groupValues?.get(1)?.let(OfferParser::numeroBr)
 
-    /** Motorista abriu "cancelar": "Quer cancelar a viagem?" / "Aceitei por engano". */
-    private val reCancelando = Regex("""quer cancelar a viagem|aceitei por engano""", RegexOption.IGNORE_CASE)
+    /** Motorista abriu "cancelar": "Quer cancelar a viagem?" / "Aceitei por engano" / motivo do cancelamento (Uber e 99). */
+    private val reCancelando = Regex(
+        """quer cancelar a (viagem|corrida)|aceitei por engano|deseja (mesmo )?cancelar|tem certeza (de )?que (deseja|quer) cancelar|motivo do cancelamento|por ?que (voc[êe] )?(est[áa] )?cancelando|confirmar cancelamento""",
+        RegexOption.IGNORE_CASE
+    )
     fun cancelando(texto: String) = reCancelando.containsMatchIn(texto)
 
     /** Passageiro (ou a Uber) cancelou. */
     private val reCancelada = Regex(
-        """(usu[aá]rio|passageir[oa]) cancelou|viagem (foi )?cancelada|cancelou a viagem""", RegexOption.IGNORE_CASE
+        """(usu[aá]rio|passageir[oa]) cancelou|(viagem|corrida) (foi )?cancelada|cancelou a (viagem|corrida)|cancelad[oa] pel[oa] (usu[aá]rio|passageir[oa])|voc[êe] cancelou""", RegexOption.IGNORE_CASE
     )
     fun canceladaPeloPassageiro(texto: String) = reCancelada.containsMatchIn(texto)
 
@@ -39,10 +42,10 @@ object Desfecho {
 
     data class Linha(val momento: Long, val valor: Double, val min: Int, val status: String, val valorFinal: Double?)
 
-    fun linhas(historico: String): List<Linha> = historico.lineSequence().mapNotNull { l ->
+    fun linhas(historico: String, app: String = "uber"): List<Linha> = historico.lineSequence().mapNotNull { l ->
         val p = l.split(';')
         val ts = p.getOrNull(0)?.toLongOrNull() ?: return@mapNotNull null
-        if (p.getOrNull(5) != "uber") return@mapNotNull null
+        if (p.getOrNull(5) != app) return@mapNotNull null
         Linha(ts, p.getOrNull(1)?.toDoubleOrNull() ?: return@mapNotNull null, p.getOrNull(3)?.toIntOrNull() ?: 0,
             p.getOrNull(6) ?: "", p.getOrNull(7)?.toDoubleOrNull())
     }.toList()
@@ -62,13 +65,17 @@ object Desfecho {
         val mesmoValor = if (semToque) setOf("aceita", "interesse", "perdida", "", "recusada") else setOf("aceita", "interesse", "perdida")
         prontas.lastOrNull { it.status in mesmoValor && Math.abs(it.valor - v) < 0.005 }?.let { return it }
         if (!novo) return null
-        prontas.lastOrNull { it.status == "aceita" || it.status == "cancelada" }?.let { return it }
+        // Cancelada com valor novo = taxa de cancelamento: guarda o valor, mas continua cancelada (ver [statusAoTerminar])
+        prontas.lastOrNull { it.status == "aceita" || it.status == "cancelada" && v > 0 }?.let { return it }
         // Pago diferente do oferecido (desvio, espera, adicional) e nada aceito: a oferta mais recente sem desfecho
         // (ou dada como recusada) com valor até 25% diferente, depois da última aceita. Igual ao iPhone.
         if (!semToque || v <= 0) return null
         val ultimaAceita = linhas.lastOrNull { it.status == "aceita" }?.momento ?: 0L
         return prontas.lastOrNull { it.status in setOf("", "recusada") && it.momento > ultimaAceita && Math.abs(it.valor - v) / v <= 0.25 }
     }
+
+    /** Cancelada continua cancelada mesmo que a Uber mostre um valor (taxa): não conta como corrida feita. */
+    fun statusAoTerminar(l: Linha) = if (l.status == "cancelada") "cancelada" else "aceita"
 
     /** Cancelou: a aceita mais recente (últimos 60 min) que ainda não terminou. */
     fun quemCancelou(linhas: List<Linha>, agora: Long): Linha? =

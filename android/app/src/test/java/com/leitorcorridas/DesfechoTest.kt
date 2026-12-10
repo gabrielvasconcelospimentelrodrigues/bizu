@@ -93,4 +93,24 @@ class DesfechoTest {
         assertTrue(Desfecho.viagemEmAndamento("Passageiro a bordo"))
         assertFalse(Desfecho.viagemEmAndamento("Procurando viagens"))
     }
+
+    @Test fun cancelamentoNaUberENo99() {
+        assertTrue(Desfecho.cancelando("Por que você está cancelando? Passageiro não apareceu"))
+        assertTrue(Desfecho.cancelando("Tem certeza que deseja cancelar a corrida?"))
+        assertFalse(Desfecho.cancelando("Cancelar corrida Ligar para o passageiro"))
+        assertTrue(Desfecho.canceladaPeloPassageiro("Corrida cancelada pelo passageiro"))
+        assertTrue(Desfecho.canceladaPeloPassageiro("O passageiro cancelou a corrida"))
+        assertTrue(Desfecho.canceladaPeloPassageiro("Você cancelou a viagem"))
+        assertFalse(Desfecho.canceladaPeloPassageiro("Taxa de cancelamento"))
+    }
+
+    @Test fun canceladaComTaxaContinuaCancelada() {
+        // 21:12 aceitou R$ 7,92 e foi cancelada; 21:20 a Uber mostrou "Última viagem R$ 3,50" (taxa)
+        val linhas = listOf(l("21:02", 6.42, 5, final = 6.42), l("21:12", 7.92, 5, status = "cancelada"))
+        val t = Desfecho.quemTerminou(linhas, 3.50, true, hora("21:20"), semToque = true)!!
+        assertEquals(hora("21:12"), t.momento)
+        assertEquals("cancelada", Desfecho.statusAoTerminar(t))
+        // Valor zero não mexe na cancelada
+        assertNull(Desfecho.quemTerminou(listOf(l("21:12", 7.92, 5, status = "cancelada")), 0.0, true, hora("21:20")))
+    }
 }

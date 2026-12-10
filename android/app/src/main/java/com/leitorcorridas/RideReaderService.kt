@@ -271,6 +271,7 @@ class RideReaderService : AccessibilityService() {
         acompanharBarra(texto, agora)
 
         if (Desfecho.cancelando(texto)) cancelandoEm = agora
+        else if (cancelandoEm > 0 && Desfecho.viagemEmAndamento(texto)) cancelandoEm = 0 // "Continuar viagem": não cancelou
         else if (cancelandoEm > 0 && Desfecho.telaInicial(texto)) {
             if (agora - cancelandoEm < CANCELANDO_MS)
                 Desfecho.quemCancelou(Desfecho.linhas(Historico.ler(this)), agora)
@@ -291,8 +292,39 @@ class RideReaderService : AccessibilityService() {
         val novo = anterior != null && anterior != v // ao ligar o serviço, a tela ainda mostra uma viagem antiga
         Desfecho.quemTerminou(Desfecho.linhas(Historico.ler(this)), v, novo, agora, semToque = true)?.let {
             interesses.remove(it.momento)
-            marcarDesfecho(it.momento, "aceita", v, "Uber pagou R$ $v (oferta R$ ${it.valor})")
+            marcarDesfecho(it.momento, Desfecho.statusAoTerminar(it), v, "Uber pagou R$ $v (oferta R$ ${it.valor})")
             fimDaBarra(it.momento)
+        }
+    }
+
+    // ===== 99: cancelamento depois do aceite (o 99 não mostra "Última viagem": só a tela diz) =====
+    private var viagem99VistaEm = 0L
+    private var cancelando99Em = 0L
+    private var cancelada99Em = 0L
+    private var semViagem99 = 0
+
+    private fun acompanhar99(texto: String) {
+        val agora = System.currentTimeMillis()
+        val emViagem = !texto.contains("R$") && (RE_EM_ANDAMENTO.containsMatchIn(texto) || Desfecho.viagemEmAndamento(texto))
+        if (emViagem) viagem99VistaEm = agora
+        // Só cancela a corrida que estava rolando (viagem vista há menos de 10 min): o histórico do 99 também diz "cancelada"
+        fun cancelar(motivo: String) {
+            if (agora - viagem99VistaEm > 10 * 60_000L) return
+            Desfecho.quemCancelou(Desfecho.linhas(Historico.ler(this), "99"), agora)
+                ?.let { marcarDesfecho(it.momento, "cancelada", null, motivo); fimDaBarra(it.momento) }
+        }
+        if (Desfecho.canceladaPeloPassageiro(texto) && agora - cancelada99Em > 60_000L) {
+            cancelada99Em = agora; cancelando99Em = 0
+            cancelar("99: corrida cancelada")
+            return
+        }
+        when {
+            Desfecho.cancelando(texto) -> { cancelando99Em = agora; semViagem99 = 0 }
+            cancelando99Em == 0L -> {}
+            emViagem -> cancelando99Em = 0 // voltou para a corrida: não cancelou
+            agora - cancelando99Em > CANCELANDO_MS -> cancelando99Em = 0
+            // Saiu da tela de cancelar e a corrida não voltou (2 leituras seguidas): o motorista cancelou
+            ++semViagem99 >= 2 -> { cancelando99Em = 0; cancelar("99: motorista cancelou") }
         }
     }
 
@@ -373,7 +405,7 @@ class RideReaderService : AccessibilityService() {
         Presenca.manter(this)
         Comunicados.verificar(this)
         // Mesmo pausado, acompanha a viagem que já estava em andamento (aceite, cancelamento e valor pago)
-        if (pacote == PACOTE_UBER) runCatching { acompanharUber(texto) }
+        runCatching { if (pacote == PACOTE_UBER) acompanharUber(texto) else acompanhar99(texto) }
             .onFailure { Diagnostico.log(this, "ERRO ao acompanhar a viagem: $it") }
         if (Pausa.ativa(this)) return // "Pausar" no Início: não mostra cartão nem fala
         runCatching { processarOferta(pacote, texto) }
