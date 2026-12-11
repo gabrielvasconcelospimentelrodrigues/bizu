@@ -949,10 +949,12 @@ function renderResumoHist(doPeriodo) {
  *  Tudo calculado no celular, com o histórico do próprio motorista. */
 const FAIXAS = [[0, 6, "Madrugada"], [6, 10, "Manhã"], [10, 14, "Meio do dia"], [14, 18, "Tarde"], [18, 22, "Noite"], [22, 24, "Fim da noite"]];
 function renderRendeMais() {
-  // Segue a aba e o período escolhidos ("Hoje" tem pouca oferta: usa os últimos 30 dias)
-  const el = $("rendeMais"), curto = periodoHist === "hoje", desde = Date.now() - 30 * DIA_MS;
-  const of = Store.getHistorico().filter(x => x.app !== "manual" && (curto ? x.ts >= desde : noPeriodo(x.ts)) && naAba(x) && x.km > 0 && (x.oferta || x.valor) > 0);
-  if (of.length < 10) { el.hidden = true; return; }
+  // Segue sempre a aba e o período escolhidos (como o resto da página)
+  const el = $("rendeMais"), nomePer = periodoHist === "hoje" ? "hoje" : periodoHist === "tudo" ? "todo o histórico" : `últimos ${periodoHist} dias`;
+  const of = Store.getHistorico().filter(x => x.app !== "manual" && noPeriodo(x.ts) && naAba(x) && x.km > 0 && (x.oferta || x.valor) > 0);
+  const poucas = () => { el.hidden = false; el.innerHTML = `<div class="cab-card"><h3>Onde e quando rende mais</h3><span class="sub-cab">${nomePer}</span></div>
+    <p class="desc">${of.length ? `Só ${of.length} ${of.length === 1 ? "oferta" : "ofertas"} nesse filtro` : "Nenhuma oferta nesse filtro"}: pouco para comparar horários e bairros. ${periodoHist === "tudo" ? "" : "Escolha um período maior."}</p>`; };
+  if (of.length < 10) { poucas(); return; }
   const grupo = chave => {
     const m = new Map();
     of.forEach(x => { const k = chave(x); if (!k) return; const g = m.get(k) || { v: 0, km: 0, n: 0, boas: 0 };
@@ -962,12 +964,12 @@ function renderRendeMais() {
   const faixas = grupo(x => { const h = new Date(x.ts).getHours(); return (FAIXAS.find(f => h >= f[0] && h < f[1]) || [])[2]; })
     .filter(f => f.n >= 3).sort((a, b) => FAIXAS.findIndex(f => f[2] === a.k) - FAIXAS.findIndex(f => f[2] === b.k));
   const bairros = grupo(x => x.bairroEmbarque).filter(b => b.n >= 3).sort((a, b) => b.porKm - a.porKm);
-  if (!faixas.length && !bairros.length) { el.hidden = true; return; }
+  if (!faixas.length && !bairros.length) { poucas(); return; }
   const melhorF = faixas.reduce((m, f) => !m || f.porKm > m.porKm ? f : m, null);
   const max = Math.max(...faixas.map(f => f.porKm), 0.01);
   const linha = (rot, f, destaque) => `<div class="rm-l${destaque ? " top" : ""}"><span>${escH(rot)}</span><i><b style="width:${f.porKm / max * 100}%"></b></i><em>${brl(f.porKm)}<small>/km</small></em></div>`;
   el.hidden = false;
-  el.innerHTML = `<div class="cab-card"><h3>Onde e quando rende mais</h3><span class="sub-cab">${curto ? "últimos 30 dias" : periodoHist === "tudo" ? "todo o histórico" : `últimos ${periodoHist} dias`} · ${of.length} ${{ todas: "ofertas", aceita: "aceitas", cancelada: "canceladas", recusada: "recusadas" }[abaHist]}</span></div>
+  el.innerHTML = `<div class="cab-card"><h3>Onde e quando rende mais</h3><span class="sub-cab">${nomePer} · ${of.length} ${{ todas: "ofertas", aceita: "aceitas", cancelada: "canceladas", recusada: "recusadas" }[abaHist]}</span></div>
     ${faixas.length ? `<p class="desc">${melhorF ? `Suas melhores ofertas vêm de <b>${escH(melhorF.k.toLowerCase())}</b>: ${brl(melhorF.porKm)}/km em média, ${melhorF.boas}% boas.` : ""}</p>
       <div class="rm">${faixas.map(f => linha(f.k, f, f === melhorF)).join("")}</div>` : ""}
     ${bairros.length ? `<h4 class="rm-t">Embarques que pagam melhor</h4><div class="rm">${bairros.slice(0, 3).map((b, i) => linha(b.k, { porKm: b.porKm }, i === 0)).join("")}</div>

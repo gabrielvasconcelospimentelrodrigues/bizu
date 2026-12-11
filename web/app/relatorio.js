@@ -53,9 +53,15 @@
   }
 
   // ===== Por quê: o que mais mudou o lucro em relação ao período anterior =====
+  /** "De 1 a 11 de nov" / "Ontem até 13:00": o pedaço do período anterior usado na comparação. */
+  function trechoAnterior(pa) {
+    const hora = new Date(pa.fim - 1).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    if (tipo === "dia") return `${desloc === 0 ? "Ontem" : "No dia anterior"} até ${hora}`;
+    return `De ${fmtD(pa.ini, { day: "numeric", month: "short" })} a ${fmtD(pa.fim - 1, { day: "numeric", month: "short" })}`;
+  }
   function porque(a, b) {
     const r = [];
-    if (!b.corridas) { r.push(`Não há corridas ${noAnterior[tipo]} para comparar.`); return r; }
+    if (!b.corridas) { r.push(desloc === 0 ? `Não há corridas no mesmo trecho ${noAnterior[tipo]} (${trechoAnterior(b.p).toLowerCase()}) para comparar.` : `Não há corridas ${noAnterior[tipo]} para comparar.`); return r; }
     const dif = a.lucro - b.lucro;
     const volume = (a.corridas - b.corridas) * b.lucroCorrida;          // mais (ou menos) corridas
     const qualidade = a.corridas * (a.lucroCorrida - b.lucroCorrida);  // cada corrida rendeu mais (ou menos)
@@ -198,19 +204,19 @@
           <div class="tile"><span>Aceitou</span><b>${pct(a.aceite)}</b><small>de ${a.ofertas} ofertas</small></div>
         </div>
         <p class="desc" style="margin-top:8px">Custo no nível ${nivel}: ${brl(a.combustivel)} de ${nomeComb(crit).toLowerCase()} + ${brl(a.outros)} de outros custos.</p></div>
-      <div class="card"><h3>Comparado com ${nomeAnterior[tipo]}</h3>${parcial ? `<p class="desc">${tipo === "dia" ? "Até a mesma hora" : "Até o mesmo ponto"} (${fmtD(pa.ini, { day: "numeric", month: "short" })} a ${fmtD(pa.fim - 1, tipo === "dia" ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short" })}), para comparar igual com igual.</p>` : ""}
+      <div class="card"><h3>Comparado com ${nomeAnterior[tipo]}</h3>${parcial ? `<p class="desc">${trechoAnterior(pa)}, para comparar igual com igual.</p>` : ""}
         <table class="rl-tab"><thead><tr><th></th><th>Agora</th><th>Antes</th><th></th></tr></thead><tbody>
           ${linha("Lucro", a.lucro, b.lucro, din)}${linha("Faturou", a.fat, b.fat, brl)}${linha("Corridas", a.corridas, b.corridas, n0)}
           ${linha("R$/km", a.porKm, b.porKm, brl)}${linha("Lucro/hora", a.lucroHora, b.lucroHora, din)}${linha("Por corrida", a.ticket, b.ticket, brl)}
           ${linha("Horas na rua", a.horasRua, b.horasRua, h1)}${linha("Km", a.km, b.km, km)}${linha("Aceite", a.aceite, b.aceite, pct)}
           ${linha("Ruins aceitas", a.ruinsAc, b.ruinsAc, n0, true)}${linha("Canceladas", a.canceladas, b.canceladas, n0, true)}
         </tbody></table></div>
-      ${conferencia(a)}
       <div class="card"><h3>Por que mudou</h3>${porque(a, b).map(t => `<p class="desc">${t}</p>`).join("")}</div>
       <div class="card"><h3>Suas escolhas</h3>
         <p class="desc">Boas: aceitou <b>${a.boasAc} de ${a.boasOf}</b>. Ruins aceitas: <b class="${a.ruinsAc ? "t-RUIM" : "t-BOA"}">${a.ruinsAc}</b>${a.prejRuins ? ` (prejuízo de ${brl(a.prejRuins)})` : ""}. Canceladas depois do aceite: <b>${a.canceladas}</b>.</p></div>
       ${melhorDia(a)}${porFaixa(a)}${porApp(a)}
-      <p class="desc" style="margin:4px 6px 16px">Horas na rua: do primeiro ao último aviso de cada dia. Lucro com o nível de custo escolhido em Ajustes → Custos e rotina.</p>`;
+      ${conferencia(a)}
+      <p class="desc" style="margin:4px 6px 16px">Horas na rua: do primeiro aviso ao fim da última corrida de cada dia. Lucro com o nível de custo escolhido em Ajustes → Custos e rotina.</p>`;
     ligarConferencia(p);
   }
   window.renderRelatorio = render;

@@ -1,4 +1,4 @@
-const CACHE = "bizu-v29";
+const CACHE = "bizu-v30";
 const ARQUIVOS = ["./", "./index.html", "./app.js", "./intro.js", "./assinatura.js", "./intro.css", "./bizu.css", "./telas.css", "./assinatura.css", "./conta.js", "./conta.css", "./desktop.css", "./config.js", "./carro.js", "./relatorio.js", "./rapido.js",
   "./manifest.json", "./icon.svg", "./icon-192.png",
   ...["ativo", "dormindo", "festa", "logo", "logo_branco", "lupa", "susto", "verde"].map(n => `./img/${n}.webp`)];
