@@ -63,7 +63,10 @@ final class RideEvaluatorTests: XCTestCase {
         let o = RideOffer(valor: 11.02, kmBusca: 2.2, minBusca: 6, kmViagem: 4.2, minViagem: 11)
         let a = RideEvaluator.avaliar(o, Criterios())
         XCTAssertEqual(a.corKm, .media)
-        XCTAssertEqual(a.veredito, .media)
+        // R$ 11,02 em 17 min + 10 de espera = R$ 24,49 por hora de verdade: abaixo de R$ 25 => vermelho
+        XCTAssertEqual(a.corHora, .ruim)
+        var e = Criterios(); e.esperaMin = 5
+        XCTAssertEqual(RideEvaluator.avaliar(o, e).veredito, .media)
         var c = Criterios(); c.kmRuim = 1.80; c.kmBom = 2.20
         XCTAssertEqual(RideEvaluator.avaliar(o, c).corKm, .ruim)
     }
