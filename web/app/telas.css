@@ -81,7 +81,6 @@ section { padding:4px 16px 12px; }
 
 /* ---------- Início ---------- */
 #bannerAss { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; border:0; border-radius:20px; padding:15px 18px; margin-bottom:12px; background:#FFF4CC; color:#5C4300; font-size:15px; font-weight:700; text-align:left; }
-#bannerAss::before { content:"🕒"; font-size:18px; }
 #bannerAss > span:first-of-type { flex:1; }
 #bannerAss .ver { font-weight:800; white-space:nowrap; } #bannerAss .ver::after { content:" ›"; }
 #bannerAss.alerta { background:#FDE4E5; color:#8E1B21; }
@@ -294,7 +293,6 @@ section { padding:4px 16px 12px; }
 .campo select { width:100%; border:0; background:transparent; font:inherit; font-size:17px; font-weight:700; padding:12px 10px; color:inherit; outline:none; }
 .alerta-carro { display:block; width:100%; text-align:left; font:inherit; color:inherit; border:2px solid #F5B400; background:#FFF8E1; cursor:pointer; line-height:1.6; }
 #carroAlerta { border:2px solid #F5B400; background:#FFF8E1; }
-#cEletro, #cPostos { margin-top:8px; }
 #cFipeRes .l { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid rgba(111,45,205,.12); }
 #cFipeRes .l b { white-space:nowrap; }
 
@@ -320,3 +318,52 @@ section { padding:4px 16px 12px; }
 .rl-l { display:grid; grid-template-columns:1fr auto; gap:2px 8px; align-items:center; padding:6px 0; } .rl-l small { grid-column:2; text-align:right; }
 .rl-hero .rl-num { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; } .rl-hero .rl-num b { font-size:38px; font-weight:900; }
 .rl-hero > span { display:block; }
+.alerta-km { background:#FFF4E5; border-radius:10px; padding:8px 10px; margin-top:8px; }
+button.link { background:none; border:0; padding:0; color:var(--roxo, #6F2DCD); font:inherit; font-weight:700; text-decoration:underline; cursor:pointer; }
+
+/* ===== Visual mais sóbrio: mascote só na marca, ícones de linha nos números ===== */
+:root { --bg:#F5F5F8; --line:#E7E5EE; --campo:#F7F7FA; --lilas:#F1EFF6; }
+@media (prefers-color-scheme: dark) { :root { --lilas:#261C40; } }
+.ico-l { width:20px; height:20px; flex:none; }
+.barra-status { display:flex; align-items:center; gap:10px; background:var(--card); border-radius:18px; box-shadow:var(--sombra); padding:12px 12px 12px 16px; margin-bottom:12px; }
+.barra-status .txt { flex:1; min-width:0; display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:15px; }
+.barra-status .txt small { flex-basis:100%; color:var(--sub); font-size:12.5px; font-weight:600; }
+.barra-status .selo { height:24px; font-size:12px; }
+.barra-status .pulso { width:10px; height:10px; border-radius:50%; background:var(--verde); flex:none; box-shadow:0 0 0 0 rgba(18,161,80,.5); animation:pulso 2s infinite; }
+.barra-status.pausa .pulso { background:#9A93AE; animation:none; }
+.barra-status .pausar { height:36px; padding:0 16px; border-radius:18px; border:1.5px solid var(--line); background:var(--card); color:var(--txt); font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+@keyframes pulso { 0% { box-shadow:0 0 0 0 rgba(18,161,80,.45); } 70% { box-shadow:0 0 0 8px rgba(18,161,80,0); } 100% { box-shadow:0 0 0 0 rgba(18,161,80,0); } }
+@media (prefers-reduced-motion: reduce) { .barra-status .pulso { animation:none; } }
+.dica { display:flex; align-items:center; gap:10px; text-align:left; }
+.dica .ico-l { width:22px; height:22px; }
+.fala { background:#ECF7F0; border-radius:14px; padding:12px 14px; align-items:flex-start; }
+.fala .ico-l { color:var(--verde-t); margin-top:1px; }
+.fala.alerta { background:#FFF6DC; } .fala.alerta .ico-l { color:var(--amarelo-t); }
+.ico-c { width:48px; height:48px; border-radius:14px; display:grid; place-items:center; flex:none; }
+.ico-c .ico-l { width:24px; height:24px; }
+.ico-c.ouro { background:#FFF3CF; color:#8A5A00; } .ico-c.verde { background:#E3F5EA; color:var(--verde-t); }
+.alerta-carro { border:1.5px solid #F0C54A; background:#FFF9E6; border-radius:18px; line-height:1.45; }
+.alerta-carro .ac-l { display:flex; align-items:center; gap:10px; padding:2px 0; }
+.alerta-carro .ac-l .ico-l { color:var(--amarelo-t); }
+.alerta-carro::after { content:"Ver na aba Carro ›"; display:block; margin-top:6px; font-size:13px; font-weight:700; color:var(--roxo3); }
+.melhor-dia { display:flex; align-items:center; gap:8px; } .melhor-dia .ico-l { color:var(--amarelo-t); }
+.lucro-hoje > div:first-child b { white-space:nowrap; }
+.lucro-hoje { flex-wrap:wrap; }
+.so-le .ico-c { background:var(--card); color:var(--roxo); }
+.estudo-resumo { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin:10px 0; }
+.estudo-resumo div { background:var(--lilas); border-radius:12px; padding:10px; }
+.estudo-resumo span { display:block; font-size:12px; font-weight:700; color:var(--sub); }
+.estudo-resumo b { font-size:18px; white-space:nowrap; }
+details.conta-estudo summary { cursor:pointer; font-weight:700; color:var(--roxo3); padding:8px 0; list-style:none; }
+details.conta-estudo summary::after { content:" ›"; } details.conta-estudo[open] summary::after { content:" ⌄"; }
+.estudo-resumo b { font-size:17px; }
+body:has(#inicio.ativo .barra-status) #status { visibility:hidden; }
+.print { display:inline-flex; align-items:center; gap:4px; } .print .ico-l { width:15px; height:15px; }
+.dica.roxa { background:#F1EBFC; color:var(--roxo3); }
+.conf-app { border-top:1px solid var(--line); padding-top:12px; margin-top:12px; }
+.conf-topo { display:flex; align-items:center; gap:8px; font-size:14px; margin-bottom:6px; }
+.conf-topo .selo { height:24px; font-size:12px; }
+.conf-lista .l { align-items:center; }
+.chip-conf { border:1.5px solid var(--roxo); background:transparent; color:var(--roxo3); border-radius:14px; padding:5px 10px; font:inherit; font-size:12.5px; font-weight:700; white-space:nowrap; cursor:pointer; }
+.conf-lista .l { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); } .conf-lista .l small { display:block; color:var(--sub); font-size:12px; }
+.link.conferir { display:block; margin:12px auto 2px; }

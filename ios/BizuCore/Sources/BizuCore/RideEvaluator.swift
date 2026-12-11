@@ -31,9 +31,10 @@ public enum RideEvaluator {
     /// [normal] = quanto a categoria costuma pagar por essa viagem; nil = não compara.
     public static func avaliar(_ o: RideOffer, _ c: Criterios, normal: Double? = nil) -> Avaliacao {
         let porKm = o.kmTotal > 0 ? o.valor / o.kmTotal : 0
-        let porHora = o.minTotal > 0 ? o.valor / Double(o.minTotal) * 60 : 0
+        let minHora = Double(o.minTotal) + min(60, max(0, c.esperaMin))   // corrida + espera até a próxima
+        let porHora = o.minTotal > 0 ? o.valor / minHora * 60 : 0
         let lucro = o.valor - o.kmTotal * c.custoPorKm
-        let lucroPorHora = o.minTotal > 0 ? lucro / Double(o.minTotal) * 60 : 0
+        let lucroPorHora = o.minTotal > 0 ? lucro / minHora * 60 : 0
         let lucroPct = o.valor > 0 ? lucro / o.valor : 0
 
         let corKm = faixa(porKm, c.kmRuim, c.kmBom)

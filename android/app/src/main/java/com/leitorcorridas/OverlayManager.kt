@@ -101,8 +101,8 @@ class OverlayManager(private val ctx: Context) {
         fun dec(v: Double, casas: Int = 1) = "%.${casas}f".format(v).replace('.', ',')
         val mt = { v: Number -> LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(v) } }
 
-        // ===== Estrutura: o mascote "sai" por cima da faixa, por isso o cartão começa um pouco abaixo =====
-        val sobra = dp(20 * escala)
+        // ===== Estrutura: cartão sóbrio, sem mascote (o mascote fica só na marca: ícone, abertura, apresentação) =====
+        val sobra = 0
         val altFaixa = dp(66 * escala)
         val raiz = FrameLayout(ctx).apply { clipChildren = false; clipToPadding = false }
         val cartao = coluna().apply {
@@ -125,7 +125,6 @@ class OverlayManager(private val ctx: Context) {
         titulos.addView(texto(ROTULO.getValue(a.veredito), 24f, textoFaixa, true).apply { includeFontPadding = false })
         titulos.addView(texto(SUBTITULO.getValue(a.veredito), 12f, textoFaixa, true))
         faixa.addView(titulos, LinearLayout.LayoutParams(0, -2, 1f))
-        faixa.addView(espaco(), LinearLayout.LayoutParams(dp(92 * escala), 1))
         cartao.addView(faixa, LinearLayout.LayoutParams(-1, altFaixa))
 
         // ===== Região (aviso à parte do veredito: cor e mascote próprios) =====
@@ -145,8 +144,7 @@ class OverlayManager(private val ctx: Context) {
             cartao.addView(l, LinearLayout.LayoutParams(-1, -2))
         }
 
-        val bmpMascote = if (!c.mostrarFrase) null
-            else if (reg != null) mascoteRegiao(if (reg.tipo == "evitar") "dormindo" else "festa") else mascote(a.veredito)
+        val bmpMascote: Bitmap? = null
         bmpMascote?.let { bmp ->
             raiz.addView(ImageView(ctx).apply {
                 setImageBitmap(bmp); scaleType = ImageView.ScaleType.FIT_END

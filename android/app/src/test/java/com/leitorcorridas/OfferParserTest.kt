@@ -26,7 +26,7 @@ class OfferParserTest {
         assertEquals(11, o.minViagem)
         assertEquals(4.98, o.nota!!, 0.001)
         // R$ 1,72/km (igual à estimativa da Uber) fica abaixo do mínimo de R$ 2,00
-        assertEquals(Veredito.MEDIA, RideEvaluator.avaliar(o, Criterios()).veredito)
+        assertEquals(Veredito.MEDIA, RideEvaluator.avaliar(o, Criterios(esperaMin = 5.0)).veredito)
     }
 
     @Test fun uberPriorityComAdicional() {

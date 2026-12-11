@@ -15,7 +15,7 @@ const PADRAO = {
   maxKmBusca: 4, maxMinBusca: 0, maxKmTotal: 0, maxMinTotal: 0,
   alertaParadas: true, alertaPassageiroNovo: true,
   precoCombustivel: 3.82, consumoKmL: 9, precoCasa: 0.9, precoPosto: 2, pctCasa: 80, precoLitro: 3.82,
-  nivelCusto: "medio", vazioPct: 30, extrasMes: 150, reservaPct: 5, depreciacaoPorKm: 0, manutencaoPorKm: 0, custosFixos: 798, fixosPeriodo: "semana",
+  nivelCusto: "medio", vazioPct: 30, extrasMes: 150, reservaPct: 5, esperaMin: 10, depreciacaoPorKm: 0, manutencaoPorKm: 0, custosFixos: 798, fixosPeriodo: "semana",
   kmPorDia: 150, horasPorDia: 10, diasPorMes: 26,
   mostrarKm: true, mostrarHora: true, mostrarLucro: true, mostrarLucroPct: true, mostrarEnderecos: true, mostrarMotivos: true,
   mostrarFrase: true, mostrarDinheiro: true, mostrarLucroHoje: true, tamanhoCartao: "completo",
@@ -120,6 +120,31 @@ const fixosDia = c => { const n = nivelCusto(c); if (n === "basico" || !(c.diasP
 const rodagemDia = c => { const n = nivelCusto(c);
   return c.kmPorDia * (n === "basico" ? combKm(c) : n === "rigoroso" ? variavelReal(c) * reserva(c) : combKm(c) + c.manutencaoPorKm); };
 const metaDiaria = c => fixosDia(c) + rodagemDia(c);
+/** Minutos parados entre corridas (entra no R$/hora). Sem ele, R$ 25 em 12 min daria R$ 125/h. */
+const espera = c => Math.min(60, Math.max(0, +c.esperaMin || 0));
+/** R$ por hora de verdade de um grupo de corridas aceitas: tempo delas + a espera de cada uma. */
+const porHoraReal = (fat, min, n, c = crit) => { const t = min + n * espera(c); return t > 0 ? fat / t * 60 : 0; };
+/** Mede a espera no histórico: em cada dia, do primeiro aviso ao fim da última corrida, menos o tempo em corrida,
+ *  dividido pelos intervalos entre elas. Precisa de 10 corridas aceitas em 2 dias; fica entre 3 e 45 min. */
+function medirEspera(h, agora = Date.now()) {
+  const dias = new Map();
+  h.filter(x => x.app !== "manual" && x.ts >= agora - 30 * 86400000).forEach(x => {
+    const k = new Date(x.ts).toDateString(), d = dias.get(k) || { ini: x.ts, fim: x.ts, min: 0, n: 0 };
+    d.ini = Math.min(d.ini, x.ts);
+    if (x.status === "aceita") { d.fim = Math.max(d.fim, x.ts + (+x.min || 0) * 60000); d.min += +x.min || 0; d.n++; } else d.fim = Math.max(d.fim, x.ts);
+    dias.set(k, d); });
+  const uteis = [...dias.values()].filter(d => d.n >= 2), n = uteis.reduce((s, d) => s + d.n, 0);
+  if (n < 10 || uteis.length < 2) return null;
+  // Espera = intervalos entre corridas do mesmo dia (n − 1 por dia); depois da última não conta
+  const parado = uteis.reduce((s, d) => s + Math.max(0, (d.fim - d.ini) / 60000 - d.min), 0), vaos = n - uteis.length;
+  return Math.min(45, Math.max(3, Math.round(parado / vaos)));
+}
+/** Mantém a espera medida nos ajustes (o Android e o iPhone usam ela no R$/hora de cada oferta). */
+function atualizarEspera() {
+  if (!Android || crit.esperaManual) return;
+  const m = medirEspera(Store.getHistorico());
+  if (m != null && Math.abs(m - (+crit.esperaMin || 0)) >= 1) { crit.esperaMin = m; Store.setCriterios(crit); }
+}
 const faixa = (v, ruim, bom) => v < ruim ? "RUIM" : v < bom ? "MEDIA" : "BOA";
 const ORDEM = { BOA: 0, MEDIA: 1, RUIM: 2 };
 const pior = (...v) => v.reduce((a, b) => ORDEM[b] > ORDEM[a] ? b : a, "BOA");
@@ -127,9 +152,10 @@ const pior = (...v) => v.reduce((a, b) => ORDEM[b] > ORDEM[a] ? b : a, "BOA");
 function avaliar(o, c) {
   const kmTotal = o.kmBusca + o.kmViagem, minTotal = o.minBusca + o.minViagem;
   const porKm = kmTotal > 0 ? o.valor / kmTotal : 0;
-  const porHora = minTotal > 0 ? (o.valor / minTotal) * 60 : 0;
+  const minHora = minTotal + espera(c); // corrida + espera até a próxima (igual ao RideEvaluator.kt)
+  const porHora = minTotal > 0 ? (o.valor / minHora) * 60 : 0;
   const lucro = o.valor - kmTotal * custoKm(c);
-  const lucroPorHora = minTotal > 0 ? (lucro / minTotal) * 60 : 0;
+  const lucroPorHora = minTotal > 0 ? (lucro / minHora) * 60 : 0;
   const lucroPct = o.valor > 0 ? lucro / o.valor : 0;
   const corKm = faixa(porKm, c.kmRuim, c.kmBom);
   const corHora = faixa(porHora, c.horaRuim, c.horaBom);
@@ -153,6 +179,22 @@ function avaliar(o, c) {
   return { veredito, porKm, porHora, lucro, lucroPorHora, lucroPct, kmTotal, minTotal, motivos, corKm, corHora, corLucro };
 }
 
+// ===== Ícones de linha (no lugar de emoji e mascote nos números) =====
+const ICO = {
+  ok: '<path d="M20 6 9 17l-5-5"/>',
+  alerta: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  trofeu: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  escudo: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  chave: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+  bateria: '<rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 10v4"/>',
+  olho: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+};
+const ico = (n, cls = "") => `<svg class="ico-l ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
+/** Frase de resumo com ícone (verde = tudo certo, amarelo = atenção). */
+const fala = (texto, alerta) => `<div class="fala ${alerta ? "alerta" : ""}">${ico(alerta ? "alerta" : "ok")}<p>${texto}</p></div>`;
+
 // ===== Utilitários =====
 const $ = id => document.getElementById(id);
 const paraNum = s => { s = String(s || "0").trim(); return parseFloat(s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s) || 0; };
@@ -167,7 +209,7 @@ function aviso(t) { const a = $("aviso"); a.textContent = t; a.classList.add("ve
 const TITULOS = { hist: "Histórico", msg: "Mensagens", crit: "Ajustes", carro: "Carro", rel: "Relatório" };
 function abrir(aba, semHistorico) {
   const antes = abaAtiva();
-  if (!semHistorico && (aba === "calc" || aba === "setup" || aba === "rel") && antes !== aba) empilhar();
+  if (!semHistorico && (aba === "calc" || aba === "setup" || aba === "rel" || aba === "rapido") && antes !== aba) empilhar();
   document.body.dataset.tela = aba;
   $("marca").hidden = !!TITULOS[aba]; $("tituloAba").hidden = !TITULOS[aba]; $("tituloAba").textContent = TITULOS[aba] || "";
   if (aba === "crit") mostrarSub(null, true); else document.body.dataset.sub = "";
@@ -289,9 +331,9 @@ function cartaoResultado(a, o, c, app = "manual") {
   const nums = (c.mostrarKm !== false ? n("R$ por km", dec(a.porKm), a.corKm) : "") + (c.mostrarHora !== false ? n("R$ por hora", dec(a.porHora, 0), a.corHora) : "") +
     (c.mostrarLucroPct !== false ? n("Lucro", pct, a.corLucro) : "");
   const lucroTopo = c.mostrarLucro === false ? "" : `<span class="t-${a.corLucro}">Lucro ${sinal(d.lucro)}${c.mostrarLucroPct !== false ? " · " + pct : ""}</span>`;
-  return `<div class="cartao-bizu${c.mostrarFrase === false ? " sem-masc" : ""}">
+  return `<div class="cartao-bizu sem-masc">
     <div class="faixa-bizu ${a.veredito}">${selo(app)}<div><b>${ROTULO[a.veredito]}</b><small>${SUBTITULO[a.veredito]}</small></div>
-      <img src="img/${MASCOTE[a.veredito]}.webp" alt=""></div>
+</div>
     <div class="corpo">
       <div class="linha-valor"><b>${brl(o.valor)}</b>${lucroTopo}</div>
       <div class="sub">${dec(a.kmTotal, 1)} km · ${tempo} no total${o.nota != null ? ` · ★ ${dec(o.nota)}` : ""}</div>
@@ -652,7 +694,7 @@ function metaProgresso(hist, c) {
   return { feitas, total: c.metaTotal, faltam: Math.max(0, c.metaTotal - feitas), pct: Math.min(100, feitas / c.metaTotal * 100), nHoje, custo, custoHoje };
 }
 function cardMeta(p, c) {
-  return `<div class="cab-card"><h3>🎯 ${escH(c.metaNome || "Meta")}</h3></div>
+  return `<div class="cab-card"><h3>${escH(c.metaNome || "Meta")}</h3></div>
     <div class="meta-num">${p.feitas} <small>de ${p.total} corridas</small></div>
     <div class="barra-meta${p.faltam === 0 ? " ok" : ""}" style="margin-top:10px" role="progressbar" aria-label="Meta de corridas" aria-valuenow="${Math.round(p.pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p.pct}%"></i></div>
     <p class="desc">${p.faltam === 0 ? `<b class="t-BOA">Meta batida!</b>` : `Faltam <b>${p.faltam}</b>${p.nHoje ? ` · hoje você fez ${p.nHoje}` : ""}.`}</p>
@@ -737,6 +779,7 @@ $("btnDiagLimpar").onclick = () => {
 
 // ===== Ajustes: menu com resumo de cada grupo =====
 const ICONE = {
+  rapido: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
   msg: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
   cat: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
@@ -752,6 +795,7 @@ const ICONE = {
   perm: '<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
 };
 function mostrarSub(nome, semHistorico) {
+  if (nome === "criterios") renderEspera();
   if (nome && !semHistorico) empilhar();
   $("ajHub").hidden = !!nome;
   document.querySelectorAll("#crit .sub").forEach(d => d.hidden = d.dataset.sub !== nome);
@@ -765,7 +809,21 @@ function mostrarSub(nome, semHistorico) {
 document.querySelectorAll(".voltar-sub").forEach(b => b.onclick = () => voltarUm(() => mostrarSub(null, true)));
 document.querySelectorAll(".voltar").forEach(b => b.onclick = () => voltarUm(() => abrir(b.dataset.ir)));
 
+function renderEspera() {
+  if (!$("esperaMin")) return;
+  if (document.activeElement !== $("esperaMin")) $("esperaMin").value = dec(espera(crit), 0);
+  const m = medirEspera(Store.getHistorico());
+  $("esperaDesc").innerHTML = `O R$/hora conta esse tempo parado: R$ 25 numa corrida de 12 min dá <b>${brl(porHoraReal(25, 12, 1))}/h</b>, não R$ 125/h. `
+    + (crit.esperaManual ? `Você mudou à mão${m != null ? ` (seu histórico mostra ${m} min)` : ""}. <button class="link" id="esperaAuto" type="button">Medir sozinho</button>`
+      : m != null ? "Medido sozinho no seu histórico dos últimos 30 dias." : "Por enquanto um valor padrão; depois de 10 corridas em 2 dias o Bizu mede sozinho.");
+  const b = $("esperaAuto"); if (b) b.onclick = () => { crit.esperaManual = false; atualizarEspera(); Store.setCriterios(crit); renderEspera(); mudou(true); };
+}
+$("esperaMin")?.addEventListener("change", () => {
+  const v = Math.round(paraNum($("esperaMin").value)); crit.esperaMin = Math.min(60, Math.max(0, v)); crit.esperaManual = true;
+  Store.setCriterios(crit); renderEspera(); mudou(true);
+});
 function renderAjustes() {
+  renderEspera();
   const c = crit, A = window.bizuAssinatura;
   const veic = { carro: "Carro", eletrico: "Carro elétrico", moto: "Moto", bicicleta: "Bicicleta" }[c.veiculo] || "Veículo";
   $("ajHero").innerHTML = `<div class="hero on aj"><span class="eyebrow">Seu ${["carro", "eletrico"].includes(c.veiculo) ? "carro" : "veículo"} e suas contas</span>
@@ -781,6 +839,7 @@ function renderAjustes() {
     itens.push(["ass", "Minha assinatura", resumo, () => A.abrir(st.estado === "nenhuma" || !st.estado ? "oferta" : "minha")]);
   }
   itens.push(
+    ["rapido", "Configuração rápida", feitos.custos ? `Custo por km: ${brl(custoKm(c))}` : "5 perguntas para o lucro sair certo", () => window.abrirRapido()],
     ["crit", "Critérios", `R$/km ${dec(c.kmRuim)}–${dec(c.kmBom)} · R$/h ${dec(c.horaRuim, 0)}–${dec(c.horaBom, 0)} · nota ${dec(c.notaMinima)}`, () => mostrarSub("criterios")],
     ["custos", "Custos e rotina", c.veiculo === "bicicleta" ? `fixos ${brl(c.custosFixos)}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}` :
       `${brl(c.precoCombustivel)}/${unid(c)} · ${dec(c.consumoKmL, eletrico(c) ? 1 : 0)} km/${eletrico(c) ? "kWh" : "l"} · fixos ${brl(c.custosFixos).replace(/,00$/, "")}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}`, () => mostrarSub("custos")],
@@ -851,39 +910,39 @@ function renderResumoHist(doPeriodo) {
   const ck = custoKm(crit);
   const fat = somaDe(aceitas, "valor"), kmA = somaDe(aceitas, "km"), minA = somaDe(aceitas, "min"), lucro = fat - kmA * ck;
   const n = ofertas.length;
-  let fala, alerta = false, titulo, dir, dinheiro = "";
+  let texto, alerta = false, titulo, dir, dinheiro = "";
   if (abaHist === "todas" || abaHist === "aceita") {
     titulo = abaHist === "todas" ? "Ofertas lidas" : "Corridas aceitas";
     dir = abaHist === "todas" ? `<span>Aceitou</span><b>${aceitas.length} <small>(${pctDe(aceitas.length, n)}%)</small></b>`
       : `<span>Das ofertas</span><b>${pctDe(n, todas.length)}%</b>`;
     if (aceitas.length) dinheiro = `<div class="fat"><span>Faturou <b>${brl(fat)}</b></span><span>Lucro estimado <b class="${lucro >= 0 ? "t-BOA" : "t-RUIM"}">${brl(lucro)}</b></span></div>
-      <div class="fat"><span>Média <b>${brl(kmA ? fat / kmA : 0)}/km</b></span><span><b>${brl(minA ? fat / minA * 60 : 0)}/h</b> · ${dec(kmA, 0)} km</span></div>`;
-    if (!n) fala = abaHist === "todas" ? "Nenhuma oferta lida nesse período ainda." : "Nenhuma corrida aceita nesse período.";
-    else if (!aceitas.length) fala = "Você ainda não aceitou nenhuma corrida nesse período.";
-    else if (ruinsA) { alerta = true; fala = `Você aceitou ${plural(ruinsA, "corrida ruim", "corridas ruins")}. Confira o cartão antes de aceitar.`; }
-    else if (boasT && boasA === boasT) fala = `Você aceitou ${boasT === 1 ? "a corrida boa" : `as ${boasT} corridas boas`} e nenhuma ruim. Ótimo!`;
-    else if (boasA) fala = `Você aceitou ${boasA} de ${plural(boasT, "corrida boa", "corridas boas")} e nenhuma ruim.`;
-    else fala = `Você aceitou ${plural(aceitas.length, "corrida média", "corridas médias")} e nenhuma ruim.`;
+      <div class="fat"><span>Média <b>${brl(kmA ? fat / kmA : 0)}/km</b></span><span><b>${brl(porHoraReal(fat, minA, aceitas.length))}/h</b> · ${dec(kmA, 0)} km</span></div>`;
+    if (!n) texto = abaHist === "todas" ? "Nenhuma oferta lida nesse período ainda." : "Nenhuma corrida aceita nesse período.";
+    else if (!aceitas.length) texto = "Você ainda não aceitou nenhuma corrida nesse período.";
+    else if (ruinsA) { alerta = true; texto = `Você aceitou ${plural(ruinsA, "corrida ruim", "corridas ruins")}. Confira o cartão antes de aceitar.`; }
+    else if (boasT && boasA === boasT) texto = `Você aceitou ${boasT === 1 ? "a corrida boa" : `as ${boasT} corridas boas`} e nenhuma ruim. Ótimo!`;
+    else if (boasA) texto = `Você aceitou ${boasA} de ${plural(boasT, "corrida boa", "corridas boas")} e nenhuma ruim.`;
+    else texto = `Você aceitou ${plural(aceitas.length, "corrida média", "corridas médias")} e nenhuma ruim.`;
   } else if (abaHist === "cancelada") {
     titulo = "Canceladas"; dir = `<span>Das aceitas</span><b>${pctDe(n, n + todas.filter(x => x.status === "aceita").length)}%</b>`;
     if (n) dinheiro = `<div class="fat"><span>Valor das canceladas <b>${brl(somaDe(ofertas, "valor"))}</b></span><span>Fora do lucro</span></div>`;
-    fala = n ? `${plural(n, "corrida cancelada", "corridas canceladas")} depois do aceite. Não ${n === 1 ? "entra" : "entram"} no faturamento nem no lucro.`
+    texto = n ? `${plural(n, "corrida cancelada", "corridas canceladas")} depois do aceite. Não ${n === 1 ? "entra" : "entram"} no faturamento nem no lucro.`
       : "Nenhuma corrida cancelada nesse período.";
   } else {
     titulo = "Recusadas"; dir = `<span>Das ofertas</span><b>${pctDe(n, todas.length)}%</b>`;
     const evitou = ofertas.filter(x => x.veredito === "RUIM").reduce((s, x) => s + Math.max(0, x.km * ck - x.valor), 0);
     if (n) dinheiro = `<div class="fat"><span>Somavam <b>${brl(somaDe(ofertas, "valor"))}</b></span>${evitou >= 0.5 ? `<span>Prejuízo evitado <b class="t-BOA">${brl(evitou)}</b></span>` : ""}</div>`;
-    fala = !n ? "Nenhuma oferta recusada nesse período." : ruins ? `Você deixou passar ${plural(ruins, "oferta ruim", "ofertas ruins")}. Boa!`
+    texto = !n ? "Nenhuma oferta recusada nesse período." : ruins ? `Você deixou passar ${plural(ruins, "oferta ruim", "ofertas ruins")}. Boa!`
       : `Você recusou ${plural(n, "oferta", "ofertas")}, nenhuma ruim.`;
   }
-  if (n && podeMarcar()) fala += " Alguma errada? Toque na etiqueta da corrida para corrigir.";
+  if (n && podeMarcar()) texto += " Alguma errada? Toque na etiqueta da corrida para corrigir.";
   const largura = v => n ? v / n * 100 : 0;
   $("resumoHist").innerHTML = `
     <div class="res-topo"><div><span>${titulo}</span><b>${n}</b></div><div class="dir">${dir}</div></div>
     <div class="dist">${[["BOA", boas], ["MEDIA", medias], ["RUIM", ruins]].map(([v, q]) => q ? `<i class="${v}" style="flex:${largura(q)}"></i>` : "").join("") || '<i class="vazia"></i>'}</div>
     <div class="dist-leg"><span><i class="BOA"></i>${plural(boas, "boa", "boas")}</span><span><i class="MEDIA"></i>${plural(medias, "média", "médias")}</span><span><i class="RUIM"></i>${plural(ruins, "ruim", "ruins")}</span></div>
     ${dinheiro}
-    <div class="fala ${alerta ? "alerta" : ""}"><img src="img/${alerta ? "susto" : "festa"}.webp" alt="" width="52" height="52"><p>${fala}</p></div>`;
+    ${fala(texto, alerta)}`;
 }
 
 /** "Onde e quando rende mais": R$/km das ofertas dos últimos 30 dias por faixa de horário e por bairro de embarque.
@@ -959,7 +1018,7 @@ function cartaoHist(x, comPrint) {
   const hora = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   const quando = hoje ? hora : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "") + " · " + hora;
   const porKm = x.km ? x.valor / x.km : 0;
-  const print = comPrint.has(String(x.ts)) ? `<button class="print" data-ts="${x.ts}" aria-label="Ver o print desta oferta">📷 print</button>` : "";
+  const print = comPrint.has(String(x.ts)) ? `<button class="print" data-ts="${x.ts}" aria-label="Ver o print desta oferta">${ico("camera")} print</button>` : "";
   return `<div class="oferta ${x.veredito || ""}">
     ${selo(x.app)}
     <div class="meio"><b>${brl(x.valor)}</b>${x.oferta && Math.abs(x.oferta - x.valor) >= 0.01 ? `<small>oferta ${brl(x.oferta)} · a Uber pagou ${brl(x.valor)}</small>` : ""}<small>${x.categoria ? escH(x.categoria) + " · " : ""}${dec(x.km, 1)} km · ${x.min} min · ${brl(porKm)}/km</small><small>${quando}</small></div>
@@ -968,6 +1027,14 @@ function cartaoHist(x, comPrint) {
 }
 
 // ===== Início =====
+/** Horas na rua de uma lista de ofertas: em cada dia, do primeiro aviso até o fim da última corrida
+ *  (aviso + duração da corrida aceita). Usado no Relatório e no "Vale a pena rodar?", para baterem. */
+function horasNaRua(lista) {
+  const porDia = new Map();
+  lista.forEach(x => { const k = new Date(x.ts).toDateString(), fim = x.ts + (x.status === "aceita" ? (+x.min || 0) * 60000 : 0);
+    const d = porDia.get(k) || { ini: x.ts, fim }; d.ini = Math.min(d.ini, x.ts); d.fim = Math.max(d.fim, fim); porDia.set(k, d); });
+  return { dias: porDia.size, horas: [...porDia.values()].reduce((s, d) => s + Math.max(0.25, (d.fim - d.ini) / 3600000), 0) };
+}
 const lucroDe = (l, c) => l.reduce((s, x) => s + x.valor - x.km * custoKm(c), 0);
 const r0 = v => { const n = Math.round(v); return (n < 0 ? "−" : "") + "R$ " + Math.abs(n).toLocaleString("pt-BR"); };
 const DIA_MS = 86400000;
@@ -984,11 +1051,12 @@ document.addEventListener("click", e => {
 });
 function renderInicio() {
   renderConexao();
+  atualizarEspera();
   try { window.renderEstudo?.(); } catch {}
   // Óleo e revisão perto ou atrasados (aba Carro)
   const ac = window.alertasCarro?.() || [];
   $("alertaCarro").hidden = !ac.length;
-  $("alertaCarro").innerHTML = ac.map(i => `🔧 <b>${i.nome}</b> ${i.faltam <= 0 ? `atrasada uns ${Math.round(-i.faltam).toLocaleString("pt-BR")} km` : `em uns ${Math.round(i.faltam).toLocaleString("pt-BR")} km`}`).join("<br>") + " ›";
+  $("alertaCarro").innerHTML = ac.map(i => `${ico("chave")}<span><b>${i.nome}</b> ${i.faltam <= 0 ? `atrasada uns ${Math.round(-i.faltam).toLocaleString("pt-BR")} km` : `em uns ${Math.round(i.faltam).toLocaleString("pt-BR")} km`}</span>`).map(l => `<div class="ac-l">${l}</div>`).join("");
   const c = crit, web = !Android;
   const historico = Store.getHistorico();
   // "Hoje" = o turno: quem roda de noite não perde as corridas de antes da meia-noite.
@@ -1042,13 +1110,14 @@ function renderInicio() {
     <p class="desc">${falta <= 0 ? `<b class="t-BOA">Dia pago!</b> Passou ${r0(-falta)} do custo do dia.` : `Seu dia custa ${r0(meta)}: ${r0(fixosDia(c))} do carro (parcela, seguro…) + ${r0(rodagemDia(c))} de ${eletrico(c) ? "energia" : "combustível"} e manutenção pra ${dec(c.kmPorDia, 0)} km. Faltam ${r0(falta)} de ganho pra pagar.`}</p>
     ${ml > 0 ? `<div class="meta-l"><span>Sua meta de lucro</span><b>${r0(Math.max(0, lucro))} de ${r0(ml)}</b></div>
     <div class="barra-meta${faltaL <= 0 ? " ok" : ""}" role="progressbar" aria-label="Meta de lucro do dia" aria-valuenow="${Math.round(pctL)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pctL}%"></i></div>
-    <p class="desc">${faltaL <= 0 ? `<b class="t-BOA">Meta de lucro batida!</b> 🎉` : `Faltam ${r0(faltaL)} de lucro pra sua meta.`}</p>` : ""}
+    <p class="desc">${faltaL <= 0 ? `<b class="t-BOA">Meta de lucro batida!</b>` : `Faltam ${r0(faltaL)} de lucro pra sua meta.`}</p>` : ""}
     <div class="tiles t2">
       ${tile("Aceitas", `${aceitas.length} de ${ofertas.length}`, `${ofertas.length ? Math.round(aceitas.length / ofertas.length * 100) : 0}% das ofertas`)}
       ${tile("R$ por km", kmB ? dec(vB / kmB) : "—", aceitas.length ? "média das aceitas" : "média das ofertas")}
-      ${tile("R$ por hora", minB ? dec(vB / minB * 60, 0) : "—", `só o tempo em corrida (${Math.floor(minB / 60)}h${String(minB % 60).padStart(2, "0")}${aceitas.length ? "" : ", das ofertas"})`)}
+      ${tile("R$ por hora", minB ? dec(porHoraReal(vB, minB, base.length, c), 0) : "—", `com ${dec(espera(c), 0)} min de espera entre corridas`)}
       ${tile("km rodados", `${dec(kmA, 0)} km`, `custo de ${r0(custos)}`)}
-    </div>`;
+    </div>${aceitas.length && !diasAtras ? `<button class="link conferir" id="btnConferir" type="button">Conferir com os ganhos da Uber e da 99 ›</button>` : ""}`;
+  $("btnConferir") && ($("btnConferir").onclick = () => { abrir("rel"); setTimeout(() => $("relConf")?.scrollIntoView({ block: "start" }), 80); });
 
   // Lucro dos últimos 7 dias (corridas aceitas)
   const dias = [...Array(7)].map((_, i) => {
@@ -1084,7 +1153,7 @@ function renderInicio() {
   const melhor = aceitas.reduce((m, x) => !m || x.valor - x.km * custoKm(c) > m.valor - m.km * custoKm(c) ? x : m, null);
   if (melhor) {
     const lm = melhor.valor - melhor.km * custoKm(c);
-    $("melhor").innerHTML = `<div class="card melhor"><img src="img/festa.webp" alt="" width="72" height="72">
+    $("melhor").innerHTML = `<div class="card melhor"><span class="ico-c ouro">${ico("trofeu")}</span>
       <div class="meio"><span class="eyebrow">Melhor corrida ${diasAtras === 1 ? "de ontem" : diasAtras ? "do dia" : "de hoje"}</span><b>${brl(melhor.valor)} ${selo(melhor.app)}</b>
         <small>${brl(melhor.km ? melhor.valor / melhor.km : 0)}/km · lucro <span class="nw">${menos(lm)}</span> (${melhor.valor ? Math.round(lm / melhor.valor * 100) : 0}%)</small></div>
       ${melhor.veredito ? `<span class="pilula ${melhor.veredito}">${ROTULO[melhor.veredito]}</span>` : ""}</div>`;
@@ -1096,7 +1165,7 @@ function renderInicio() {
     const kmR = soma(ruins, "km"), vR = soma(ruins, "valor");
     const prej = ruins.reduce((s, x) => s + Math.max(0, x.km * custoKm(c) - x.valor), 0);
     const quando = diasAtras === 1 ? "ontem" : diasAtras ? "no dia" : turno ? "no turno" : "hoje";
-    $("poupou").innerHTML = `<div class="card melhor"><img src="img/ativo.webp" alt="" width="72" height="72">
+    $("poupou").innerHTML = `<div class="card melhor"><span class="ico-c verde">${ico("escudo")}</span>
       <div class="meio"><span class="eyebrow">O Bizu te poupou ${quando}</span>
         <b>${prej >= 1 ? `${r0(prej)} de prejuízo` : `${dec(kmR, 0)} km mal pagos`}</b>
         <small>Você deixou passar ${ruins.length} ${ruins.length === 1 ? "corrida vermelha" : "corridas vermelhas"}: ${dec(kmR, 0)} km pagando ${brl(kmR ? vR / kmR : 0)}/km em média.</small></div></div>`;
@@ -1118,12 +1187,10 @@ function renderConexao() {
   if (estado === "on") {
     $("soLeInicio").hidden = true;
     el.innerHTML = pausado
-      ? `<div class="hero pausa"><span class="eyebrow">Leitura pausada</span><h2>Tô de folga</h2>
-          <p>Não mostro cartão nem falo até você continuar (ou até amanhã).</p>
-          <div class="hero-acoes"><button class="acao" id="btnPausa">Continuar</button></div><img class="masc" src="img/dormindo.webp" alt=""></div>`
-      : `<div class="hero on"><span class="eyebrow">Leitura ligada</span><h2>O Bizu está de olho</h2>
-          <div class="hero-acoes">${apps}<button class="pausar" id="btnPausa">Pausar</button></div><img class="masc" src="img/lupa.webp" alt=""></div>` +
-        (Android.bateriaLiberada() ? "" : `<button class="dica" id="dicaBateria">🔋 <span><b>Dica:</b> libere a bateria para o celular não desligar o leitor no meio do dia.</span></button>`);
+      ? `<div class="barra-status pausa"><span class="pulso" aria-hidden="true"></span><span class="txt"><b>Leitura pausada</b><small>Sem cartão e sem voz até você continuar (ou até amanhã).</small></span><button class="pausar" id="btnPausa">Continuar</button></div>`
+      : `<div class="barra-status on"><span class="pulso" aria-hidden="true"></span><span class="txt"><b>Lendo ofertas</b>${apps}</span><button class="pausar" id="btnPausa">Pausar</button></div>` +
+        (Android.bateriaLiberada() ? "" : `<button class="dica" id="dicaBateria">${ico("bateria")}<span><b>Libere a bateria</b> para o celular não desligar o leitor no meio do dia.</span></button>`) +
+        (feitos.custos ? "" : `<button class="dica roxa" id="dicaCustos">${ico("info")}<span><b>Responda 5 perguntas</b> sobre o seu carro para o lucro sair certo. Leva 1 minuto.</span></button>`);
     $("btnPausa").onclick = () => { Android.pausar(!pausado); aviso(pausado ? "Voltei a ler as ofertas" : "Pausado até você continuar"); renderConexao(); atualizarStatus(); };
   } else {
     const travado = estado === "travado";
@@ -1136,6 +1203,7 @@ function renderConexao() {
     renderCheckHome();
   }
   $("dicaBateria") && ($("dicaBateria").onclick = () => Android.liberarBateria());
+  $("dicaCustos") && ($("dicaCustos").onclick = () => window.abrirRapido());
 }
 /** "Vamos deixar tudo pronto": o que falta configurar, direto no Início. */
 function renderCheckHome() {
@@ -1294,6 +1362,8 @@ function passosSetup() {
     { id: "bateria", titulo: "Bateria sem restrição", dica: "Na lista, escolha Todos os apps → Bizu → Não otimizar",
       ok: () => Android.bateriaLiberada(), abrir: () => Android.liberarBateria() },
   ];
+  p.push({ id: "custos", titulo: "Seus custos (5 perguntas)", dica: "Carro, combustível e quanto roda: para o lucro sair certo",
+    ok: () => !!feitos.custos, abrir: () => window.abrirRapido() });
   if (Android.ehXiaomi()) p.push(
     { id: "autostart", titulo: "Inicialização automática (Xiaomi)", dica: "Ligar para o Bizu",
       ok: () => !!feitos.autostart, abrir: () => Android.abrirInicioAutomatico() },

@@ -23,6 +23,8 @@ public struct Criterios {
     public var depreciacaoPorKm = 0.0   // carro próprio: perda de valor por km (tabela FIPE, aba Carro)
     /// basico (só combustível) | medio (+ manutenção e fixos) | rigoroso (lucro real). Igual ao RideEvaluator.kt.
     public var nivelCusto = "medio", vazioPct = 30.0, extrasMes = 150.0, reservaPct = 5.0
+    /// Minutos parados entre uma corrida e outra (medido pelo app). Entra no R$/hora. Igual ao RideEvaluator.kt.
+    public var esperaMin = 10.0
     public var custosFixos = 798.0, fixosPeriodo = "semana"      // semana | mes
     public var kmPorDia = 150.0, horasPorDia = 10.0, diasPorMes = 26
 
@@ -62,7 +64,7 @@ public struct Criterios {
         alertaParadas = b("alertaParadas", alertaParadas); alertaPassageiroNovo = b("alertaPassageiroNovo", alertaPassageiroNovo)
         precoCombustivel = d("precoCombustivel", precoCombustivel); consumoKmL = d("consumoKmL", consumoKmL)
         manutencaoPorKm = d("manutencaoPorKm", manutencaoPorKm); depreciacaoPorKm = d("depreciacaoPorKm", depreciacaoPorKm)
-        nivelCusto = s("nivelCusto", nivelCusto); vazioPct = d("vazioPct", vazioPct); extrasMes = d("extrasMes", extrasMes); reservaPct = d("reservaPct", reservaPct); custosFixos = d("custosFixos", custosFixos)
+        nivelCusto = s("nivelCusto", nivelCusto); vazioPct = d("vazioPct", vazioPct); extrasMes = d("extrasMes", extrasMes); reservaPct = d("reservaPct", reservaPct); esperaMin = d("esperaMin", esperaMin); custosFixos = d("custosFixos", custosFixos)
         fixosPeriodo = s("fixosPeriodo", fixosPeriodo); kmPorDia = d("kmPorDia", kmPorDia)
         horasPorDia = d("horasPorDia", horasPorDia); diasPorMes = i("diasPorMes", diasPorMes)
         mostrarKm = b("mostrarKm", mostrarKm); mostrarHora = b("mostrarHora", mostrarHora)

@@ -39,16 +39,13 @@
     const fat = soma(ac, "valor"), km = soma(ac, "km"), min = soma(ac, "min");
     const lucroDe = x => x.valor - x.km * ck;
     // Horas na rua: do primeiro ao último aviso de cada dia (cada oferta lida = estava rodando)
-    const porDia = new Map();
-    of.forEach(x => { const k = new Date(x.ts).toDateString(), d = porDia.get(k) || { min: x.ts, max: x.ts };
-      d.min = Math.min(d.min, x.ts); d.max = Math.max(d.max, x.ts); porDia.set(k, d); });
-    const horasRua = [...porDia.values()].reduce((s, d) => s + Math.max(0.25, (d.max - d.min) / 3600000 + 0.25), 0);
+    const { dias: diasRua, horas: horasRua } = horasNaRua(of);
     const ruinsAc = ac.filter(x => x.veredito === "RUIM"), boasOf = of.filter(x => x.veredito === "BOA");
     return {
       p, of, ac, fat, km, min, lucro: fat - km * ck, combustivel: km * ckComb, outros: km * (ck - ckComb),
       corridas: ac.length, ofertas: of.length, aceite: of.length ? ac.length / of.length : 0,
       porKm: km ? fat / km : 0, ticket: ac.length ? fat / ac.length : 0, lucroCorrida: ac.length ? (fat - km * ck) / ac.length : 0,
-      horasRua, dias: porDia.size, lucroHora: horasRua ? (fat - km * ck) / horasRua : 0, fatHora: horasRua ? fat / horasRua : 0,
+      horasRua, dias: diasRua, lucroHora: horasRua ? (fat - km * ck) / horasRua : 0, fatHora: horasRua ? fat / horasRua : 0,
       ruinsAc: ruinsAc.length, prejRuins: ruinsAc.reduce((s, x) => s + Math.max(0, -lucroDe(x)), 0),
       boasOf: boasOf.length, boasAc: boasOf.filter(x => x.status === "aceita").length,
       canceladas: of.filter(x => x.status === "cancelada").length, lucroDe,
@@ -94,9 +91,9 @@
       <i><b class="${d.lucro < 0 ? "neg" : ""}" style="width:${Math.abs(d.lucro) / max * 100}%"></b></i><em>${d.lucro < 0 ? "−" : ""}${brl(Math.abs(d.lucro))}</em></div>`).join("");
     const media = n.lucro / lista.length;
     return `<div class="card"><h3>Dia a dia</h3><div class="rl-bars">${barras}</div>
-      <p class="desc" style="margin-top:8px">🏆 <b>Melhor dia: ${SEMANA[new Date(top.k).getDay()]}, ${fmtD(top.k, { day: "numeric", month: "short" })}</b>: ${brl(top.lucro)} de lucro em ${top.n} corridas
+      <p class="desc melhor-dia" style="margin-top:8px">${ico("trofeu")}<b>Melhor dia: ${SEMANA[new Date(top.k).getDay()]}, ${fmtD(top.k, { day: "numeric", month: "short" })}</b>: ${brl(top.lucro)} de lucro em ${top.n} corridas
       (média do período: ${brl(media)} por dia). Por quê: ${top.porKm >= n.porKm ? `pagaram ${brl(top.porKm)}/km, acima da média de ${brl(n.porKm)}/km` : `mais corridas (${top.n})`}${faixaTop ? `, e o forte foi ${faixaTop.toLowerCase()}` : ""}.</p>
-      ${pior !== top ? `<p class="desc">📉 Pior dia: ${SEMANA[new Date(pior.k).getDay()]}, ${fmtD(pior.k, { day: "numeric", month: "short" })}: ${pior.lucro < 0 ? "−" : ""}${brl(Math.abs(pior.lucro))} em ${pior.n} corridas, ${brl(pior.porKm)}/km.</p>` : ""}</div>`;
+      ${pior !== top ? `<p class="desc">Pior dia: ${SEMANA[new Date(pior.k).getDay()]}, ${fmtD(pior.k, { day: "numeric", month: "short" })}: ${pior.lucro < 0 ? "−" : ""}${brl(Math.abs(pior.lucro))} em ${pior.n} corridas, ${brl(pior.porKm)}/km.</p>` : ""}</div>`;
   }
   function melhorFaixa(l, lucroDe) {
     const g = new Map();
@@ -107,7 +104,7 @@
     if (!n.ac.length) return "";
     const g = FAIXAS.map(f => ({ nome: f[2], l: n.ac.filter(x => { const h = new Date(x.ts).getHours(); return h >= f[0] && h < f[1]; }) }))
       .filter(f => f.l.length).map(f => { const fat = f.l.reduce((s, x) => s + x.valor, 0), km = f.l.reduce((s, x) => s + x.km, 0), min = f.l.reduce((s, x) => s + x.min, 0);
-        return { ...f, lucro: f.l.reduce((s, x) => s + n.lucroDe(x), 0), porKm: km ? fat / km : 0, porHora: min ? fat / min * 60 : 0 }; });
+        return { ...f, lucro: f.l.reduce((s, x) => s + n.lucroDe(x), 0), porKm: km ? fat / km : 0, porHora: porHoraReal(fat, min, f.l.length) }; });
     const max = Math.max(...g.map(f => Math.abs(f.lucro)), 1), top = g.reduce((m, f) => f.porKm > m.porKm ? f : m);
     return `<div class="card"><h3>Por horário</h3><div class="rl-bars">${g.map(f => `<div class="rl-bar${f === top ? " top" : ""}"><span>${f.nome}</span>
       <i><b class="${f.lucro < 0 ? "neg" : ""}" style="width:${Math.abs(f.lucro) / max * 100}%"></b></i><em>${f.l.length} · ${brl(f.porKm)}/km</em></div>`).join("")}</div>
@@ -125,7 +122,56 @@
   // ===== Tela =====
   const seta = (a, b, inverso) => { if (!b) return ""; const d = (a - b) / Math.abs(b) * 100; if (!isFinite(d) || Math.abs(d) < 1) return `<small class="rl-d">=</small>`;
     const bom = inverso ? d < 0 : d > 0; return `<small class="rl-d ${bom ? "t-BOA" : "t-RUIM"}">${d > 0 ? "▲" : "▼"} ${Math.abs(Math.round(d))}%</small>`; };
+  const mediaTexto = n => n === 1 ? `${tipo === "dia" ? "último dia rodado" : tipo === "semana" ? "última semana rodada" : "último mês rodado"}`
+    : `média ${tipo === "dia" ? `dos ${n} últimos dias rodados` : tipo === "semana" ? `das ${n} últimas semanas rodadas` : `dos ${n} últimos meses rodados`}`;
   const din = v => `${v < 0 ? "−" : ""}${brl(Math.abs(v))}`;
+
+  // ===== Conferência: o motorista digita o que a Uber/99 mostra de ganhos e o Bizu diz se bate e o que pode faltar =====
+  const NOME_APP = { uber: "Uber", "99": "99" };
+  const chaveConf = (p, app) => `conf:${tipo}:${p.ini}:${app}`;
+  const lerConf = (p, app) => { try { const v = localStorage.getItem(chaveConf(p, app)); return v == null ? null : +v; } catch { return null; } };
+  const horaC = ts => new Date(ts).toLocaleString("pt-BR", tipo === "dia" ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).replace(".", "");
+  function conferencia(n) {
+    const apps = ["uber", "99"].filter(app => n.of.some(x => x.app === app));
+    if (!apps.length) return "";
+    const blocos = apps.map(app => {
+      const ac = n.ac.filter(x => x.app === app), fat = ac.reduce((s, x) => s + x.valor, 0), oficial = lerConf(n.p, app);
+      let res = "";
+      if (oficial != null) {
+        const dif = oficial - fat, tol = Math.max(2, oficial * 0.03);
+        const btn = (x, st, txt) => `<button type="button" class="chip-conf" data-ts="${x.ts}" data-st="${st}">${txt}</button>`;
+        const lin = (x, st, txt) => `<div class="l"><span>${horaC(x.ts)} · <b>${brl(x.valor)}</b> · ${dec(x.km, 1)} km<small>${{ aceita: "aceita", cancelada: "marcada como cancelada", recusada: "marcada como recusada", perdida: "foi para outro", interesse: "sem resposta" }[x.status] || "sem resposta"}</small></span>${podeMarcar() ? btn(x, st, txt) : ""}</div>`;
+        if (Math.abs(dif) <= tol) res = fala(`Bate com a ${NOME_APP[app]}${Math.abs(dif) >= 0.5 ? ` (diferença de ${brl(Math.abs(dif))}, normal por gorjeta ou arredondamento)` : ""}.`);
+        else if (dif > 0) {
+          const cand = n.of.filter(x => x.app === app && x.status !== "aceita").sort((x, y) => Math.abs(x.valor - dif) - Math.abs(y.valor - dif)).slice(0, 6);
+          res = fala(`Faltam <b>${brl(dif)}</b> no Bizu. Gorjeta e promoção entram na ${NOME_APP[app]} e não aparecem na oferta. Se não for isso, alguma corrida aceita ficou como não aceita ou cancelada:`, true)
+            + (cand.length ? `<div class="linhas conf-lista">${cand.map(x => lin(x, "aceita", "Foi aceita")).join("")}</div>` : "");
+        } else {
+          const cand = ac.slice().sort((x, y) => Math.abs(x.valor + dif) - Math.abs(y.valor + dif)).slice(0, 6);
+          res = fala(`O Bizu contou <b>${brl(-dif)}</b> a mais que a ${NOME_APP[app]}. Alguma corrida marcada como aceita pode ter sido cancelada ou ido para outro motorista:`, true)
+            + `<div class="linhas conf-lista">${cand.map(x => lin(x, "cancelada", "Foi cancelada")).join("")}</div>`;
+        }
+      }
+      return `<div class="conf-app"><div class="conf-topo">${selo(app)}<span>Bizu contou <b>${brl(fat)}</b> em ${ac.length} ${ac.length === 1 ? "corrida" : "corridas"}</span></div>
+        <label class="rot" for="conf_${app}">A ${NOME_APP[app]} mostra ${tipo === "dia" ? "no dia" : tipo === "semana" ? "na semana" : "no mês"}</label>
+        <div class="campo"><input id="conf_${app}" data-app="${app}" inputmode="decimal" placeholder="0,00" value="${oficial != null ? dec(oficial) : ""}"><span>R$</span></div>${res}</div>`;
+    }).join("");
+    return `<div class="card" id="relConf"><h3>Conferir com a Uber e a 99</h3>
+      <p class="desc">Veja quanto você ganhou nos ganhos da Uber e da 99 e digite aqui. Se não bater, o Bizu mostra quais corridas conferir.</p>${blocos}</div>`;
+  }
+  function ligarConferencia(p) {
+    document.querySelectorAll("#relConf input[data-app]").forEach(i => i.onchange = () => {
+      const v = paraNum(i.value);
+      try { if (i.value.trim() === "") localStorage.removeItem(chaveConf(p, i.dataset.app)); else localStorage.setItem(chaveConf(p, i.dataset.app), String(v)); } catch {}
+      render(); setTimeout(() => $("relConf")?.scrollIntoView({ block: "start" }), 50);
+    });
+    document.querySelectorAll("#relConf .chip-conf").forEach(b => b.onclick = () => {
+      Android.marcarDesfecho(String(b.dataset.ts), b.dataset.st);
+      aviso(b.dataset.st === "aceita" ? "Marcada como aceita" : "Marcada como cancelada: saiu do lucro");
+      setTimeout(() => { render(); $("relConf")?.scrollIntoView({ block: "start" }); }, 400);
+    });
+  }
+
   function render() {
     const h = Store.getHistorico(), p = periodo(tipo, desloc), a = numeros(h, p);
     // Período em andamento: compara com o anterior até o mesmo ponto (ex.: seg a qua com seg a qua), para ser justo
@@ -144,7 +190,7 @@
     el.innerHTML = `
       <div class="card rl-hero"><span>Lucro ${tipo === "dia" ? "do dia" : tipo === "semana" ? "da semana" : "do mês"}</span>
         <div class="rl-num"><b class="${a.lucro < 0 ? "t-RUIM" : ""}">${din(a.lucro)}</b>${seta(a.lucro, b.lucro)}</div>
-        ${mediaLucro != null ? `<small>média ${tipo === "dia" ? "dos 4 dias" : tipo === "semana" ? "das 4 semanas" : "dos 4 meses"} anteriores: ${din(mediaLucro)}</small>` : ""}
+        ${mediaLucro != null ? `<small>${mediaTexto(ant.length)}: ${din(mediaLucro)}</small>` : ""}
         <div class="tiles t2">
           <div class="tile"><span>Faturou</span><b>${brl(a.fat)}</b><small>${a.corridas} corridas</small></div>
           <div class="tile"><span>Lucro por hora</span><b>${din(a.lucroHora)}</b><small>${h1(a.horasRua)} na rua</small></div>
@@ -159,11 +205,13 @@
           ${linha("Horas na rua", a.horasRua, b.horasRua, h1)}${linha("Km", a.km, b.km, km)}${linha("Aceite", a.aceite, b.aceite, pct)}
           ${linha("Ruins aceitas", a.ruinsAc, b.ruinsAc, n0, true)}${linha("Canceladas", a.canceladas, b.canceladas, n0, true)}
         </tbody></table></div>
+      ${conferencia(a)}
       <div class="card"><h3>Por que mudou</h3>${porque(a, b).map(t => `<p class="desc">${t}</p>`).join("")}</div>
       <div class="card"><h3>Suas escolhas</h3>
         <p class="desc">Boas: aceitou <b>${a.boasAc} de ${a.boasOf}</b>. Ruins aceitas: <b class="${a.ruinsAc ? "t-RUIM" : "t-BOA"}">${a.ruinsAc}</b>${a.prejRuins ? ` (prejuízo de ${brl(a.prejRuins)})` : ""}. Canceladas depois do aceite: <b>${a.canceladas}</b>.</p></div>
       ${melhorDia(a)}${porFaixa(a)}${porApp(a)}
       <p class="desc" style="margin:4px 6px 16px">Horas na rua: do primeiro ao último aviso de cada dia. Lucro com o nível de custo escolhido em Ajustes → Custos e rotina.</p>`;
+    ligarConferencia(p);
   }
   window.renderRelatorio = render;
   $("relTipo").querySelectorAll("button").forEach(b => b.onclick = () => {

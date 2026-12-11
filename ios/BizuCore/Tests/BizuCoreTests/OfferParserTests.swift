@@ -22,7 +22,7 @@ final class OfferParserTests: XCTestCase {
         XCTAssertEqual(o.kmViagem, 4.2, accuracy: 0.001)
         XCTAssertEqual(o.minViagem, 11)
         XCTAssertEqual(try XCTUnwrap(o.nota), 4.98, accuracy: 0.001)
-        XCTAssertEqual(RideEvaluator.avaliar(o, Criterios()).veredito, .media)
+        XCTAssertEqual(RideEvaluator.avaliar(o, { var c = Criterios(); c.esperaMin = 5; return c }()).veredito, .media)
     }
 
     func testUberPriorityComAdicional() throws {

@@ -38,7 +38,7 @@ object Prefs {
         .put("precoCombustivel", c.precoCombustivel).put("consumoKmL", c.consumoKmL)
         .put("manutencaoPorKm", c.manutencaoPorKm)
         .put("depreciacaoPorKm", c.depreciacaoPorKm).put("nivelCusto", c.nivelCusto).put("vazioPct", c.vazioPct)
-        .put("extrasMes", c.extrasMes).put("reservaPct", c.reservaPct).put("carro", runCatching { JSONObject(c.carro) }.getOrDefault(JSONObject()))
+        .put("extrasMes", c.extrasMes).put("reservaPct", c.reservaPct).put("esperaMin", c.esperaMin).put("esperaManual", c.esperaManual).put("carro", runCatching { JSONObject(c.carro) }.getOrDefault(JSONObject()))
         .put("precoCasa", c.precoCasa).put("precoPosto", c.precoPosto).put("pctCasa", c.pctCasa).put("precoLitro", c.precoLitro)
         .put("custosFixos", c.custosFixos).put("fixosPeriodo", c.fixosPeriodo)
         .put("kmPorDia", c.kmPorDia).put("horasPorDia", c.horasPorDia).put("diasPorMes", c.diasPorMes)
@@ -91,7 +91,7 @@ object Prefs {
             manutencaoPorKm = j.optDouble("manutencaoPorKm", d.manutencaoPorKm),
             depreciacaoPorKm = j.optDouble("depreciacaoPorKm", d.depreciacaoPorKm),
             nivelCusto = j.optString("nivelCusto", d.nivelCusto), vazioPct = j.optDouble("vazioPct", d.vazioPct),
-            extrasMes = j.optDouble("extrasMes", d.extrasMes), reservaPct = j.optDouble("reservaPct", d.reservaPct),
+            extrasMes = j.optDouble("extrasMes", d.extrasMes), reservaPct = j.optDouble("reservaPct", d.reservaPct), esperaMin = j.optDouble("esperaMin", d.esperaMin), esperaManual = j.optBoolean("esperaManual", d.esperaManual),
             carro = j.optJSONObject("carro")?.toString() ?: d.carro,
             precoCasa = j.optDouble("precoCasa", d.precoCasa), precoPosto = j.optDouble("precoPosto", d.precoPosto),
             pctCasa = j.optDouble("pctCasa", d.pctCasa), precoLitro = j.optDouble("precoLitro", d.precoLitro),

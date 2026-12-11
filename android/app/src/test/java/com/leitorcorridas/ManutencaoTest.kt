@@ -34,4 +34,11 @@ class ManutencaoTest {
         assertEquals((3900 * 0.75 + 3900 + 150) * 1.05 / 26, r.metaDiaria, 1e-9)
         assertEquals(base.custoPorKm, base.copy(depreciacaoPorKm = 0.25).custoPorKm, 1e-9) // depreciação só no rigoroso
     }
+
+    @Test fun porHoraContaAEsperaEntreCorridas() {
+        // R$ 25 em 12 min: sem espera daria R$ 125/h; com 10 min de espera, 25 / 22 × 60 = R$ 68,18/h
+        val o = RideOffer(valor = 25.0, kmBusca = 1.0, minBusca = 4, kmViagem = 5.0, minViagem = 8)
+        assertEquals(25.0 / 22 * 60, RideEvaluator.avaliar(o, Criterios()).porHora, 1e-9)
+        assertEquals(125.0, RideEvaluator.avaliar(o, Criterios(esperaMin = 0.0)).porHora, 1e-9)
+    }
 }

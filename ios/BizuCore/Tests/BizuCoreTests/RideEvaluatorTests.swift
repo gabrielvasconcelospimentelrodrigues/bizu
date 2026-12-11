@@ -23,7 +23,7 @@ final class RideEvaluatorTests: XCTestCase {
         var c = Criterios(); c.precoCombustivel = 5.0; c.consumoKmL = 10.0; c.manutencaoPorKm = 0; c.custosFixos = 0
         let a = RideEvaluator.avaliar(boa, c)
         XCTAssertEqual(a.lucroEstimado, 20.0, accuracy: 0.001)
-        XCTAssertEqual(a.lucroPorHora, 60.0, accuracy: 0.001)
+        XCTAssertEqual(a.lucroPorHora, 40.0, accuracy: 0.001)   // 20 em 20 min de corrida + 10 de espera
         XCTAssertEqual(a.lucroPct, 0.80, accuracy: 0.001)
     }
 

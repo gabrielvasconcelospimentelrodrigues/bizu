@@ -243,8 +243,15 @@
   <div id="melhor"></div>
   <div id="poupou"></div>
   <div class="card" id="estudoReal"></div>
-  <div class="so-le" id="soLeInicio"><img src="img/susto.webp" alt="" width="56" height="56"><p>O Bizu só lê e avisa. Ele nunca aceita nem recusa corrida por você.</p></div>
+  <div class="so-le" id="soLeInicio"><span class="ico-c"><svg class="ico-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span><p>O Bizu só lê e avisa. Ele nunca aceita nem recusa corrida por você.</p></div>
   <button id="btnSimular" class="btn contorno">Simular uma corrida</button>
+</section>
+
+<!-- CONFIGURAÇÃO RÁPIDA (5 perguntas) -->
+<section id="rapido">
+  <div class="cab"><button class="voltar" data-ir="inicio" aria-label="Voltar">‹</button><h1>Seus custos</h1></div>
+  <p class="cab-desc">5 perguntas para o Bizu calcular o seu lucro de verdade. Já vem com valores comuns: troque o que for diferente.</p>
+  <div id="rapidoCorpo"></div>
 </section>
 
 <!-- SIMULAR CORRIDA (aberta pelo Início) -->
@@ -286,7 +293,7 @@
       </div>
       <p class="desc"><span class="breve">Em breve</span> Entram assim que a leitura deles for calibrada.</p>
     </div>
-    <div class="so-le"><img src="img/susto.webp" alt="" width="56" height="56"><p>O Bizu só lê e avisa. Ele nunca aceita nem recusa corrida por você.</p></div>
+    <div class="so-le"><span class="ico-c"><svg class="ico-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span><p>O Bizu só lê e avisa. Ele nunca aceita nem recusa corrida por você.</p></div>
   </div>
 
   <div class="sub" data-sub="criterios" hidden>
@@ -313,6 +320,9 @@
       <div class="faixa-cab"><b>Quanto paga por hora</b><span>R$/hora</span></div>
       <div class="faixa" id="f_hora"></div>
       <div class="faixa-leg" id="f_hora_leg"></div>
+      <label class="rot" for="esperaMin">Espera entre uma corrida e outra</label>
+      <div class="campo"><input id="esperaMin" inputmode="numeric"><span>min</span></div>
+      <p class="desc" id="esperaDesc"></p>
     </div>
     <div class="card">
       <h3>Filtros</h3>
@@ -579,7 +589,7 @@
 
 <!-- HISTÓRICO -->
 <section id="hist">
-  <button class="btn" id="btnRelatorio" type="button" style="margin:0 0 12px">📊 Relatório do dia, semana e mês</button>
+  <button class="btn" id="btnRelatorio" type="button" style="margin:0 0 12px">Relatório do dia, semana e mês</button>
   <div class="seg abas" id="abasHist">
     <button data-v="todas" class="sel">Mostradas</button>
     <button data-v="aceita">Aceitas</button>
@@ -621,7 +631,7 @@
 </section>
 
 <section id="carro">
-  <p class="cab-desc topo">Óleo, revisão, quanto o carro perde de valor e onde abastecer.</p>
+  <p class="cab-desc topo">Óleo, revisão e quanto o carro perde de valor.</p>
   <div class="card" id="carroAlerta" hidden></div>
   <div class="card">
     <h3>Km do painel</h3>
@@ -664,16 +674,11 @@
     <label class="sw"><span><b>O carro é meu</b><small>Financiado ou quitado. Alugado não perde valor para você.</small></span><input type="checkbox" id="cProprio"></label>
     <div id="cFipeCampos">
       <label class="rot" for="cMarca">Marca</label><div class="campo"><select id="cMarca"></select></div>
-      <label class="rot" for="cModelo">Modelo</label><div class="campo"><select id="cModelo"></select></div>
+      <label class="rot" for="cBuscaModelo">Modelo</label><div class="campo"><input id="cBuscaModelo" type="search" placeholder="Digite para achar: onix, hb20, corolla…" autocomplete="off"></div>
+      <div class="campo"><select id="cModelo" aria-label="Modelo"></select></div>
       <label class="rot" for="cAno">Ano</label><div class="campo"><select id="cAno"></select></div>
       <div id="cFipeRes"></div>
     </div>
-  </div>
-  <div class="card">
-    <h3>Onde abastecer</h3>
-    <p class="desc">Abre o mapa com o que está perto de você agora.</p>
-    <button class="btn contorno" id="cPostos" type="button">⛽ Postos de combustível</button>
-    <button class="btn contorno" id="cEletro" type="button">🔌 Eletropostos (carro elétrico)</button>
   </div>
 </section>
 
@@ -732,6 +737,7 @@
 <script src="app.js"></script>
 <script src="carro.js"></script>
 <script src="relatorio.js"></script>
+<script src="rapido.js"></script>
 <script src="config.js"></script>
 <script src="conta.js"></script>
 <script src="assinatura.js"></script>

@@ -28,7 +28,7 @@ class RideEvaluatorTest {
         val c = Criterios(precoCombustivel = 5.0, consumoKmL = 10.0, manutencaoPorKm = 0.0, custosFixos = 0.0) // 0,50/km
         val a = RideEvaluator.avaliar(boa, c)
         assertEquals(20.0, a.lucroEstimado, 0.001)   // 25 - 10 km × 0,50
-        assertEquals(60.0, a.lucroPorHora, 0.001)    // 20 em 20 min
+        assertEquals(40.0, a.lucroPorHora, 0.001)    // 20 em 20 min de corrida + 10 de espera até a próxima
         assertEquals(0.80, a.lucroPct, 0.001)        // 20 / 25
     }
 
@@ -67,7 +67,9 @@ class RideEvaluatorTest {
         val o = RideOffer(valor = 11.02, kmBusca = 2.2, minBusca = 6, kmViagem = 4.2, minViagem = 11)
         val a = RideEvaluator.avaliar(o, Criterios())
         assertEquals(Veredito.MEDIA, a.corKm)
-        assertEquals(Veredito.MEDIA, a.veredito)
+        // R$ 11,02 em 17 min + 10 de espera = R$ 24,49 por hora de verdade: abaixo de R$ 25 => vermelho
+        assertEquals(Veredito.RUIM, a.corHora)
+        assertEquals(Veredito.MEDIA, RideEvaluator.avaliar(o, Criterios(esperaMin = 5.0)).veredito)
         // Abaixo do "ruim" => vermelho
         assertEquals(Veredito.RUIM, RideEvaluator.avaliar(o, Criterios(kmRuim = 1.80, kmBom = 2.20)).corKm)
     }

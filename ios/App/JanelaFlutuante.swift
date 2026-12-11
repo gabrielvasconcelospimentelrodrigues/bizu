@@ -199,7 +199,7 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
     }
 
     /// Card da janela do iPhone: só o essencial, bem grande, na cor da corrida.
-    ///  [Uber] BOA · Pode aceitar        (mascote)
+    ///  [Uber] BOA · Pode aceitar
     ///  R$ 18,50
     ///  R$ 2,26/km            Lucro R$ 12
     ///  [📍 Destino que você evita: Centro]
@@ -214,10 +214,8 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
 
         let regiao = d["regiao"] as? [String: Any]
         let altReg: CGFloat = regiao == nil ? 0 : 74
-        let nomeM = regiao.map { ($0["tipo"] as? String) == "evitar" ? "dormindo" : "festa" }
-            ?? (a.veredito == "BOA" ? "festa" : a.veredito == "MEDIA" ? "lupa" : "susto")
-        Self.desenharMascote(nomeM, altura: 190, direita: W - 6, base: 196)
-        let largSemMascote = W - 24 - 196
+        // Sem mascote no cartão (fica só na marca): o valor usa a largura toda
+        let largSemMascote = W - 48
 
         // Linha 1: selo do app + veredito
         let app = t("app")

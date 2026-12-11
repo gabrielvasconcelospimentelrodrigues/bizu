@@ -60,6 +60,10 @@ data class Criterios(
     val nivelCusto: String = "medio",
     val vazioPct: Double = 30.0,         // % do km rodado sem passageiro (procurando corrida, voltando)
     val extrasMes: Double = 150.0,       // MEI/INSS, celular e internet, lavagem...
+    // Minutos parados entre uma corrida e outra (medido no histórico pelo app). Entra no R$/hora: sem ele,
+    // uma corrida de R$ 25 em 12 min daria R$ 125/h, o que ninguém ganha numa hora de verdade.
+    val esperaMin: Double = 10.0,
+    val esperaManual: Boolean = false,   // true = o motorista digitou; o app para de medir sozinho
     val reservaPct: Double = 5.0,        // multas, franquia do seguro, imprevistos  // carro próprio: quanto ele perde de valor por km (tabela FIPE, aba Carro)
     val carro: String = "{}",            // aba Carro: km do painel, troca de óleo, revisão, lançamentos, FIPE (ver Manutencao)   // pneus, óleo, revisões (no aluguel, a locadora cobre)
     val custosFixos: Double = 798.0,     // aluguel/parcela, seguro, IPVA, celular...
@@ -175,9 +179,10 @@ object RideEvaluator {
     /** [normal] = quanto a categoria da oferta costuma pagar por essa viagem (ver Tarifas); null = não compara. */
     fun avaliar(o: RideOffer, c: Criterios, normal: Double? = null): Avaliacao {
         val porKm = if (o.kmTotal > 0) o.valor / o.kmTotal else 0.0
-        val porHora = if (o.minTotal > 0) o.valor / o.minTotal * 60 else 0.0
+        val minHora = o.minTotal + c.esperaMin.coerceIn(0.0, 60.0)   // corrida + espera até a próxima
+        val porHora = if (o.minTotal > 0) o.valor / minHora * 60 else 0.0
         val lucro = o.valor - o.kmTotal * c.custoPorKm
-        val lucroPorHora = if (o.minTotal > 0) lucro / o.minTotal * 60 else 0.0
+        val lucroPorHora = if (o.minTotal > 0) lucro / minHora * 60 else 0.0
         val lucroPct = if (o.valor > 0) lucro / o.valor else 0.0
 
         val corKm = faixa(porKm, c.kmRuim, c.kmBom)
