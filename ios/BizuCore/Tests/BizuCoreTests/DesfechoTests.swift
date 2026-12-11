@@ -139,4 +139,18 @@ final class DesfechoTests: XCTestCase {
         XCTAssertNil(Desfecho.voltouCedo([l], inicialDesde: 240_000, agora: 250_000))
         XCTAssertNil(Desfecho.voltouCedo([l], inicialDesde: 1_080_000, agora: 1_140_000))
     }
+
+    func testHistoricoRecenteLeSoOFimSemLinhaCortada() throws {
+        let pasta = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: pasta, withIntermediateDirectories: true)
+        let arm = Armazem(pasta: pasta)
+        for i in 0..<500 { arm.registrar(valor: Double(i), km: 1, min: 1, veredito: "BOA", app: "uber") }
+        let tudo = arm.historico(), fim = arm.historicoRecente(bytes: 2_000)
+        XCTAssertLessThanOrEqual(fim.utf8.count, 2_000)
+        XCTAssertTrue(tudo.hasSuffix(fim))
+        let linhas = fim.split(separator: "\n")
+        XCTAssertGreaterThan(linhas.count, 10)
+        XCTAssertTrue(linhas.allSatisfy { $0.split(separator: ";").count == 6 })   // nenhuma linha pela metade
+        XCTAssertEqual(arm.historicoRecente(bytes: 10_000_000), tudo)
+    }
 }

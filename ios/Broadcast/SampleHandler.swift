@@ -66,6 +66,24 @@ final class SampleHandler: RPBroadcastSampleHandler {
 
     private static func agoraMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
+    // Histórico na extensão: só as últimas ~400 linhas (as regras olham no máximo 3 h para trás),
+    // guardado por 5 s. Antes lia o arquivo inteiro a cada quadro e, com o histórico crescendo,
+    // passava do limite de memória e o iPhone fechava a leitura depois de um tempo.
+    private var curto = "", curtoEm = Date.distantPast
+    private func historicoCurto() -> String {
+        if Date().timeIntervalSince(curtoEm) > 5 { curto = armazem.historicoRecente(bytes: 48_000); curtoEm = Date() }
+        return curto
+    }
+    // Tarifas aprendidas: mudam devagar; recalcula no máximo a cada 10 min (só as linhas recentes)
+    private var tarifasCache: [String: Tarifa] = [:], tarifasEm = Date.distantPast
+    private func tarifas() -> [String: Tarifa] {
+        if Date().timeIntervalSince(tarifasEm) > 600 {
+            tarifasCache = autoreleasepool { Tarifas.aprender(armazem.historicoRecente(bytes: 400_000)) }
+            tarifasEm = Date()
+        }
+        return tarifasCache
+    }
+
     private var ultimoTextoDiag = "", ultimoDiagEm = Date.distantPast
     private var pausadoCache = false, pausaConferidaEm = Date.distantPast
     private var criteriosCache: Criterios?, criteriosEm = Date.distantPast
@@ -94,9 +112,10 @@ final class SampleHandler: RPBroadcastSampleHandler {
             armazem.diagnostico("TELA " + (oferta != nil ? "[OFERTA] " : "") + String(texto.prefix(600)))
         }
         // Toda tela serve para acompanhar a viagem (não só as ofertas)
-        let marcas = acompanhamento.tela(texto, temOferta: oferta != nil, historico: { self.armazem.historico() }, agora: Self.agoraMs())
+        let marcas = acompanhamento.tela(texto, temOferta: oferta != nil, historico: { self.historicoCurto() }, agora: Self.agoraMs())
         marcas.forEach {
             armazem.marcar(momento: $0.momento, status: $0.status, valorFinal: $0.valorFinal)
+            curtoEm = .distantPast
             armazem.diagnostico("DESFECHO \($0.momento) \($0.status)")
         }
         guard let o = oferta else { return }
@@ -115,7 +134,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
         candidato = nil
 
         let normal = c.compararCategoria
-            ? Tarifas.daCategoria(c, Tarifas.aprender(armazem.historico()), app: app, categoria: o.categoria)?
+            ? Tarifas.daCategoria(c, tarifas(), app: app, categoria: o.categoria)?
                 .normal(km: o.kmViagem, min: o.minViagem)
             : nil
         let a = RideEvaluator.avaliar(o, c, normal: normal)
@@ -129,6 +148,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
 
         let momento = armazem.registrar(o, a, app: app,
                                         bairroDestino: Regioes.bairro(o.destino, cidade: cidade), bairroEmbarque: Regioes.bairro(o.embarque, cidade: cidade))
+        curtoEm = .distantPast
         acompanhamento.novaOferta(momento: momento, agora: Self.agoraMs())
             .forEach { armazem.marcar(momento: $0.momento, status: $0.status, valorFinal: $0.valorFinal) }
         if c.capturaAutomatica { salvarPrint(pixels, momento: momento) }

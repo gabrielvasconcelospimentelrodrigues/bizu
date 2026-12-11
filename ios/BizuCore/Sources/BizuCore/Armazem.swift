@@ -29,6 +29,21 @@ public final class Armazem {
     // Histórico: momento;valor;km;min;veredito;app;status;valorPago;categoria;kmViagem;minViagem;adicional;bairroDestino;bairroEmbarque
     public func historico() -> String { trava.lock(); defer { trava.unlock() }; return ler("historico.csv") }
 
+    /// Só o fim do histórico (as linhas mais recentes), sem carregar o arquivo inteiro.
+    /// A extensão de gravação tem ~50 MB: ler o histórico todo a cada quadro fazia o iPhone fechar a leitura.
+    public func historicoRecente(bytes: Int) -> String {
+        trava.lock(); defer { trava.unlock() }
+        guard let h = try? FileHandle(forReadingFrom: url("historico.csv")) else { return "" }
+        defer { try? h.close() }
+        let tam = (try? h.seekToEnd()) ?? 0
+        let ini = tam > UInt64(bytes) ? tam - UInt64(bytes) : 0
+        try? h.seek(toOffset: ini)
+        let s = String(decoding: (try? h.readToEnd()) ?? Data(), as: UTF8.self)
+        // começou no meio de uma linha: descarta esse pedaço
+        guard ini > 0, let nl = s.firstIndex(of: "\n") else { return s }
+        return String(s[s.index(after: nl)...])
+    }
+
     @discardableResult
     public func registrar(valor: Double, km: Double, min: Int, veredito: String, app: String, extra: String = "") -> Int64 {
         trava.lock(); defer { trava.unlock() }
