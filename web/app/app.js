@@ -1398,7 +1398,7 @@ function mostrarGuia(travado) {
   if (IOS) {   // no iPhone a "leitura" é a gravação de tela do Bizu
     $("guiaTitulo").textContent = "Ligar a leitura em 3 toques";
     const L = $("guia").querySelectorAll(".passos li");
-    const txt = [["Toque em Ligar", "Vai abrir a lista de gravação de tela"], ["Escolha Bizu", "Deixe o microfone desligado"], ["Iniciar transmissão", "Depois é só abrir o Uber ou o 99"]];
+    const txt = [["Toque em Ligar", "Vai abrir a lista de gravação de tela"], ["Escolha Bizu", "Deixe o microfone desligado"], ["Iniciar transmissão", "Para não cair: Ajustes do iPhone → Tela e Brilho → Bloqueio Automático → Nunca"]];
     L.forEach((li, i) => { li.querySelector("b").textContent = txt[i][0]; li.querySelector(".mock").textContent = txt[i][1]; });
     $("guiaIr").textContent = "Ligar a leitura"; $("guiaDivulga").hidden = true;   // no iPhone não há acessibilidade (é a gravação de tela)
     $("guia").hidden = false; return;

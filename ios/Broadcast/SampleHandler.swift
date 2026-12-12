@@ -2,6 +2,7 @@ import ReplayKit
 import Vision
 import CoreImage
 import ImageIO
+import os
 import UserNotifications
 import BizuCore
 
@@ -20,9 +21,50 @@ final class SampleHandler: RPBroadcastSampleHandler {
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
         armazem.pulso()
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        armazem.diagnostico("LEITURA LIGADA")
+        // Batida própria, sem depender dos quadros: com a tela parada o iPhone quase não manda quadros
+        // e o app achava que a leitura tinha parado.
+        let t = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
+        t.schedule(deadline: .now(), repeating: 5)
+        t.setEventHandler { [weak self] in self?.batida() }
+        t.resume(); relogio = t
     }
 
-    override func broadcastFinished() { armazem.encerrarPulso() }
+    override func broadcastPaused() { armazem.diagnostico("LEITURA PAUSADA PELO IPHONE") }
+    override func broadcastResumed() { armazem.diagnostico("LEITURA VOLTOU") }
+
+    override func broadcastFinished() {
+        relogio?.cancel(); relogio = nil
+        armazem.encerrarPulso()
+        armazem.diagnostico("LEITURA DESLIGADA")
+        // Desligou (pela pessoa, por uma ligação ou pelo próprio iPhone): avisa já, para religar se não foi de propósito
+        avisoParou(em: 1, desligada: true)
+    }
+
+    private var relogio: DispatchSourceTimer?
+    private var batidas = 0
+    private func batida() {
+        armazem.pulso()
+        // "Homem-morto": um aviso de leitura parada fica agendado para daqui a 45 s e cada batida o empurra
+        // para frente. Se o iPhone fechar a leitura sem avisar (memória, sistema), ele dispara sozinho.
+        avisoParou(em: 45, desligada: false)
+        batidas += 1
+        if batidas % 60 == 1 {   // a cada ~5 min: memória livre no diário (para achar a causa se ainda cair)
+            armazem.diagnostico("MEMORIA livre \(os_proc_available_memory() / 1_048_576) MB")
+        }
+    }
+
+    private func avisoParou(em segundos: TimeInterval, desligada: Bool) {
+        let n = UNMutableNotificationContent()
+        n.title = desligada ? "A leitura do Bizu foi desligada" : "⚠️ A leitura do Bizu parou"
+        n.body = (desligada ? "Se não foi você, ligue de novo" : "O iPhone fechou a leitura. Ligue de novo")
+            + ": Central de Controle → segure Gravação de Tela → Bizu → Iniciar Transmissão"
+        n.sound = .default
+        n.interruptionLevel = .timeSensitive
+        let gatilho = UNTimeIntervalNotificationTrigger(timeInterval: segundos, repeats: false)
+        // mesmo id: troca o agendado anterior (e o aviso do app)
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "leitura-parou", content: n, trigger: gatilho))
+    }
 
     override func processSampleBuffer(_ buffer: CMSampleBuffer, with tipo: RPSampleBufferType) {
         guard tipo == .video else { return }
