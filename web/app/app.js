@@ -1076,6 +1076,7 @@ function renderInicio() {
   const soma = (l, k) => l.reduce((s, x) => s + x[k], 0);
   const fat = soma(aceitas, "valor"), kmA = soma(aceitas, "km"), minA = soma(aceitas, "min");
   const custos = kmA * custoKm(c), lucro = fat - custos;
+  if (diasAtras === 0 && aceitas.length >= 5 && lucro > 0) pedirAvaliacao();
   const base = aceitas.length ? aceitas : ofertas; // médias: das aceitas; sem aceitas, das ofertas
   const vB = soma(base, "valor"), kmB = soma(base, "km"), minB = soma(base, "min");
   ["metaDia", "semana", "porApp", "melhor", "poupou", "ultimaOferta"].forEach(id => $(id).hidden = web);
@@ -1392,6 +1393,16 @@ $("btnSetupOk").onclick = () => voltarUm(() => abrir("inicio"));
 const abaAtiva = () => document.querySelector("section.ativo")?.id;
 // Cópia automática do Android só existe no app instalado (no navegador/iPhone, não).
 if (!Android) { $("backupAuto").hidden = true; $("backupAutoDica").hidden = true; }
+
+/** Depois de um turno bom (5+ corridas e lucro), pede uma nota na loja: janela oficial, no máximo a cada 120 dias
+ *  (a Apple ainda limita a 3 por ano). Só onde o app sabe pedir (iPhone por enquanto). */
+function pedirAvaliacao() {
+  if (!window.Android || typeof Android.pedirAvaliacao !== "function") return;
+  const ult = +(localStorage.getItem("avaliacaoPedidaEm") || 0);
+  if (Date.now() - ult < 120 * 864e5) return;
+  localStorage.setItem("avaliacaoPedidaEm", String(Date.now()));
+  setTimeout(() => { try { Android.pedirAvaliacao(); } catch (e) {} }, 2500);   // depois de ver o resultado do dia
+}
 
 /** Guia de 3 passos antes de abrir a Acessibilidade (o Android não deixa o app ligar sozinho). */
 function mostrarGuia(travado) {

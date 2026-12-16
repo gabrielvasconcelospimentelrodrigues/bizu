@@ -1,6 +1,7 @@
 import SwiftUI
 import WebKit
 import ReplayKit
+import StoreKit
 import BizuCore
 
 /// Mostra a mesma interface do Android (pasta www) num WKWebView e liga a ponte `window.Android`.
@@ -130,6 +131,10 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         case "restaurarCompra":
             Task { let r = await Assinatura.restaurar(); chamar("bizuAssinaturaResultado", r.estado, nulo(r.plano), nulo(r.transacao)) }
         case "abrirAssinaturasApple": Task { await Assinatura.gerenciar() }
+        case "pedirAvaliacao":   // nota na App Store (janela oficial; a Apple decide se mostra)
+            if let cena = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
+                SKStoreReviewController.requestReview(in: cena)
+            }
         default: break
         }
         empurrar()
@@ -234,6 +239,7 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         janelaFlutuante: () => S().janela !== false,
         ligarJanela: (v) => { S().janela = !!v; envia("janela", { v: !!v }); },
         abrirJanela: () => envia("abrirJanela"),
+        pedirAvaliacao: () => envia("pedirAvaliacao"),
         // diário do que foi lido na tela (para calibrar a leitura no iPhone)
         diagnosticoKb: () => S().diagKb || 0,
         enviarDiagnostico: () => envia("enviarDiagnostico"),
