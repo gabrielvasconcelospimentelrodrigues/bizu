@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- A gravação de tela sempre entra na versão de teste (ver src/gravacao) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <application>
+        <service
+            android:name=".CapturaService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
         <!-- Só na versão de teste: imita a tela de uma oferta para conferir a gravação de tela sem a Uber/99 -->
         <activity android:name=".TelaFalsa" android:exported="true" android:launchMode="singleTask" android:taskAffinity="teste.telafalsa" />
     </application>

@@ -1,5 +1,6 @@
 package com.leitorcorridas
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -65,6 +66,7 @@ class CapturaService : Service(), FontePrint {
 
     override fun onBind(i: Intent?): IBinder? = null
 
+    @SuppressLint("ForegroundServiceType")   // o tipo está em src/gravacao/AndroidManifest.xml (só entra com -Pgravacao)
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == PARAR) { pedidoParar = true; stopSelf(); return START_NOT_STICKY }
         if (projecao != null) return START_NOT_STICKY

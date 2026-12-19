@@ -58,6 +58,8 @@ android {
 
     // A interface fica em web/app (a mesma do iPhone e do navegador). Entra no APK como assets/www.
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("web"))
+    // Plano B (gravação de tela) na versão publicada: -Pgravacao, depois da declaração no Play Console
+    if (project.hasProperty("gravacao")) sourceSets["release"].manifest.srcFile("src/gravacao/AndroidManifest.xml")
 }
 
 val copiarWeb by tasks.registering(Sync::class) {

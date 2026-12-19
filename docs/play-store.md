@@ -54,6 +54,7 @@ Marque "Todas ou algumas funcionalidades estão restritas" e informe uma **conta
 - **Vídeo (obrigatório):** grave a tela do celular mostrando: o aviso "O que o Bizu lê com a acessibilidade" → tocar em "Concordo" → ligar o Bizu em Acessibilidade → abrir a Uber Driver e o cartão aparecer numa oferta (ou Ajustes → Áudio → "Ver e ouvir um exemplo"). Suba no YouTube como "Não listado" e cole o link.
 
 ### Declaração do serviço em primeiro plano: gravação de tela (a partir da 2.1.0)
+A versão publicada sai **sem** a gravação (o Google bloqueia o envio até a declaração). Para ativar: preencher a declaração, gerar com `gradlew bundleRelease -Pgravacao`, publicar, aplicar o bloco "Leitura no Android" de supabase/schema.sql e publicar o painel.
 Quem preenche é o dono da conta, em Conteúdo do app → Serviços em primeiro plano → Projeção de mídia.
 - **Para que serve:**
 > Quando o motorista toca em "Ligar leitura" e autoriza a gravação de tela do Android, o Bizu reconhece no próprio aparelho o texto da oferta da Uber ou da 99 e mostra um cartão com a avaliação. Precisa continuar com o app em segundo plano porque a oferta aparece dentro do outro app. Nenhuma imagem sai do aparelho. Há uma notificação fixa com o botão "Parar".
