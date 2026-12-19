@@ -152,4 +152,14 @@ final class OfferParserTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(OfferParser.parse("UberX R$ 12,00 Novo usuário 4 min (1.0 km) 10 minutos (3.0 km)")).passageiroNovo)
         XCTAssertFalse(try XCTUnwrap(OfferParser.parse("R$ 12,00 4 min (1,0 km) Bairro Novo Horizonte 10 min (3,0 km)")).passageiroNovo)
     }
+
+    /// Valor tapado ou cortado: antes "R$ 5 min" virava uma corrida de R$ 5,00.
+    func testValorTapadoNaoVemDoTempoNemDoPorKm() throws {
+        let resto = "5 min (2.0 km) Rua Um, 10, Centro 20 min (9.0 km) Rua Dois, 20, Jardim"
+        XCTAssertNil(OfferParser.parse("Ube R$ " + resto))
+        XCTAssertNil(OfferParser.parse("Ube R$ 1" + resto))
+        XCTAssertNil(OfferParser.parse("UberX R$ Est. de R$1,72/km " + resto))
+        XCTAssertEqual(try XCTUnwrap(OfferParser.parse("UberX R$ 15 " + resto)).valor, 15, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(OfferParser.parse("UberX R$ 1.234,56 " + resto)).valor, 1234.56, accuracy: 0.001)
+    }
 }

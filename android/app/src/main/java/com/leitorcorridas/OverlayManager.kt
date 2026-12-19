@@ -37,7 +37,11 @@ import android.widget.TextView
  * Toque no cartão para fechar. Toque num endereço para ver o mapa sem sair da Uber/99.
  * Toques fora do cartão passam direto para a Uber/99 (FLAG_NOT_TOUCH_MODAL).
  */
-class OverlayManager(private val ctx: Context) {
+class OverlayManager(private val ctx: Context, private val tipoJanela: Int) {
+
+    private val rastro = RastroJanela()
+    /** Onde a janela está (ou estava há pouco), em pixels da tela. */
+    fun limites(): List<android.graphics.Rect> = rastro.limites(view)
 
     private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val handler = Handler(Looper.getMainLooper())
@@ -60,7 +64,8 @@ class OverlayManager(private val ctx: Context) {
         tempoMs = (c.tempoCartao.toLongOrNull() ?: 10L).coerceIn(3L, 60L) * 1000
         val escala = when (c.tamanhoFonte) { "P" -> 0.85f; "G" -> 1.2f; else -> 1f }
         // Compacto: só a faixa, o valor e o lucro (para não cobrir os botões de aceitar da Uber/99).
-        val compacto = c.tamanhoCartao == "compacto"
+        // Gravação de tela: sempre compacto, porque o cartão grande taparia a próxima oferta na imagem.
+        val compacto = c.tamanhoCartao == "compacto" || tipoJanela == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 
         // Tema: claro, escuro (dirigir à noite) ou automático (segue o modo escuro do celular)
         val escuro = when (c.temaCartao) {
@@ -324,7 +329,7 @@ class OverlayManager(private val ctx: Context) {
         val largura = ctx.resources.displayMetrics.widthPixels - dp(24)
         val params = WindowManager.LayoutParams(
             largura, WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            tipoJanela,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         ).apply {
@@ -438,7 +443,7 @@ class OverlayManager(private val ctx: Context) {
 
     fun esconder() {
         handler.removeCallbacks(fechar)
-        view?.let { runCatching { wm.removeView(it) } }
+        view?.let { rastro.fechou(it); runCatching { wm.removeView(it) } }
         view = null
         mapa?.destroy(); mapa = null
     }

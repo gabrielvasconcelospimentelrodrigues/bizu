@@ -1193,6 +1193,7 @@ function renderConexao() {
       ? `<div class="barra-status pausa"><span class="pulso" aria-hidden="true"></span><span class="txt"><b>Leitura pausada</b><small>Sem cartão e sem voz até você continuar (ou até amanhã).</small></span><button class="pausar" id="btnPausa">Continuar</button></div>`
       : `<div class="barra-status on"><span class="pulso" aria-hidden="true"></span><span class="txt"><b>Lendo ofertas</b>${apps}</span><button class="pausar" id="btnPausa">Pausar</button></div>` +
         (Android.bateriaLiberada() ? "" : `<button class="dica" id="dicaBateria">${ico("bateria")}<span><b>Libere a bateria</b> para o celular não desligar o leitor no meio do dia.</span></button>`) +
+        (porGravacao() && !Android.podeSobrepor() ? `<button class="dica" id="dicaSobrepor">${ico("alerta")}<span><b>O cartão não está aparecendo.</b> Toque e permita mostrar por cima da Uber e da 99.</span></button>` : "") +
         (feitos.custos ? "" : `<button class="dica roxa" id="dicaCustos">${ico("info")}<span><b>Responda 5 perguntas</b> sobre o seu carro para o lucro sair certo. Leva 1 minuto.</span></button>`);
     $("btnPausa").onclick = () => { Android.pausar(!pausado); aviso(pausado ? "Voltei a ler as ofertas" : "Pausado até você continuar"); renderConexao(); atualizarStatus(); };
   } else {
@@ -1206,6 +1207,7 @@ function renderConexao() {
     renderCheckHome();
   }
   $("dicaBateria") && ($("dicaBateria").onclick = () => Android.liberarBateria());
+  $("dicaSobrepor") && ($("dicaSobrepor").onclick = () => Android.abrirSobreposicao());
   $("dicaCustos") && ($("dicaCustos").onclick = () => window.abrirRapido());
 }
 /** "Vamos deixar tudo pronto": o que falta configurar, direto no Início. */
@@ -1360,11 +1362,13 @@ function marcarFeito(id) { feitos[id] = true; try { localStorage.setItem("setupF
 function passosSetup() {
   if (!Android) return [];
   const p = [
-    { id: "leitura", titulo: "Leitura de tela", dica: IOS ? "Gravação de tela → Bizu → Iniciar transmissão" : "Acessibilidade → Apps transferidos → Bizu → ligar",
+    { id: "leitura", titulo: "Leitura de tela", dica: IOS ? "Gravação de tela → Bizu → Iniciar transmissão" : porGravacao() ? "Toque em Ligar e autorize a gravação de tela" : "Acessibilidade → Apps transferidos → Bizu → ligar",
       ok: () => Android.estadoServico() === "on", abrir: () => mostrarGuia(Android.estadoServico() === "travado") },
     { id: "bateria", titulo: "Bateria sem restrição", dica: "Na lista, escolha Todos os apps → Bizu → Não otimizar",
       ok: () => Android.bateriaLiberada(), abrir: () => Android.liberarBateria() },
   ];
+  if (porGravacao()) p.splice(1, 0, { id: "sobrepor", titulo: "Cartão por cima da Uber e da 99", dica: "Ligar \"Permitir sobreposição a outros apps\"",
+    ok: () => Android.podeSobrepor(), abrir: () => Android.abrirSobreposicao() });
   p.push({ id: "custos", titulo: "Seus custos (5 perguntas)", dica: "Carro, combustível e quanto roda: para o lucro sair certo",
     ok: () => !!feitos.custos, abrir: () => window.abrirRapido() });
   if (Android.ehXiaomi()) p.push(
@@ -1404,6 +1408,11 @@ function pedirAvaliacao() {
   setTimeout(() => { try { Android.pedirAvaliacao(); } catch (e) {} }, 2500);   // depois de ver o resultado do dia
 }
 
+/** Android lendo por gravação de tela (o admin escolhe no painel); senão, acessibilidade. */
+const guiaOriginal = [$("guia").querySelector(".passos"), $("guiaDesc"), $("guiaDivulga"), $("guiaIr")].map(el => [el, el.innerHTML]);
+const porGravacao = () => !!(Android && Android.modoLeitura && Android.modoLeitura() === "gravacao");
+
+
 /** Guia de 3 passos antes de abrir a Acessibilidade (o Android não deixa o app ligar sozinho). */
 function mostrarGuia(travado) {
   if (IOS) {   // no iPhone a "leitura" é a gravação de tela do Bizu
@@ -1414,11 +1423,25 @@ function mostrarGuia(travado) {
     $("guiaIr").textContent = "Ligar a leitura"; $("guiaDivulga").hidden = true;   // no iPhone não há acessibilidade (é a gravação de tela)
     $("guia").hidden = false; return;
   }
+  guiaOriginal.forEach(([el, html]) => { el.innerHTML = html; });   // o admin pode ter trocado o modo com o app aberto
+  if (porGravacao()) {
+    $("guiaTitulo").textContent = "Ligar a leitura em 3 toques";
+    const L = $("guia").querySelectorAll(".passos li");
+    const txt = [["Toque em Concordo", "O Android vai pedir a sua permissão"], ["Escolha a tela inteira", "Se aparecer \"Um único app\", troque para \"Tela inteira\""], ["Toque em Iniciar", "Não bloqueie a tela enquanto roda: isso pode desligar a leitura"]];
+    L.forEach((li, i) => { li.querySelector("b").textContent = txt[i][0]; li.querySelector(".mock").textContent = txt[i][1]; });
+    $("guiaDesc").textContent = "Depois é só abrir a Uber ou a 99. Um aviso fica na barra enquanto a leitura está ligada.";
+    $("guiaDivulga").innerHTML = `<b>O que o Bizu lê com a gravação de tela</b>
+      <p>Enquanto a leitura está ligada, o Android mostra ao Bizu <b>a tela inteira do celular</b>. O Bizu procura só as ofertas e as viagens da Uber e da 99: valor, distância, tempo, endereços, nota do passageiro e o resultado da viagem.</p>
+      <p>O texto é reconhecido <b>no seu celular</b>. Nenhum vídeo é gravado nem enviado, e o que aparece em outros apps é descartado na hora. Só fica guardado o print da oferta, se essa opção estiver ligada.</p>
+      <p>O Bizu <b>não toca em nada</b>: não aceita nem recusa corridas. Para mostrar o mapa e os bairros, os endereços das ofertas são consultados no OpenStreetMap, sem o seu nome. Você pode parar quando quiser pelo aviso na barra.</p>`;
+    $("guiaIr").textContent = "Concordo, ligar a leitura";
+    $("guia").hidden = false; return;
+  }
   $("guiaTitulo").textContent = travado ? "Religar em 3 toques" : "Ligar em 3 toques";
   $("guiaP3").textContent = travado ? "Desligue a chave e ligue de novo" : "Ligue a chave e toque em Permitir";
   $("guia").hidden = false;
 }
-$("guiaIr").onclick = () => { $("guia").hidden = true; Android.abrirAcessibilidade(); };
+$("guiaIr").onclick = () => { $("guia").hidden = true; porGravacao() ? Android.ligarGravacao() : Android.abrirAcessibilidade(); };
 $("guiaFechar").onclick = () => { $("guia").hidden = true; };
 $("guia").onclick = e => { if (e.target.id === "guia") $("guia").hidden = true; };
 

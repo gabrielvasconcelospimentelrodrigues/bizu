@@ -48,13 +48,37 @@ class MainActivity : Activity() {
             loadUrl("file:///android_asset/www/index.html")
         }
         setContentView(web)
+        if (savedInstanceState == null) religar(intent)
     }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); religar(intent) }
+
+    /** Toque no aviso "A leitura parou": se o motorista já concordou com a gravação, pede a permissão direto. */
+    private fun religar(i: Intent?) {
+        if (i?.getBooleanExtra(LIGAR, false) != true) return
+        i.removeExtra(LIGAR)
+        val aceitou = getSharedPreferences("ligar", MODE_PRIVATE).getBoolean("gravacaoAceita", false)
+        if (aceitou && ModoLeitura.atual(this) == ModoLeitura.GRAVACAO && !CapturaService.rodando) pedirGravacao()
+    }
+
+    /** Gravação de tela: o Android mostra a própria janela de permissão (tela inteira, para ver a Uber e a 99). */
+    @Suppress("DEPRECATION")
+    fun pedirGravacao() {
+        val m = getSystemService(MEDIA_PROJECTION_SERVICE) as android.media.projection.MediaProjectionManager
+        val pedido = if (Build.VERSION.SDK_INT >= 34)
+            m.createScreenCaptureIntent(android.media.projection.MediaProjectionConfig.createConfigForDefaultDisplay())
+        else m.createScreenCaptureIntent()
+        runCatching { startActivityForResult(pedido, PEDIDO_GRAVACAO) }
+    }
+
+    override fun onPause() { super.onPause(); visivel = false }
 
     /** Roda um trecho de JavaScript na interface (precisa ser na thread principal). */
     fun js(codigo: String) = runOnUiThread { web.evaluateJavascript(codigo, null) }
 
     override fun onResume() {
         super.onResume()
+        visivel = true
         web.evaluateJavascript("typeof atualizarStatus==='function'&&atualizarStatus()", null)
         Comunicados.verificar(this, agora = true)
     }
@@ -63,13 +87,25 @@ class MainActivity : Activity() {
     @Deprecated("API simples o bastante para este caso")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == PEDIDO_GRAVACAO) {
+            if (resultCode == RESULT_OK && data != null) CapturaService.ligar(this, resultCode, data)
+            web.postDelayed({ js("typeof atualizarStatus==='function'&&(atualizarStatus(),renderInicio())") }, 700)
+            return
+        }
         if (requestCode != PEDIDO_BACKUP || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         val msg = Backup.restaurar(this, uri)
         web.evaluateJavascript("typeof aoRestaurar==='function'&&aoRestaurar(${JSONObject.quote(msg)})", null)
     }
 
-    companion object { const val PEDIDO_BACKUP = 42 }
+    companion object {
+        const val PEDIDO_BACKUP = 42
+        private const val PEDIDO_GRAVACAO = 43
+        const val LIGAR = "ligar"
+        /** O Bizu está na frente: a gravação não lê a própria tela (o Histórico também mostra valores). */
+        @Volatile var visivel = false
+            private set
+    }
 
     @Deprecated("Android 12 ou mais antigo; nos novos o voltar vem pelo OnBackInvokedCallback")
     override fun onBackPressed() = voltar()
@@ -171,6 +207,7 @@ class Ponte(private val ctx: Context) {
     /** "on" = lendo; "travado" = chave ligada mas serviço parado (comum após atualizar no Xiaomi); "off". */
     @JavascriptInterface
     fun estadoServico(): String {
+        if (ModoLeitura.atual(ctx) == ModoLeitura.GRAVACAO) return if (CapturaService.rodando) "on" else "off"
         if (RideReaderService.rodando) return "on"
         val alvo = ComponentName(ctx, RideReaderService::class.java).flattenToString()
         val ativos = Settings.Secure.getString(
@@ -185,8 +222,30 @@ class Ponte(private val ctx: Context) {
     @JavascriptInterface
     fun pausar(sim: Boolean) {
         Pausa.definir(ctx, sim)
-        if (sim) RideReaderService.instancia?.esconderCartao()
+        if (sim) Leitor.ativo?.esconderCartao()
     }
+
+    /** "acessibilidade" ou "gravacao" (escolha do admin): muda os textos e o que o botão Ligar faz. */
+    @JavascriptInterface
+    fun modoLeitura(): String = ModoLeitura.atual(ctx)
+
+    /** Gravação de tela: chamado depois que o motorista leu a explicação e tocou em "Concordo". */
+    @JavascriptInterface
+    fun ligarGravacao() {
+        val a = ctx as? MainActivity ?: return
+        a.getSharedPreferences("ligar", Context.MODE_PRIVATE).edit().putBoolean("gravacaoAceita", true).apply()
+        a.runOnUiThread { if (!CapturaService.rodando) a.pedirGravacao() }
+    }
+
+    /** Cartão por cima da Uber/99 no modo gravação: precisa da permissão "Sobrepor a outros apps". */
+    @JavascriptInterface
+    fun podeSobrepor(): Boolean = Settings.canDrawOverlays(ctx)
+
+    @JavascriptInterface
+    fun abrirSobreposicao() = abrir(
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")),
+        detalhesDoApp(),
+    )
 
     @JavascriptInterface
     fun abrirAcessibilidade() {
@@ -279,7 +338,7 @@ class Ponte(private val ctx: Context) {
     /** Exemplo com o aviso de região (Ajustes → Regiões). false se a leitura de tela estiver desligada. */
     @JavascriptInterface
     fun verExemploRegiao(): Boolean {
-        val s = RideReaderService.instancia ?: return false
+        val s = Leitor.ativo ?: return false
         s.mostrarExemplo(comRegiao = true)
         return true
     }
@@ -305,7 +364,7 @@ class Ponte(private val ctx: Context) {
     /** Exemplo da barra da corrida (Ajustes → Cartão). false se a leitura de tela estiver desligada. */
     @JavascriptInterface
     fun verExemploBarra(): Boolean {
-        val s = RideReaderService.instancia ?: return false
+        val s = Leitor.ativo ?: return false
         s.mostrarExemploBarra()
         return true
     }
@@ -313,7 +372,7 @@ class Ponte(private val ctx: Context) {
     /** false se a leitura de tela estiver desligada (o cartão só aparece com ela ligada). */
     @JavascriptInterface
     fun verExemploCartao(): Boolean {
-        val s = RideReaderService.instancia ?: return false
+        val s = Leitor.ativo ?: return false
         s.mostrarExemplo()
         return true
     }

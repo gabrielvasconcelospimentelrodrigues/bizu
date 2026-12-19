@@ -32,7 +32,8 @@ object OfferParser {
     // "R$ 14,90" / "R$14.90" / "R$ 1.234,56"
     // "+R$ 6,75" não é o valor: são as bolhas de preço dinâmico do mapa da Uber (ficam na tela junto com a oferta)
     // e os adicionais ("+R$ 2,01 incluída").
-    private val reValor = Regex("""(?<!\+\s{0,2})R\$\s*([\d.]+,\d{2}|\d+(?:[.,]\d{1,2})?)""")
+    // Com o valor tapado ou cortado sobra "R$ 5 min (2 km)" ou "Est. de R$1,72/km": tempo, distância e R$/km não são o valor.
+    private val reValor = Regex("""(?<!\+\s{0,2})R\$\s*([\d.]+,\d{2}(?!\s*/\s*km)|\d+(?:[.,]\d{1,2})?(?![.,]?\d|\s*(?:min|km|m\b|h\b|/\s*km)))""")
 
     // "4 min (1,3 km)", "11 minutos (4.2 km)", "1 h 05 min (32,1 km)" ou "4 min (506 m)"
     private val reTempoDist = Regex(

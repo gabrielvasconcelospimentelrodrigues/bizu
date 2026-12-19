@@ -63,6 +63,27 @@ object AvisoNotificacao {
         nm.notify(80, n)
     }
 
+    /** Gravação de tela: parou (tela bloqueada, o Android encerrou...). O toque já abre o pedido para religar. */
+    fun gravacaoParou(ctx: Context) = avisoLeitura(ctx, "⚠️ A leitura do Bizu parou",
+        "Bloquear a tela desliga a leitura. Toque para ligar de novo.")
+
+    /** O admin trocou a forma de ler a tela: o motorista precisa autorizar a nova. */
+    fun modoMudou(ctx: Context) = avisoLeitura(ctx, "⚠️ Ligue a leitura do Bizu de novo",
+        "A forma de ler a tela mudou. Toque e autorize: leva poucos segundos.")
+
+    private fun avisoLeitura(ctx: Context, titulo: String, texto: String) = runCatching {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(NotificationChannel("leitura", "Leitura parou", NotificationManager.IMPORTANCE_HIGH))
+        val abrir = Intent(ctx, MainActivity::class.java).putExtra(MainActivity.LIGAR, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        nm.notify(80, Notification.Builder(ctx, "leitura")
+            .setSmallIcon(android.R.drawable.stat_sys_warning)
+            .setContentTitle(titulo).setContentText(texto)
+            .setAutoCancel(true)
+            .setContentIntent(PendingIntent.getActivity(ctx, 6, abrir, PendingIntent.FLAG_IMMUTABLE))
+            .build())
+    }
+
     /** "Meta do dia batida!" (Ajustes → Custos e rotina → Sua meta de lucro). */
     fun metaBatida(ctx: Context, lucro: Double, meta: Double) = runCatching {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

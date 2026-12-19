@@ -21,7 +21,11 @@ import android.view.WindowManager
  * Depois de aceitar, a Uber/99 esconde o destino (só mostra o embarque) — a barra lembra o motorista.
  * Fica até a corrida terminar (ou ser cancelada). Arrastar = mudar de altura; tocar = encolher/abrir; × = fechar.
  */
-class BarraViagem(private val ctx: Context) {
+class BarraViagem(private val ctx: Context, private val tipoJanela: Int) {
+
+    private val rastro = RastroJanela()
+    /** Onde a janela está (ou estava há pouco), em pixels da tela. */
+    fun limites(): List<android.graphics.Rect> = rastro.limites(view)
 
     private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val handler = Handler(Looper.getMainLooper())
@@ -55,7 +59,7 @@ class BarraViagem(private val ctx: Context) {
     fun esconder() {
         if (Looper.myLooper() != Looper.getMainLooper()) { handler.post { esconder() }; return }
         handler.removeCallbacks(expirar)
-        view?.let { v -> params?.let { yGuardado = it.y }; runCatching { wm.removeView(v) } }
+        view?.let { v -> params?.let { yGuardado = it.y }; rastro.fechou(v); runCatching { wm.removeView(v) } }
         view = null; params = null; momento = null
     }
 
@@ -129,7 +133,7 @@ class BarraViagem(private val ctx: Context) {
         val largura = ctx.resources.displayMetrics.widthPixels - dp(16)
         val p = WindowManager.LayoutParams(
             largura, WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            tipoJanela,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         ).apply {

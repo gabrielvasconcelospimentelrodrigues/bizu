@@ -955,3 +955,33 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.comunicados_novos(bigint, text) from public;
 grant execute on function public.comunicados_novos(bigint, text) to anon, authenticated;
+
+-- ===== Leitura no Android: acessibilidade ou gravação de tela (o admin escolhe; o app confere ao abrir e a cada 10 min) =====
+alter table public.config_app add column if not exists leitura_android text not null default 'acessibilidade'
+  check (leitura_android in ('acessibilidade', 'gravacao'));
+
+create or replace function public.config_publica() returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('dias_teste', 7 + teste_extra, 'indicacao_valor', indicacao_valor, 'indicacao_ativa', indicacao_ativa,
+                           'leitura_android', leitura_android)
+    from public.config_app where id = 1;
+$$;
+
+create or replace function public.admin_config() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  return (select json_build_object('dias_teste', 7 + teste_extra, 'indicacao_valor', indicacao_valor, 'indicacao_ativa', indicacao_ativa,
+                                   'leitura_android', leitura_android)
+            from public.config_app where id = 1);
+end $$;
+
+create or replace function public.admin_salvar_leitura(p_modo text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  if p_modo is null or p_modo not in ('acessibilidade', 'gravacao') then raise exception 'Modo de leitura inválido.'; end if;
+  update public.config_app set leitura_android = p_modo where id = 1;
+end $$;
+revoke all on function public.admin_salvar_leitura(text) from public, anon;
+grant execute on function public.admin_salvar_leitura(text) to authenticated;

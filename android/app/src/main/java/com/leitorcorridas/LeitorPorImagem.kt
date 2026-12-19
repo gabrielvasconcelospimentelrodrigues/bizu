@@ -17,7 +17,7 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
  * - Prints das ofertas (histórico): reaproveita o último print do 99 ou tira um na hora (Uber).
  * Precisa do Android 11+ (takeScreenshot).
  */
-class LeitorPorImagem(private val servico: AccessibilityService) {
+class LeitorPorImagem(private val servico: AccessibilityService) : FontePrint {
 
     private val ocr = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     private var ocupado = false
@@ -25,7 +25,7 @@ class LeitorPorImagem(private val servico: AccessibilityService) {
     @Volatile private var fechado = false
 
     /** Último print completo da tela (o 99 tira um a cada 1,5 s). */
-    var ultimoPrint: Bitmap? = null
+    override var ultimoPrint: Bitmap? = null
         private set
 
     /** Tira um print, recorta a parte de baixo (onde fica o cartão da oferta) e devolve o texto. */
@@ -37,7 +37,7 @@ class LeitorPorImagem(private val servico: AccessibilityService) {
     }
 
     /** Tira um print da tela inteira. Não faz nada se outro print estiver em andamento. */
-    fun tirarPrint(aoTer: (Bitmap) -> Unit) {
+    override fun tirarPrint(aoTer: (Bitmap) -> Unit) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || fechado) return
         // Se o Android nunca responder a um print, não trava a leitura para sempre: libera após 5 s.
         if (ocupado && System.currentTimeMillis() - ocupadoDesde < 5_000) return

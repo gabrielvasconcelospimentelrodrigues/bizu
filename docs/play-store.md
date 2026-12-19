@@ -30,7 +30,7 @@ Tudo pronto para copiar e colar no Play Console. Siga na ordem em que o Console 
 > O Bizu só lê e avisa. Ele não aceita nem recusa corridas por você e não toca no app da Uber ou da 99.
 >
 > COMO FUNCIONA
-> O Bizu usa o serviço de acessibilidade do Android só para ler a tela das ofertas da Uber e da 99. O seu histórico fica no seu celular. Veja os detalhes na política de privacidade.
+> O Bizu usa o serviço de acessibilidade do Android, ou a gravação de tela, conforme a versão, só para ler a tela das ofertas da Uber e da 99. O seu histórico fica no seu celular. Veja os detalhes na política de privacidade.
 >
 > 7 dias grátis. Depois, R$ 10,90 por mês ou R$ 118,80 por ano.
 >
@@ -52,6 +52,13 @@ Marque "Todas ou algumas funcionalidades estão restritas" e informe uma **conta
 - **Recurso principal que usa a API:**
 > O Bizu ajuda motoristas de aplicativo a decidir se uma oferta de corrida compensa. O serviço de acessibilidade lê, somente nos apps de motorista da Uber (com.ubercab.driver) e da 99 (com.app99.driver), o texto da oferta exibida (valor, distância, tempo, endereços, nota do passageiro) e mostra um cartão com a avaliação e o lucro estimado. O serviço não executa nenhuma ação: não toca na tela, não aceita nem recusa corridas, não lê outros apps nem coleta senhas ou mensagens. Os dados ficam no aparelho. Antes de ativar, o app mostra um aviso explicando o que é lido e pede o consentimento do usuário (botão "Concordo, abrir Acessibilidade").
 - **Vídeo (obrigatório):** grave a tela do celular mostrando: o aviso "O que o Bizu lê com a acessibilidade" → tocar em "Concordo" → ligar o Bizu em Acessibilidade → abrir a Uber Driver e o cartão aparecer numa oferta (ou Ajustes → Áudio → "Ver e ouvir um exemplo"). Suba no YouTube como "Não listado" e cole o link.
+
+### Declaração do serviço em primeiro plano: gravação de tela (a partir da 2.1.0)
+Quem preenche é o dono da conta, em Conteúdo do app → Serviços em primeiro plano → Projeção de mídia.
+- **Para que serve:**
+> Quando o motorista toca em "Ligar leitura" e autoriza a gravação de tela do Android, o Bizu reconhece no próprio aparelho o texto da oferta da Uber ou da 99 e mostra um cartão com a avaliação. Precisa continuar com o app em segundo plano porque a oferta aparece dentro do outro app. Nenhuma imagem sai do aparelho. Há uma notificação fixa com o botão "Parar".
+- **Vídeo:** "Ligar leitura" → aviso do Bizu → "Concordo" → janela do Android → tela inteira → cartão aparecendo → "Parar" na notificação.
+- O modo é escolhido no painel do admin (Configurações → Leitura no Android). A acessibilidade continua no app: se o Google exigir a retirada dela, é preciso publicar uma versão sem o serviço.
 
 ### Segurança dos dados
 | Pergunta | Resposta |

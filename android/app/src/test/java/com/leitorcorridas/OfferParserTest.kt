@@ -143,4 +143,15 @@ class OfferParserTest {
     @Test fun semValorRetornaNull() {
         assertNull(OfferParser.parse("Procurando viagens..."))
     }
+
+    /** O cartão do Bizu (ou o giro da tela) tapou o valor: antes virava uma corrida de R$ 5,00. */
+    @Test fun valorTapadoNaoVemDoTempoNemDoPorKm() {
+        val resto = "5 min (2.0 km) Rua Um, 10, Centro 20 min (9.0 km) Rua Dois, 20, Jardim"
+        assertNull(OfferParser.parse("Ube R$ $resto"))
+        assertNull(OfferParser.parse("Ube R$ 1$resto"))
+        assertNull(OfferParser.parse("UberX R$ Est. de R$1,72/km $resto"))
+        assertNull(OfferParser.parse("UberX Est. de R$ 1.7/km $resto"))
+        assertEquals(15.0, OfferParser.parse("UberX R$ 15 $resto")!!.valor, 0.001)
+        assertEquals(1234.56, OfferParser.parse("UberX R$ 1.234,56 $resto")!!.valor, 0.001)
+    }
 }

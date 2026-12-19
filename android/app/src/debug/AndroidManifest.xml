@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Só na versão de teste: imita a tela de uma oferta para conferir a gravação de tela sem a Uber/99 -->
+        <activity android:name=".TelaFalsa" android:exported="true" android:launchMode="singleTask" android:taskAffinity="teste.telafalsa" />
+    </application>
+</manifest>

@@ -19,8 +19,8 @@ android {
         applicationId = "com.leitorcorridas"
         minSdk = 26
         targetSdk = 36
-        versionCode = 17
-        versionName = "2.0.1"
+        versionCode = 18
+        versionName = "2.1.0"
     }
 
     signingConfigs {
@@ -45,6 +45,7 @@ android {
             isEnable = true
             reset()
             include("arm64-v8a", "armeabi-v7a")
+            if (project.hasProperty("emulador")) include("x86_64")   // só para testar no emulador: -Pemulador
             isUniversalApk = false
         }
     }

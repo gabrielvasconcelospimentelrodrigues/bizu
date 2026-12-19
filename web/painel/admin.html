@@ -67,7 +67,14 @@
   <label class="chk" style="align-self:end"><input type="checkbox" id="cfAtiva"> Indicações ligadas</label>
   <p class="sub largo" style="margin:0">Quem indica recebe esse valor em dinheiro (Pix) quando o indicado faz o primeiro pagamento. Desligado, o app esconde o "Indique e ganhe".</p>
   <button class="btn p" type="submit">Salvar configurações</button><span class="sub" id="cfEstado"></span>
- </form></section>
+ </form>
+ <div class="card" id="cardLeitura"><h2>Leitura no Android</h2>
+  <p class="sub" style="margin:0 0 10px">Como o app lê as ofertas da Uber e da 99. Vale para todos os celulares Android com a versão 2.1 ou mais nova. O iPhone não muda.</p>
+  <label class="chk"><input type="radio" name="cfLeitura" value="acessibilidade"> <span><b>Acessibilidade</b>: liga uma vez e continua ligada</span></label>
+  <label class="chk"><input type="radio" name="cfLeitura" value="gravacao"> <span><b>Gravação de tela</b>: sem acessibilidade; o motorista autoriza a cada uso, e bloquear a tela pode desligar</span></label>
+  <p class="sub">Ao trocar, a leitura de quem está rodando desliga em até 10 minutos e o motorista recebe um aviso para ligar de novo.</p>
+  <button class="btn p" type="button" id="cfLeituraSalvar">Trocar o modo de leitura</button> <span class="sub" id="cfLeituraEstado"></span>
+ </div></section>
 <section id="suporte" hidden><h1>Suporte</h1><p class="sub">Pedidos de ajuda enviados pelo app. Responda por e-mail e marque como resolvido.</p>
  <div class="barra"><label class="chk"><input type="checkbox" id="supTodos"> Mostrar resolvidos</label></div>
  <div class="card"><table><thead><tr><th>Quem</th><th>Assunto</th><th>Mensagem</th><th></th></tr></thead><tbody id="tabS"><tr><td colspan="4">Carregando…</td></tr></tbody></table></div></section>
@@ -365,14 +372,25 @@ function indicacoes() {
 $("indTodos").onchange = carregarIndicacoes;
 
 /* ===== Configurações ===== */
+// Cancelou ou deu erro: a marcação volta para o modo que está valendo
+const marcarLeitura = () => document.querySelectorAll("[name=cfLeitura]").forEach(r => r.checked = r.value === dados.cfg?.leitura_android);
 async function carregarConfig() {
   try {
     const c = dados.cfg = await rpc("admin_config");
+    if (!document.activeElement?.closest?.("#cardLeitura")) marcarLeitura();
     if (document.activeElement?.closest?.("#fConfig")) return;
     $("cfDias").value = c.dias_teste; $("cfValor").value = Number(c.indicacao_valor).toFixed(2); $("cfAtiva").checked = !!c.indicacao_ativa;
     document.querySelectorAll(".diasT").forEach(td => td.textContent = c.dias_teste + " dias");
   } catch (e) { if (e instanceof ErroSessao) return tratarErro(e); $("cfEstado").textContent = "Não consegui carregar: " + e.message; }
 }
+$("cfLeituraSalvar").onclick = ev => {
+  const modo = document.querySelector("[name=cfLeitura]:checked")?.value, nome = modo === "gravacao" ? "gravação de tela" : "acessibilidade";
+  if (!modo) return;
+  if (modo === dados.cfg?.leitura_android) { $("cfLeituraEstado").textContent = "Já está em " + nome + "."; return; }
+  if (!confirm(`Trocar para ${nome}? Todos os motoristas com Android vão precisar ligar a leitura de novo.`)) { marcarLeitura(); $("cfLeituraEstado").textContent = ""; return; }
+  $("cfLeituraEstado").textContent = "";
+  executar(ev.currentTarget, async () => { try { await rpc("admin_salvar_leitura", { p_modo: modo }); } catch (e) { marcarLeitura(); throw e; } dados.cfg.leitura_android = modo; $("cfLeituraEstado").textContent = "Trocado para " + nome + "."; }, "Não consegui trocar");
+};
 $("fConfig").addEventListener("submit", ev => {
   ev.preventDefault();
   const dias = parseInt($("cfDias").value, 10), valor = parseFloat($("cfValor").value), ativa = $("cfAtiva").checked;

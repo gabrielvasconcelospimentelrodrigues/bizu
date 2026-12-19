@@ -37,18 +37,13 @@ object Comunicados {
         ultimaVez = t
         val app = ctx.applicationContext
         fila.execute {
+            // Como ler a tela (escolha do admin). Sem internet ou resposta antiga: fica como está.
+            runCatching { chamar("config_publica", "{}")?.let { ModoLeitura.receber(app, JSONObject(it).optString("leitura_android")) } }
             runCatching {
                 val p = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 val desde = p.getLong("ultimo", 0L)
                 val corpo = JSONObject().put("p_desde", desde).put("p_estado", p.getString("estado", "nenhuma")).toString()
-                val con = (URL("$URL_SUPA/rest/v1/rpc/comunicados_novos").openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"; doOutput = true; connectTimeout = 8_000; readTimeout = 8_000
-                    setRequestProperty("apikey", ANON); setRequestProperty("Authorization", "Bearer $ANON")
-                    setRequestProperty("Content-Type", "application/json")
-                }
-                con.outputStream.use { it.write(corpo.toByteArray()) }
-                if (con.responseCode != 200) return@runCatching
-                val lista = JSONArray(con.inputStream.bufferedReader().use { it.readText() })
+                val lista = JSONArray(chamar("comunicados_novos", corpo) ?: return@runCatching)
                 var maior = desde
                 for (i in 0 until lista.length()) {
                     val c = lista.getJSONObject(i)
@@ -58,6 +53,18 @@ object Comunicados {
                 if (maior > desde) p.edit().putLong("ultimo", maior).apply()
             }.onFailure { ultimaVez = 0L }   // sem internet: tenta de novo na próxima
         }
+    }
+
+    /** Chama uma função pública do Supabase; null se a resposta não for 200. */
+    private fun chamar(funcao: String, corpo: String): String? {
+        val con = (URL("$URL_SUPA/rest/v1/rpc/$funcao").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"; doOutput = true; connectTimeout = 8_000; readTimeout = 8_000
+            setRequestProperty("apikey", ANON); setRequestProperty("Authorization", "Bearer $ANON")
+            setRequestProperty("Content-Type", "application/json")
+        }
+        con.outputStream.use { it.write(corpo.toByteArray()) }
+        if (con.responseCode != 200) return null
+        return con.inputStream.bufferedReader().use { it.readText() }
     }
 
     private fun mostrar(ctx: Context, id: Long, titulo: String, corpo: String, url: String?) {
