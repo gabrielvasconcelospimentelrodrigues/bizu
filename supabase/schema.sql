@@ -985,3 +985,133 @@ begin
 end $$;
 revoke all on function public.admin_salvar_leitura(text) from public, anon;
 grant execute on function public.admin_salvar_leitura(text) to authenticated;
+
+-- ===== Planos e preços: fonte única (site, Pix e painel leem daqui; os apps mostram o preço que a loja devolve) =====
+-- Valores em centavos. Os preços novos só valem a partir de config_app.precos_novos_em (vazio = continua o preço antigo).
+-- Quem já pagava o preço antigo pelo Pix continua nele enquanto não deixar vencer (mais 3 dias de folga).
+create table if not exists public.planos (
+  id               text primary key,                       -- mensal, semestral, anual (parceiro_* entra na etapa 2)
+  nome             text not null,
+  meses            int  not null check (meses in (1, 6, 12)),
+  centavos         int  not null check (centavos > 0),     -- preço novo
+  legado_centavos  int  check (legado_centavos > 0),       -- preço antigo (null = plano não existia)
+  ordem            int  not null default 0,
+  destaque         boolean not null default false,
+  ativo            boolean not null default true
+);
+alter table public.planos enable row level security;      -- sem políticas: só as funções leem
+insert into public.planos (id, nome, meses, centavos, legado_centavos, ordem, destaque) values
+  ('mensal',    'Mensal',    1,  1990,  1090, 1, false),
+  ('semestral', 'Semestral', 6,  7990,  null, 2, false),
+  ('anual',     'Anual',     12, 12990, 11880, 3, true)
+on conflict (id) do nothing;
+alter table public.config_app add column if not exists precos_novos_em timestamptz;
+
+-- Preço de um plano para a pessoa (centavos); null = plano não disponível para ela agora.
+create or replace function public.preco_plano(p_plano text, p_usuario uuid) returns int
+language plpgsql stable security definer set search_path = public as $$
+declare
+  pl record; virada timestamptz;
+begin
+  select * into pl from public.planos where id = p_plano and ativo;
+  if not found then return null; end if;
+  select precos_novos_em into virada from public.config_app where id = 1;
+  if virada is null or now() < virada then return pl.legado_centavos; end if;   -- antes da virada: só os planos antigos
+  if pl.legado_centavos is not null and p_usuario is not null and exists (
+       select 1 from public.pix_pedidos x join public.perfis p on p.id = x.usuario
+        where x.usuario = p_usuario and x.plano = p_plano and x.status = 'confirmado' and round(x.valor * 100) = pl.legado_centavos
+          and p.pago_ate >= now() - interval '3 days') then
+    return pl.legado_centavos;                                                   -- assinante antigo que não deixou vencer
+  end if;
+  return pl.centavos;
+end $$;
+revoke all on function public.preco_plano(text, uuid) from public, anon, authenticated;
+
+-- Para o site: os planos com o preço que a pessoa pagaria hoje (sem login: o preço de quem chega agora).
+create or replace function public.planos_publicos() returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(json_build_object('id', id, 'nome', nome, 'meses', meses, 'destaque', destaque,
+           'centavos', public.preco_plano(id, auth.uid()), 'mensalCentavos', mensal_centavos) order by ordem), '[]'::json)
+    from (select pl.*, public.preco_plano('mensal', auth.uid()) as mensal_centavos from public.planos pl where ativo) t
+   where public.preco_plano(id, auth.uid()) is not null;
+$$;
+revoke all on function public.planos_publicos() from public;
+grant execute on function public.planos_publicos() to anon, authenticated;
+
+alter table public.pix_pedidos drop constraint if exists pix_pedidos_plano_check;
+alter table public.pix_pedidos add constraint pix_pedidos_plano_check check (plano in ('mensal', 'semestral', 'anual'));
+alter table public.pix_pedidos add column if not exists centavos int;
+
+create or replace function public.criar_pedido_pix(p_plano text) returns json
+language plpgsql security definer set search_path = public as $$
+declare
+  p record; c record; ped record; cent int; v numeric(10, 2);
+begin
+  if auth.uid() is null then raise exception 'Entre na sua conta primeiro.'; end if;
+  select * into p from public.perfis where id = auth.uid();
+  if not found or p.nome is null or p.telefone is null then raise exception 'Complete seu cadastro no app primeiro.'; end if;
+  if p.suspenso then raise exception 'Sua conta está suspensa. Fale com o suporte.'; end if;
+  cent := public.preco_plano(p_plano, p.id);
+  if cent is null then raise exception 'Plano inválido.'; end if;
+  v := cent / 100.0;
+  select * into c from public.config_pix where id = 1;
+  if not found then raise exception 'O Pix ainda não está disponível.'; end if;
+  -- Mesmo plano e mesmo valor pedido nas últimas 24 h e ainda pendente: reaproveita (não avisa de novo)
+  select * into ped from public.pix_pedidos
+   where usuario = p.id and plano = p_plano and valor = v and status = 'pendente' and criado > now() - interval '24 hours'
+   order by criado desc limit 1;
+  if not found then
+    if (select count(*) from public.pix_pedidos where usuario = p.id and criado > now() - interval '24 hours') >= 5 then
+      raise exception 'Muitos pedidos hoje. Use o último QR Code ou fale com o suporte.';
+    end if;
+    insert into public.pix_pedidos (codigo, usuario, plano, valor, centavos)
+    values ('BZ' || upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6)), p.id, p_plano, v, cent)
+    returning * into ped;
+    perform public.avisar_admin(
+      'Novo Pix: ' || coalesce(split_part(p.nome, ' ', 1), 'motorista') || ' · ' || p_plano,
+      'R$ ' || replace(to_char(v, 'FM9990.00'), '.', ',') || ' · código ' || ped.codigo || ' · confira o extrato e confirme',
+      'https://admin.bizu.site/#pix');
+  end if;
+  return json_build_object('codigo', ped.codigo, 'plano', ped.plano, 'valor', ped.valor,
+    'chave', c.chave, 'nome', c.nome, 'cidade', c.cidade, 'pagoAte', p.pago_ate);
+end $$;
+revoke all on function public.criar_pedido_pix(text) from public, anon;
+grant execute on function public.criar_pedido_pix(text) to authenticated;
+
+-- Confirma: libera 30 dias (mensal), 183 (semestral) ou 365 (anual), somados ao que ainda falta
+create or replace function public.admin_confirmar_pix(p_id bigint) returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare
+  x record; ate timestamptz;
+begin
+  perform public.admin_checar();
+  select * into x from public.pix_pedidos where id = p_id for update;
+  if not found then raise exception 'Pedido não encontrado.'; end if;
+  if x.status <> 'pendente' then raise exception 'Esse pedido já foi %.', x.status; end if;
+  update public.pix_pedidos set status = 'confirmado', confirmado_em = now() where id = p_id;
+  perform set_config('bizu.servidor', '1', true);
+  update public.perfis set pago_ate = greatest(coalesce(pago_ate, now()), now())
+                                      + case x.plano when 'anual' then interval '365 days' when 'semestral' then interval '183 days' else interval '30 days' end
+   where id = x.usuario returning pago_ate into ate;
+  perform public.liberar_indicacao(x.usuario);
+  return ate;
+end $$;
+
+-- Painel: ver e trocar os preços e a data da virada
+create or replace function public.admin_planos() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  return json_build_object('virada', (select precos_novos_em from public.config_app where id = 1),
+    'planos', (select coalesce(json_agg(row_to_json(pl) order by ordem), '[]'::json) from public.planos pl));
+end $$;
+create or replace function public.admin_salvar_virada(p_quando timestamptz) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  update public.config_app set precos_novos_em = p_quando where id = 1;
+end $$;
+revoke all on function public.admin_planos() from public, anon;
+revoke all on function public.admin_salvar_virada(timestamptz) from public, anon;
+grant execute on function public.admin_planos() to authenticated;
+grant execute on function public.admin_salvar_virada(timestamptz) to authenticated;

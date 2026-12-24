@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Assinar com Pix · Bizu</title>
-<meta name="description" content="Assine o Bizu com Pix: mensal ou anual.">
+<meta name="description" content="Assine o Bizu com Pix: mensal, semestral ou anual.">
 <style>
   :root { --roxo:#6F2DCD; --roxo2:#EFE7FB; --amarelo:#FFC21A; --txt:#1E1633; --sub:#5B5470; --fundo:#F5F2FB; --card:#fff; --linha:#E6E0F2; --erro:#B4232A; --ok:#12A150; }
   @media (prefers-color-scheme: dark) { :root { --txt:#F1EEF8; --sub:#B9B2CC; --fundo:#141021; --card:#1D182C; --linha:#2E2742; --roxo2:#2A2140; } }
@@ -22,7 +22,7 @@
   .btn.sec { background:var(--roxo2); color:var(--roxo); }
   .btn:disabled { opacity:.6; cursor:wait; }
   .link { background:none; border:0; color:var(--roxo); font-weight:700; padding:8px 0; }
-  .planos { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .planos { display:grid; gap:10px; }
   .plano { border:2px solid var(--linha); border-radius:16px; background:var(--card); color:var(--txt); padding:14px 10px; text-align:center; }
   .plano b { display:block; font-size:22px; } .plano small { color:var(--sub); }
   .plano[aria-checked="true"] { border-color:var(--roxo); background:var(--roxo2); }
@@ -58,8 +58,8 @@
     <p style="margin:0">Conta: <b id="quem"></b> <button class="link" id="btnSair" type="button">Sair</button></p>
     <p class="ok" id="ativo" hidden></p>
     <div class="planos" role="radiogroup" aria-label="Plano" style="margin-top:14px">
-      <button class="plano" role="radio" aria-checked="true" data-plano="mensal" type="button"><span>Mensal</span><b>R$ 10,90</b><small>por 30 dias</small></button>
-      <button class="plano" role="radio" aria-checked="false" data-plano="anual" type="button"><span>Anual</span><b>R$ 118,80</b><small>por 365 dias (R$ 9,90/mês)</small></button>
+      <!-- Montado pelo script com planos_publicos: o valor que ESTA conta paga (assinante antigo segue no preço antigo) -->
+      <p class="sub" id="carregandoPlanos">Carregando os planos…</p>
     </div>
     <p class="erro" id="erroPlano" role="alert"></p>
     <button class="btn" id="btnPix" type="button">Gerar Pix</button>
@@ -94,7 +94,8 @@ const CHAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJl
 const $ = id => document.getElementById(id);
 const brl = v => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dia = ts => new Date(ts).toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
-let plano = "mensal";
+let plano = "anual";
+const DURA = { mensal: "30 dias", semestral: "6 meses", anual: "365 dias" }, NOMES = { mensal: "Mensal", semestral: "Semestral", anual: "Anual" };
 
 // ===== sessão =====
 const lerSes = () => { try { return JSON.parse(localStorage.getItem("bizuSiteSessao")); } catch { return null; } };
@@ -117,6 +118,23 @@ async function inicio() {
   if (!(await token())) return tela("telaEntrar");
   $("quem").textContent = (lerSes() || {}).email || "";
   tela("telaPlano");
+  planos();
+}
+async function planos() {
+  const box = document.querySelector("#telaPlano .planos");
+  const r = await sb("/rest/v1/rpc/planos_publicos", {}, await token()).catch(() => ({ s: 0 }));
+  const l = r.s === 200 && Array.isArray(r.j) ? r.j : [];
+  if (!l.length) { box.innerHTML = '<p class="erro">Não consegui carregar os planos. Recarregue a página.</p>'; return; }
+  if (!l.some(x => x.id === plano)) plano = l[l.length - 1].id;
+  const reais = c => brl(c / 100), mensal = (l.find(x => x.id === "mensal") || {}).centavos;
+  box.innerHTML = l.map(x => {
+    const porMes = Math.round(x.centavos / x.meses + 1e-9), eco = mensal && x.meses > 1 ? Math.round((1 - x.centavos / x.meses / mensal) * 100) : 0;
+    const det = x.meses === 1 ? "por 30 dias" : `por ${DURA[x.id]} (${reais(porMes)}/mês${eco > 0 ? `, economize ${eco}%` : ""})`;
+    return `<button class="plano" role="radio" aria-checked="${x.id === plano}" data-plano="${x.id}" type="button"><span>${NOMES[x.id] || x.nome}</span><b>${reais(x.centavos)}</b><small>${det}</small></button>`;
+  }).join("");
+  box.querySelectorAll("[data-plano]").forEach(b => b.onclick = () => {
+    plano = b.dataset.plano; box.querySelectorAll("[data-plano]").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+  });
 }
 
 $("telaEntrar").onsubmit = async ev => {
@@ -129,9 +147,6 @@ $("telaEntrar").onsubmit = async ev => {
 };
 $("btnSair").onclick = () => { gravarSes(null); tela("telaEntrar"); };
 
-document.querySelectorAll("[data-plano]").forEach(b => b.onclick = () => {
-  plano = b.dataset.plano; document.querySelectorAll("[data-plano]").forEach(x => x.setAttribute("aria-checked", String(x === b)));
-});
 
 // ===== Pix (BR Code do Banco Central: campos EMV + CRC16) =====
 const campo = (id, v) => id + String(v.length).padStart(2, "0") + v;
@@ -154,7 +169,7 @@ $("btnPix").onclick = async () => {
     const r = await sb("/rest/v1/rpc/criar_pedido_pix", { p_plano: plano }, t);
     if (r.s !== 200) { $("erroPlano").textContent = (r.j && r.j.message) || "Não consegui gerar o Pix agora."; return; }
     const p = r.j, codigo = brcode(p);
-    $("valor").textContent = brl(p.valor); $("planoTxt").textContent = p.plano === "anual" ? "Bizu anual (365 dias)" : "Bizu mensal (30 dias)";
+    $("valor").textContent = brl(p.valor); $("planoTxt").textContent = "Bizu " + (NOMES[p.plano] || "Mensal").toLowerCase() + " (" + (DURA[p.plano] || "30 dias") + ")";
     $("codigo").textContent = p.codigo; $("copiaCola").value = codigo;
     $("qr").innerHTML = ""; new QRCode($("qr"), { text: codigo, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
     if (p.pagoAte && new Date(p.pagoAte).getTime() > Date.now()) { $("ativo").hidden = false; $("ativo").textContent = "Sua assinatura vale até " + dia(p.pagoAte) + ". O novo Pix soma mais dias."; }

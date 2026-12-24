@@ -1,4 +1,5 @@
-// Bizu — assinatura: 7 dias grátis, depois R$ 10,90/mês ou R$ 118,80/ano (iPhone: R$ 118,90).
+// Bizu — assinatura: 7 dias grátis, depois mensal, semestral ou anual. O preço mostrado no app é sempre o que a loja
+// devolve (Android.pedirPrecos → bizuPrecosLoja); no navegador vem da tabela public.planos. Nenhum valor fixo aqui.
 // REGRA: no app só se paga pela loja (Google Play / App Store). Pix e cartão só existem no site (bizu.site),
 // e o app nunca manda ninguém pagar lá. Quem pagou no site entra com a conta e fica liberado (pagoAte).
 // ATENÇÃO: a cobrança real (Google Play Billing) ainda não está ligada. Enquanto não existir a ponte
@@ -17,7 +18,9 @@
   const B = window.Android;
   // iPhone: a compra e a cobrança são da App Store (StoreKit); não mostramos Pix nem cupom do Bizu (regra da Apple).
   const IOS = window.BIZU_PLATAFORMA === "ios", LOJA = IOS ? "App Store" : "Google Play";
-  const PRECO = { mensal: 10.90, anual: IOS ? 118.90 : 118.80 };   // a App Store não tem R$ 118,80
+  const PLANOS = ["mensal", "semestral", "anual"], MESES = { mensal: 1, semestral: 6, anual: 12 }, DURACAO = { mensal: 30, semestral: 183, anual: 365 };
+  const NOME = { mensal: "Mensal", semestral: "Semestral", anual: "Anual" }, POR = { mensal: "por mês", semestral: "a cada 6 meses", anual: "por ano" };
+  let PRECO = {}, PRECO_TXT = {};   // plano → valor em reais / texto exato da loja ("R$ 19,90")
   const api = (caminho, corpo) => {
     const h = { "content-type": "application/json" }; let t = ""; try { t = localStorage.getItem("bizuSessao") || ""; } catch {}
     if (t) h.authorization = "Bearer " + t;
@@ -40,14 +43,33 @@
   const gravar = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} try { B && B.guardarEstadoAssinatura && B.guardarEstadoAssinatura(s.estado || "nenhuma"); } catch {} };
   const dias = ts => Math.max(0, Math.ceil((ts - Date.now()) / DIA));
   const plural = n => n + (n === 1 ? " dia" : " dias");
-  const nomePlano = p => p === "anual" ? "Bizu anual" : "Bizu mensal";
-  const precoTxt = p => p === "anual" ? `${brl(PRECO.anual)} por ano` : `${brl(PRECO.mensal)} por mês`;
+  const nomePlano = p => "Bizu " + (NOME[p] || NOME.mensal).toLowerCase();
+  const cent = v => Math.round(v * 100 + 1e-6) / 100;   // 129,90 / 12 = 10,825 → R$ 10,83 (meio centavo arredonda para cima)
+  const visiveis = () => PLANOS.filter(p => PRECO[p] > 0);
+  const valorTxt = p => PRECO_TXT[p] || (PRECO[p] ? brl(PRECO[p]) : "");
+  const precoTxt = p => PRECO[p] ? `${valorTxt(p)} ${POR[p] || POR.mensal}` : `o preço da ${LOJA}`;
+  const porMes = p => cent(PRECO[p] / MESES[p]);
+  const economia = p => PRECO.mensal && p !== "mensal" && PRECO[p] ? Math.round((1 - PRECO[p] / MESES[p] / PRECO.mensal) * 100) : 0;
+  const porDia = () => PRECO.mensal ? Math.ceil(PRECO.mensal / 30 * 100 - 1e-6) / 100 : 0;   // 19,90 / 30 = 0,663 → R$ 0,67
 
   const el = document.createElement("div");
   el.id = "ass"; el.hidden = true;
   el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Assinatura do Bizu");
   document.body.appendChild(el);
-  let ctx = { plano: "mensal", cupom: null, dias: DIAS_TESTE, cupomAberto: false, erro: "", forma: "play", tela: "" };
+  let ctx = { plano: "anual", cupom: null, dias: DIAS_TESTE, cupomAberto: false, erro: "", forma: "play", tela: "" };
+
+  /** Preços: [j] = {"mensal":{"valor":19.9,"texto":"R$ 19,90"},...}. Plano sem preço não aparece. */
+  window.bizuPrecosLoja = j => {
+    PRECO = {}; PRECO_TXT = {};
+    for (const p of PLANOS) if (j && j[p] && j[p].valor > 0) { PRECO[p] = j[p].valor; if (j[p].texto) PRECO_TXT[p] = j[p].texto; }
+    if (!PRECO[ctx.plano]) ctx.plano = PRECO.anual ? "anual" : visiveis()[0] || "mensal";
+    if (!el.hidden) desenhar();
+  };
+  if (B && B.pedirPrecos) B.pedirPrecos();   // app: pergunta à loja
+  else if (CFGA.supabaseUrl && CFGA.supabaseChave) {   // navegador: a tabela do servidor
+    fetch(CFGA.supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/planos_publicos", { method: "POST", headers: { apikey: CFGA.supabaseChave, "content-type": "application/json" }, body: "{}" })
+      .then(r => r.ok ? r.json() : []).then(l => { const j = {}; (Array.isArray(l) ? l : []).forEach(x => { j[x.id] = { valor: x.centavos / 100 }; }); bizuPrecosLoja(j); }).catch(() => {});
+  }
 
   const CHECK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const topo = (img, etq, escuro) => `<div class="topo${escuro ? " escuro" : ""}">${etq ? `<span class="etq">${etq}</span>` : ""}<img src="img/${img}.webp" alt=""></div>`;
@@ -64,9 +86,14 @@
   function abrir(tela, extra) { ctx.tela = tela; Object.assign(ctx, extra || {}); desenhar(); el.hidden = false; document.body.style.overflow = "hidden"; el.scrollTop = 0; }
   function fechar() { el.hidden = true; document.body.style.overflow = ""; try { localStorage.setItem(VISTA, "1"); } catch {} atualizarBanner(); if (window.renderInicio) window.renderInicio(); }
 
-  const planosHTML = () => `<div class="planos" role="radiogroup" aria-label="Plano">
-    <button class="plano" role="radio" aria-checked="${ctx.plano === "mensal"}" data-a="plano:mensal"><span class="nome">Mensal</span><b>${brl(PRECO.mensal)}</b><small>por mês</small></button>
-    <button class="plano" role="radio" aria-checked="${ctx.plano === "anual"}" data-a="plano:anual"><span class="eco">Economize ${brl(PRECO.mensal * 12 - PRECO.anual).replace(",00", "")}</span><span class="nome">Anual</span><b>${brl(PRECO.anual / 12)}</b><small>por mês, ${brl(PRECO.anual)} por ano</small></button></div>`;
+  const planosHTML = () => {
+    const v = visiveis();
+    if (!v.length) return B && B.pedirPrecos ? `<p class="sub">Carregando os preços da ${LOJA}…</p>` : "";
+    return `<div class="planos" role="radiogroup" aria-label="Plano">${v.map(p => {
+      const eco = economia(p), dest = p === "anual";
+      return `<button class="plano${dest ? " dest" : ""}" role="radio" aria-checked="${ctx.plano === p}" data-a="plano:${p}">${dest ? `<span class="eco">Melhor custo-benefício${eco ? ` · economize ${eco}%` : ""}</span>` : ""}<span class="nome">${NOME[p]}</span><span class="valor"><b>${valorTxt(p)}</b><small>${POR[p]}</small></span><small class="eq">${p === "mensal" ? "Cancele quando quiser" : `Sai por ${brl(porMes(p))} por mês${eco && !dest ? ` · economize ${eco}%` : ""}`}</small></button>`;
+    }).join("")}</div>${porDia() ? `<p class="valor-dia">${brl(porDia())} por dia no mensal. Uma corrida no prejuízo evitada no mês já paga o Bizu.</p>` : ""}`;
+  };
 
   const T = {
     oferta() {
@@ -82,7 +109,7 @@
           <div class="passo-t"><i style="background:#6F2DCD"></i><div><b>${fmt(fim)}</b><span>${cobra}</span></div></div></div>
         ${ctx.cupomAberto ? `<div class="campo-as"><input id="inCupom" aria-label="Código do cupom" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off"><button class="sec" style="padding:0 18px" data-a="cupom-ok">Aplicar</button></div>${ctx.erro ? `<p class="erro-as" role="alert">${String(ctx.erro).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";")}</p>` : ""}` : ""}
         <button class="cta" data-a="pagar">Começar ${d} dias grátis</button>
-        <p class="mini">Cobrança pela ${LOJA}. ${IOS ? `A assinatura renova sozinha (${brl(PRECO.mensal)} por mês ou ${brl(PRECO.anual)} por ano) até você cancelar, pelo menos 24 h antes do fim do período, em Ajustes → Apple ID → Assinaturas.` : "Cancele quando quiser em Assinaturas."}</p>
+        <p class="mini">Cobrança pela ${LOJA}. ${IOS ? `A assinatura renova sozinha (${visiveis().map(precoTxt).join(", ") || `preço da ${LOJA}`}) até você cancelar, pelo menos 24 h antes do fim do período, em Ajustes → Apple ID → Assinaturas.` : "Cancele quando quiser em Assinaturas."}</p>
         ${IOS ? '<p class="mini"><a href="https://bizu.site/termos" target="_blank" rel="noopener">Termos de uso</a> · <a href="https://bizu.site/privacidade" target="_blank" rel="noopener">Política de privacidade</a></p>' : ""}
         <div class="linhas">${IOS ? "" : `<button class="link" data-a="cupom">${ctx.cupom ? "Trocar cupom" : "Tem um cupom?"}</button>`}<button class="link" data-a="restaurar">Restaurar compra</button>
         ${window.Bizu && Bizu.logado && !Bizu.logado() ? '<button class="link" data-a="jaTenho">Já tenho conta</button>' : ""}
@@ -123,7 +150,8 @@
       const linhas = e === "teste" ? L("Plano", nomePlano(s.plano)) + L("Depois do teste", precoTxt(s.plano)) + L("Primeira cobrança", fmt(s.fim)) + L("Pagamento", LOJA)
         : e === "cancelada" ? L("Plano", nomePlano(s.plano)) + L("Sem nova cobrança", "Cancelada")
         : L("Plano", nomePlano(s.plano)) + L("Valor", precoTxt(s.plano)) + L(e === "falha" ? "Última tentativa" : "Próxima cobrança", fmt(s.fim)) + L("Pagamento", LOJA);
-      const up = s.plano === "mensal" && e !== "cancelada" ? `<div class="quadro" style="display:flex;align-items:center;gap:12px;padding:14px 16px"><div style="flex:1"><b>Plano anual por ${brl(PRECO.anual / 12)} por mês</b><div class="sub" style="font-size:13px;margin-top:3px">Pague ${brl(PRECO.anual)} uma vez por ano e economize ${brl(PRECO.mensal * 12 - PRECO.anual)}.</div></div><button class="sec" style="height:44px;padding:0 18px" data-a="trocar">Ver</button></div>` : "";
+      const ganho = PRECO.anual && PRECO[s.plano] ? cent(PRECO[s.plano] * 12 / (MESES[s.plano] || 1) - PRECO.anual) : 0;
+      const up = s.plano !== "anual" && e !== "cancelada" && ganho > 0 ? `<div class="quadro" style="display:flex;align-items:center;gap:12px;padding:14px 16px"><div style="flex:1"><b>Plano anual por ${brl(porMes("anual"))} por mês</b><div class="sub" style="font-size:13px;margin-top:3px">Pague ${valorTxt("anual")} uma vez por ano e economize ${brl(ganho)}.</div></div><button class="sec" style="height:44px;padding:0 18px" data-a="trocar">Ver</button></div>` : "";
       return `<div class="tela">${voltar("fechar")}<div class="corpo" style="padding-top:8px"><h1>Minha assinatura</h1>${box}<div class="quadro">${linhas}</div>${up}
         <button class="cta roxo" data-a="gerenciar">Gerenciar na ${LOJA}</button>
         <button class="sec" data-a="restaurar">Restaurar compra</button>
@@ -181,8 +209,8 @@
     else if (estado === "erro") aviso("Não consegui falar com a " + LOJA + ". Tente de novo.");
     else if (estado === "restaurada") {
       if (token && await sincronizar(token)) { aviso("Assinatura encontrada"); atualizarBanner(); if (!el.hidden) abrir("minha"); return; }
-      if (s.estado === "nenhuma" || s.estado === "vencida") { s.estado = "ativa"; s.plano = s.plano || "mensal"; s.inicio = Date.now(); s.fim = Date.now() + (s.plano === "anual" ? 365 : 30) * DIA; gravar(s); }
-      else if (Date.now() >= s.fim) { s.estado = "ativa"; s.fim = Date.now() + (s.plano === "anual" ? 365 : 30) * DIA; gravar(s); }
+      if (s.estado === "nenhuma" || s.estado === "vencida") { s.estado = "ativa"; s.plano = s.plano || "mensal"; s.inicio = Date.now(); s.fim = Date.now() + (DURACAO[s.plano] || 30) * DIA; gravar(s); }
+      else if (Date.now() >= s.fim) { s.estado = "ativa"; s.fim = Date.now() + (DURACAO[s.plano] || 30) * DIA; gravar(s); }
       aviso("Assinatura encontrada"); atualizarBanner(); if (!el.hidden) abrir("minha");
     } else if (estado === "nenhuma") {
       if (s.estado !== "nenhuma" && Date.now() >= s.fim) { s.estado = "vencida"; gravar(s); if (ENFORCAR) abrir("acabou"); }

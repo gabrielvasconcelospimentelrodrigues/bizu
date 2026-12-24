@@ -2,10 +2,19 @@ import StoreKit
 import UIKit
 
 /// Assinatura na App Store (StoreKit 2). A cobrança e o teste grátis de 7 dias são configurados no App Store Connect
-/// (grupo "Bizu" com dois produtos e oferta introdutória "grátis por 7 dias"). Quem decide se a pessoa tem acesso
+/// (grupo "Bizu" com mensal, semestral e anual, e oferta introdutória "grátis por 7 dias"). Quem decide se a pessoa tem acesso
 /// é o servidor, que confere a transação assinada pela Apple (POST /v1/assinatura/validar-apple).
 enum Assinatura {
-    static let produtos = ["mensal": "br.com.bizu.mensal", "anual": "br.com.bizu.anual"]
+    static let produtos = ["mensal": "br.com.bizu.mensal", "semestral": "br.com.bizu.semestral", "anual": "br.com.bizu.anual"]
+    static func plano(de id: String) -> String { produtos.first { $0.value == id }?.key ?? "mensal" }
+
+    /// Preço de cada plano como a App Store vai cobrar (JSON igual ao do Android). Plano fora da loja não aparece.
+    static func precos() async -> String {
+        guard let lista = try? await Product.products(for: Array(produtos.values)) else { return "{}" }
+        var o: [String: Any] = [:]
+        for p in lista { o[plano(de: p.id)] = ["valor": NSDecimalNumber(decimal: p.price).doubleValue, "texto": p.displayPrice] }
+        return (try? JSONSerialization.data(withJSONObject: o)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+    }
 
     /// Compra. Devolve o resultado no formato que o assinatura.js já entende.
     static func comprar(plano: String) async -> (estado: String, plano: String, transacao: String) {
@@ -33,7 +42,7 @@ enum Assinatura {
             if melhor == nil || (t.expirationDate ?? .distantPast) > (melhor!.0.expirationDate ?? .distantPast) { melhor = (t, r.jwsRepresentation) }
         }
         guard let (t, jws) = melhor else { return ("nenhuma", "", "") }
-        return ("restaurada", t.productID.hasSuffix("anual") ? "anual" : "mensal", jws)
+        return ("restaurada", plano(de: t.productID), jws)
     }
 
     /// Renovações e compras feitas fora do app (ex.: pelo "Pedir para comprar"): só encerramos a transação;

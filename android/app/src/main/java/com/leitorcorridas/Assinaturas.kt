@@ -18,7 +18,8 @@ import com.android.billingclient.api.QueryPurchasesParams
  *
  * Como criar no Play Console (Monetizar → Produtos → Assinaturas):
  *  - Produto: [PRODUTO]
- *  - Planos base: "mensal" (R$ 10,90, renova todo mês) e "anual" (R$ 118,80, renova todo ano)
+ *  - Planos base: "mensal", "semestral" e "anual". Os valores ficam só no Play Console (o app mostra o que a loja devolver);
+ *    a tabela de referência é public.planos (supabase/schema.sql).
  *  - Ofertas de teste grátis em cada plano base, com a tag: "teste7" (7 dias, para todo mundo novo)
  *    e, para cupom/campanha, "teste30" (30 dias, elegibilidade definida pelo desenvolvedor)
  *
@@ -31,13 +32,14 @@ import com.android.billingclient.api.QueryPurchasesParams
 object Assinaturas : PurchasesUpdatedListener {
 
     const val PRODUTO = "bizu_assinatura"
+    val PLANOS = listOf("mensal", "semestral", "anual")
 
     private var client: BillingClient? = null
     private var resposta: ((String, String, String) -> Unit)? = null
     private var planoPedido = "mensal"
 
     /** Conecta (ou reaproveita a conexão) e roda [pronto]; se não der, responde "erro". */
-    private fun conectar(act: Activity, pronto: (BillingClient) -> Unit) {
+    private fun conectar(act: Activity, falhou: () -> Unit = { resposta?.invoke("erro", "", "") }, pronto: (BillingClient) -> Unit) {
         val atual = client
         if (atual != null && atual.isReady) { pronto(atual); return }
         val novo = BillingClient.newBuilder(act.applicationContext)
@@ -47,7 +49,7 @@ object Assinaturas : PurchasesUpdatedListener {
         client = novo
         novo.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(r: BillingResult) {
-                if (r.responseCode == BillingClient.BillingResponseCode.OK) pronto(novo) else resposta?.invoke("erro", "", "")
+                if (r.responseCode == BillingClient.BillingResponseCode.OK) pronto(novo) else falhou()
             }
             override fun onBillingServiceDisconnected() { /* reconecta na próxima chamada */ }
         })
@@ -56,7 +58,7 @@ object Assinaturas : PurchasesUpdatedListener {
     /** Abre a tela de pagamento do Google Play para o plano ("mensal" ou "anual") e o teste de [dias] dias. */
     fun iniciar(act: Activity, plano: String, dias: Int, aoResponder: (String, String, String) -> Unit) {
         resposta = aoResponder
-        planoPedido = if (plano == "anual") "anual" else "mensal"
+        planoPedido = if (plano in PLANOS) plano else "mensal"
         conectar(act) { c ->
             val produto = QueryProductDetailsParams.Product.newBuilder()
                 .setProductId(PRODUTO).setProductType(BillingClient.ProductType.SUBS).build()
@@ -73,6 +75,27 @@ object Assinaturas : PurchasesUpdatedListener {
                         .setProductDetails(detalhes).setOfferToken(oferta.offerToken).build()
                 )).build()
                 act.runOnUiThread { c.launchBillingFlow(act, params) }
+            }
+        }
+    }
+
+    /**
+     * Preço de cada plano como a Google Play vai cobrar (JSON: {"mensal":{"valor":19.9,"texto":"R$ 19,90"},...}).
+     * Plano que ainda não existe na loja não aparece. Sem conexão: {}.
+     */
+    fun precos(act: Activity, aoTer: (String) -> Unit) {
+        conectar(act, falhou = { aoTer("{}") }) { c ->
+            val produto = QueryProductDetailsParams.Product.newBuilder()
+                .setProductId(PRODUTO).setProductType(BillingClient.ProductType.SUBS).build()
+            c.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(listOf(produto)).build()) { _, res ->
+                val o = org.json.JSONObject()
+                res.productDetailsList.firstOrNull()?.subscriptionOfferDetails.orEmpty()
+                    .filter { it.offerId == null && it.basePlanId in PLANOS }   // o plano base, sem o teste grátis
+                    .forEach { b ->
+                        val fase = b.pricingPhases.pricingPhaseList.lastOrNull() ?: return@forEach
+                        o.put(b.basePlanId, org.json.JSONObject().put("valor", fase.priceAmountMicros / 1_000_000.0).put("texto", fase.formattedPrice))
+                    }
+                aoTer(o.toString())
             }
         }
     }

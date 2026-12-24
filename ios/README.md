@@ -32,7 +32,7 @@ open ../Bizu.xcodeproj      # Run no iPhone (gravação de tela e StoreKit não 
 
 ## Apple Developer / App Store Connect
 1. Identifiers: App ID `br.com.bizu.app` (capabilities: App Groups, Sign in with Apple, Time Sensitive Notifications) e `br.com.bizu.app.broadcast` (App Groups); App Group `group.br.com.bizu.app`.
-2. Assinaturas: grupo **Bizu** com `br.com.bizu.mensal` (R$ 10,90) e `br.com.bizu.anual` (R$ 118,80), cada um com oferta introdutória **grátis por 7 dias**.
+2. Assinaturas: grupo **Bizu** com `br.com.bizu.mensal` (R$ 19,90), `br.com.bizu.semestral` (R$ 79,90) e `br.com.bizu.anual` (R$ 129,90), cada um com oferta introdutória **grátis por 7 dias**. Na troca de preço, marcar "manter o preço atual para quem já assina".
 3. App Store Connect → Informações do app → **URL de notificações do servidor (V2)**: `https://SEU-SERVIDOR/v1/apple/notificacoes`.
 4. Baixe o certificado **Apple Root CA - G3** (apple.com/certificateauthority), converta para PEM
    (`openssl x509 -inform der -in AppleRootCA-G3.cer -out AppleRootCA-G3.pem`) e aponte `APPLE_RAIZ` no servidor.

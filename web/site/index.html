@@ -150,6 +150,14 @@ section h2 { font-size: clamp(32px, 4.4vw, 48px); font-weight: 800; max-width: 1
 .plano .preco small { font: 700 16px var(--f-corpo); color: var(--sub); letter-spacing: 0; }
 .plano .detalhe { color: var(--sub); font-weight: 600; font-size: 15px; }
 .plano ul { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 15.5px; font-weight: 600; }
+.planos.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 1040px; }
+.planos.tres .plano { padding: 24px 18px; }
+.planos.tres .plano h3 { font-size: 20px; }
+.planos.tres .preco { font-size: 34px; white-space: nowrap; }
+.planos.tres .plano ul { font-size: 14.5px; }
+.planos.tres .fita { font-size: 12px; white-space: nowrap; left: 16px; padding: 4px 11px; }
+.valor-dia { margin: 16px 0 0; font-weight: 700; color: var(--sub); }
+@media (max-width: 960px) { .planos.tres { grid-template-columns: 1fr; max-width: 520px; } }
 .plano li::before { content: "✓"; color: var(--verde); font-weight: 800; margin-right: 8px; }
 @media (max-width: 700px) { .planos { grid-template-columns: 1fr; } }
 .como-assinar { margin-top: 36px; max-width: 800px; background: var(--card); border-radius: 24px; padding: 24px 26px; box-shadow: var(--sombra); }
@@ -638,38 +646,46 @@ details a { color: var(--roxo); font-weight: 700; }
   <div class="wrap">
     <p class="rotulo">Planos</p>
     <h2>Teste <span class="diasT">7</span> dias grátis. Depois, escolha como pagar.</h2>
-    <p class="intro">Um plano só, com tudo liberado, no Android e no iPhone. Cancele quando quiser, antes do fim do teste, e não paga nada.</p>
+    <p class="intro">Todos os planos têm tudo liberado, no Android e no iPhone. Cancele quando quiser, antes do fim do teste, e não paga nada.</p>
     <div class="dois inverso" style="align-items:start;margin-top:28px"><div>
     <div class="aviso-app" role="note" style="margin-top:0">
       <img src="img/festa.webp" alt="" width="64" height="64">
       <div><b>Crie a conta aqui no site ou no app.</b><span>A mesma conta vale nos dois. Depois do teste, assine pelo Google Play, pela App Store ou com Pix aqui no site.</span></div>
     </div>
-    <div class="planos">
-      <article class="plano">
+    <!-- Preços: o HTML traz os valores da tabela public.planos; o script no fim da página confere com o servidor -->
+    <div class="planos tres" id="planosSite">
+      <article class="plano" data-p="mensal">
         <h3>Mensal</h3>
-        <p class="preco">R$ 10,90<small> /mês</small></p>
-        <p class="detalhe">Renova todo mês.</p>
+        <p class="preco"><span data-v="preco">R$ 19,90</span><small> /mês</small></p>
+        <p class="detalhe" data-v="detalhe">Renova todo mês. R$ 0,67 por dia.</p>
         <ul><li><span class="diasT">7</span> dias grátis no começo</li><li>Todos os recursos</li><li>Cancele quando quiser</li></ul>
       </article>
-      <article class="plano destaque">
-        <span class="fita">Economiza R$ 12 por ano</span>
+      <article class="plano" data-p="semestral">
+        <h3>Semestral</h3>
+        <p class="preco"><span data-v="mes">R$ 13,32</span><small> /mês</small></p>
+        <p class="detalhe" data-v="detalhe">Cobrado a cada 6 meses: R$ 79,90. Economize 33%.</p>
+        <ul><li><span class="diasT">7</span> dias grátis no começo</li><li>Todos os recursos</li><li>Cancele quando quiser</li></ul>
+      </article>
+      <article class="plano destaque" data-p="anual">
+        <span class="fita">Melhor custo-benefício</span>
         <h3>Anual</h3>
-        <p class="preco">R$ 9,90<small> /mês</small></p>
-        <p class="detalhe">Cobrado uma vez por ano: R$ 118,80.</p>
+        <p class="preco"><span data-v="mes">R$ 10,83</span><small> /mês</small></p>
+        <p class="detalhe" data-v="detalhe">Cobrado uma vez por ano: R$ 129,90. Economize 46%.</p>
         <ul><li><span class="diasT">7</span> dias grátis no começo</li><li>Todos os recursos</li><li>Cancele quando quiser</li></ul>
       </article>
     </div>
+    <p class="valor-dia" id="valorDia">No mensal, dá R$ 0,67 por dia. Uma corrida no prejuízo evitada no mês já paga o Bizu.</p>
     <div class="como-assinar">
       <h3>Como assinar</h3>
       <ol>
         <li><a href="cadastro">Crie sua conta aqui no site</a> ou direto no app. <span>Nome, celular, e-mail e senha. O teste de <span class="diasT">7</span> dias começa na hora.</span></li>
         <li>Baixe o Bizu e entre com a mesma conta. <span>Android pelo Google Play. iPhone pela <a href="https://apps.apple.com/br/app/id6844227717" rel="noopener">App Store</a>.</span></li>
-        <li>Escolha mensal ou anual. <span>No app, pelo Google Play ou App Store, só depois do teste. Ou <a href="assinar">com Pix aqui no site</a>.</span></li>
+        <li>Escolha mensal, semestral ou anual. <span>No app, pelo Google Play ou App Store, só depois do teste. Ou <a href="assinar">com Pix aqui no site</a>.</span></li>
       </ol>
       <p style="margin-top:14px;color:var(--sub);font-size:15px">Tem um cupom? Digite no app, na hora de assinar. Pix e cupom não valem no iPhone: lá a assinatura é só pela App Store.</p>
     </div>
     </div>
-    <div class="celular curto"><div class="vidro"><img src="img/app-teste.webp" alt="Tela de assinatura do app: 7 dias grátis, plano mensal de R$ 10,90 ou anual de R$ 9,90 por mês." width="780" height="1688"></div></div>
+    <div class="celular curto"><div class="vidro"><img src="img/app-teste.webp" alt="Tela de assinatura do app: 7 dias grátis e os planos mensal, semestral e anual." width="780" height="1688"></div></div>
     </div>
     <div class="baixar" id="baixar">
       <a class="loja" href="https://play.google.com/store/apps/details?id=com.leitorcorridas" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.6v16.8c0 .5.5.8.9.5l14-8.4a.6.6 0 0 0 0-1L5.9 3.1c-.4-.3-.9 0-.9.5z"/></svg><span><small>Disponível no</small>Google Play</span><em>Android 8 ou mais novo</em></a>
@@ -743,7 +759,7 @@ details a { color: var(--roxo); font-weight: 700; }
       </div>
       <nav aria-label="Navegue"><h3>Navegue</h3><a href="#topo">Início</a><a href="#como">Como funciona</a><a href="#app">O app por dentro</a><a href="#planos">Planos e valores</a><a href="cadastro">Criar conta</a><a href="assinar">Assinar com Pix</a><a href="#duvidas">Dúvidas</a></nav>
       <nav aria-label="Ajuda e segurança"><h3>Ajuda e segurança</h3><a href="#seguranca">O que o Bizu lê e guarda</a><a href="#duvidas">Como cancelo?</a><a href="privacidade">Política de privacidade</a><a href="#duvidas">Apagar meus dados</a><a href="mailto:contato@bizu.site">contato@bizu.site</a><a href="https://play.google.com/store/apps/details?id=com.leitorcorridas" rel="noopener">Página no Google Play</a></nav>
-      <div class="rodape-valores"><h3>Valores</h3><p class="v">R$ 10,90<small> /mês</small></p><p class="v2">ou R$ 118,80 por ano</p><p>Depois de <span class="diasT">7</span> dias grátis. Pelo Google Play, App Store ou Pix.</p></div>
+      <div class="rodape-valores"><h3>Valores</h3><p class="v"><span id="rodMes">R$ 19,90</span><small> /mês</small></p><p class="v2" id="rodOutros">ou R$ 79,90 por 6 meses, ou R$ 129,90 por ano</p><p>Depois de <span class="diasT">7</span> dias grátis. Pelo Google Play, App Store ou Pix.</p></div>
     </div>
     <p class="legal">O Bizu é um app independente e não tem ligação com a Uber nem com o 99. Uber e 99 são marcas dos seus respectivos donos. Os valores da simulação são só um exemplo: o resultado real depende dos seus custos e das faixas que você configurar. Android e Google Play são marcas da Google LLC. iPhone e App Store são marcas da Apple Inc.</p>
   </div>
@@ -930,6 +946,29 @@ details a { color: var(--roxo); font-weight: 700; }
   confSim.className = 'conf-sim'; simBox.appendChild(confSim);
   new MutationObserver(function () { var verde = $('vTxt').textContent === 'Boa corrida'; if (verde && !eraVerde) confete(confSim, 40, 380); eraVerde = verde; }).observe($('vTxt'), { childList: true, characterData: true, subtree: true });
 })();
+</script>
+<script>
+// Planos: os mesmos preços do Pix e do painel (planos_publicos no Supabase). Plano que não está à venda some.
+fetch("https://qetlpvcwwfqggprvrizb.supabase.co/rest/v1/rpc/planos_publicos", { method: "POST", headers: { "content-type": "application/json",
+  apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFldGxwdmN3d2ZxZ2dwcnZyaXpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNTAxNDEsImV4cCI6MjExMTcyNjE0MX0.ggWt6sgarkW1Y95Bptr-3Kf4vCW7FZeN15ja3EPaqZc" }, body: "{}" })
+  .then(r => r.ok ? r.json() : null).then(l => {
+    if (!Array.isArray(l) || !l.length) return;
+    const brl = c => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const P = {}; l.forEach(x => P[x.id] = x.centavos);
+    const mes = (id, m) => Math.round(P[id] / m + 1e-9), eco = (id, m) => P.mensal ? Math.round((1 - P[id] / m / P.mensal) * 100) : 0;
+    const dia = P.mensal ? Math.ceil(P.mensal / 30 - 1e-9) : 0;
+    document.querySelectorAll("#planosSite [data-p]").forEach(a => {
+      const id = a.dataset.p, v = k => a.querySelector('[data-v="' + k + '"]');
+      if (!P[id]) { a.hidden = true; return; }
+      if (id === "mensal") { v("preco").textContent = brl(P.mensal); v("detalhe").textContent = "Renova todo mês. " + brl(dia) + " por dia."; }
+      if (id === "semestral") { v("mes").textContent = brl(mes(id, 6)); v("detalhe").textContent = "Cobrado a cada 6 meses: " + brl(P[id]) + "." + (eco(id, 6) > 0 ? " Economize " + eco(id, 6) + "%." : ""); }
+      if (id === "anual") { v("mes").textContent = brl(mes(id, 12)); v("detalhe").textContent = "Cobrado uma vez por ano: " + brl(P[id]) + "." + (eco(id, 12) > 0 ? " Economize " + eco(id, 12) + "%." : ""); }
+    });
+    document.getElementById("planosSite").classList.toggle("tres", !!P.semestral);
+    if (dia) document.getElementById("valorDia").textContent = "No mensal, dá " + brl(dia) + " por dia. Uma corrida no prejuízo evitada no mês já paga o Bizu.";
+    if (P.mensal) document.getElementById("rodMes").textContent = brl(P.mensal);
+    document.getElementById("rodOutros").textContent = "ou " + [P.semestral && brl(P.semestral) + " por 6 meses", P.anual && brl(P.anual) + " por ano"].filter(Boolean).join(", ou ");
+  }).catch(() => {});
 </script>
 <script>
 // Dias grátis e valor da indicação vêm do painel admin (config_publica no Supabase)

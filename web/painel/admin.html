@@ -80,7 +80,9 @@
  <div class="card"><table><thead><tr><th>Quem</th><th>Assunto</th><th>Mensagem</th><th></th></tr></thead><tbody id="tabS"><tr><td colspan="4">Carregando…</td></tr></tbody></table></div></section>
 <section id="falhas" hidden><h1>Cobranças com falha</h1><p class="sub">Não disponível até ligar o Google Play.</p><div class="card"><p class="sub" style="margin:0">Quando a assinatura pelo Google Play estiver no ar, aqui vão aparecer as cobranças recusadas e quem está na carência antes de perder o acesso.</p></div></section>
 <section id="planos" hidden><h1>Planos e cupons</h1><p class="sub">Preço, teste grátis e códigos promocionais.</p>
- <div class="card"><h2>Planos <small class="nota">preço de referência</small></h2><table><thead><tr><th>Plano</th><th>Preço</th><th>Cobrança</th><th>Teste grátis</th><th>Por mês</th></tr></thead><tbody><tr><td><b>Bizu mensal</b></td><td>R$ 10,90</td><td>a cada mês</td><td class="diasT">7 dias</td><td>R$ 10,90</td></tr><tr><td><b>Bizu anual</b></td><td>R$ 118,80</td><td>a cada ano (R$ 9,90 por mês)</td><td class="diasT">7 dias</td><td>R$ 9,90</td></tr></tbody></table><p class="sub" style="margin:12px 0 0">Preço de referência: a cobrança ainda não está ligada (Google Play). O preço de verdade será o cadastrado no Play Console.</p></div>
+ <div class="card" id="cardPlanos"><h2>Planos <small class="nota">tabela única: site e Pix leem daqui</small></h2><table><thead><tr><th>Plano</th><th>Preço novo</th><th>Preço antigo</th><th>Por mês</th><th>Teste grátis</th></tr></thead><tbody id="tabPlanos"><tr><td colspan="5">Carregando…</td></tr></tbody></table>
+  <p class="sub" style="margin:12px 0 6px"><b>Virada dos preços</b>: <span id="viradaTxt">—</span>. Antes dela, vale o preço antigo para todo mundo. Depois, quem já pagava pelo Pix continua no antigo enquanto não deixar vencer. Nos apps, o preço é o cadastrado na Google Play e na App Store.</p>
+  <label class="sub">Data e hora da virada <input type="datetime-local" id="viradaQuando"></label> <button class="btn p" type="button" id="viradaSalvar">Salvar virada</button> <button class="btn" type="button" id="viradaTirar">Tirar a data</button></div>
  <div class="card"><h2>Cupons</h2><table><thead><tr><th>Código</th><th>Benefício</th><th>Usos</th><th>Situação</th><th></th></tr></thead><tbody id="tabC"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div>
  <div class="card"><h2>Novo cupom</h2><form id="fCupom" class="form-cupom">
   <label>Código<input id="cCodigo" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]{3,20}" placeholder="EX.: BIZU30" autocomplete="off"></label>
@@ -191,7 +193,28 @@ async function carregar() {
   await carregarPix();
   await carregarIndicacoes();
   await carregarConfig();
+  await carregarPlanos();
 }
+
+/* ===== Planos e virada de preços ===== */
+const centReais = c => c == null ? "—" : (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+async function carregarPlanos() {
+  try {
+    const r = await rpc("admin_planos"), dt = document.querySelector(".diasT")?.textContent || "7 dias";
+    $("tabPlanos").innerHTML = (r.planos || []).map(p => `<tr><td><b>${esc(p.nome)}</b>${p.destaque ? ' <small class="nota">destaque</small>' : ""}${p.ativo ? "" : ' <small class="nota">fora de venda</small>'}</td><td>${centReais(p.centavos)}</td><td>${centReais(p.legado_centavos)}</td><td>${centReais(Math.round(p.centavos / p.meses + 1e-9))}</td><td>${esc(dt)}</td></tr>`).join("");
+    $("viradaTxt").textContent = r.virada ? dmh(r.virada) + (new Date(r.virada) <= new Date() ? " (já valendo)" : " (agendada)") : "ainda não marcada";
+  } catch (e) { if (e instanceof ErroSessao) return tratarErro(e); $("tabPlanos").innerHTML = `<tr><td colspan="5">Não consegui carregar: ${esc(e.message)}</td></tr>`; }
+}
+$("viradaSalvar").onclick = ev => {
+  const v = $("viradaQuando").value; if (!v) { alert("Escolha a data e a hora."); return; }
+  const quando = new Date(v);
+  if (!confirm(`Marcar a virada para ${dmh(quando)}? A partir daí, o site e o Pix cobram os preços novos de quem chegar.`)) return;
+  executar(ev.currentTarget, async () => { await rpc("admin_salvar_virada", { p_quando: quando.toISOString() }); await carregarPlanos(); }, "Não consegui salvar");
+};
+$("viradaTirar").onclick = ev => {
+  if (!confirm("Tirar a data da virada? Todo mundo volta a ver o preço antigo.")) return;
+  executar(ev.currentTarget, async () => { await rpc("admin_salvar_virada", { p_quando: null }); await carregarPlanos(); }, "Não consegui salvar");
+};
 async function carregarSuporte() {
   try { dados.suporte = (await rpc("admin_suporte", { p_todos: $("supTodos").checked })) || []; suporte(); }
   catch (e) { if (e instanceof ErroSessao) return tratarErro(e); $("tabS").innerHTML = `<tr><td colspan="4">Não consegui carregar: ${esc(e.message)}</td></tr>`; }
@@ -249,7 +272,7 @@ function pix() {
     const acao = x.status === "pendente"
       ? `<button class="btn mini p" data-pix-ok="${esc(x.id)}">Confirmar</button> <button class="btn mini" data-pix-nao="${esc(x.id)}">Cancelar</button>`
       : `<span class="tag ${x.status === "confirmado" ? "Ativo" : "Cancelado"}">${x.status === "confirmado" ? "Confirmado" : "Cancelado"}</span>`;
-    return `<tr><td>${quem}</td><td>${esc(x.plano === "anual" ? "Anual" : "Mensal")}<br><b>${esc(reais(x.valor))}</b></td><td><b style="font-family:monospace;font-size:15px">${esc(x.codigo)}</b></td><td>${esc(dmh(x.criado))}${x.pago_ate ? `<br><small style="color:var(--sub)">liberado até ${esc(dm(x.pago_ate))}</small>` : ""}</td><td>${acao}</td></tr>`;
+    return `<tr><td>${quem}</td><td>${esc(({anual:"Anual",semestral:"Semestral"})[x.plano] || "Mensal")}<br><b>${esc(reais(x.valor))}</b></td><td><b style="font-family:monospace;font-size:15px">${esc(x.codigo)}</b></td><td>${esc(dmh(x.criado))}${x.pago_ate ? `<br><small style="color:var(--sub)">liberado até ${esc(dm(x.pago_ate))}</small>` : ""}</td><td>${acao}</td></tr>`;
   }).join("") || `<tr><td colspan="5" style="color:var(--sub)">${$("pixTodos").checked ? "Nenhum pedido ainda." : "Nenhum Pix esperando confirmação."}</td></tr>`;
 }
 $("pixTodos").onchange = carregarPix;

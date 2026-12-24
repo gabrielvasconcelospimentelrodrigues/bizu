@@ -11,13 +11,19 @@
 #ass h1 { margin:0; font-size:26px; line-height:1.12; font-weight:800; letter-spacing:-.6px; }
 #ass .sub { margin:0; font-size:15px; line-height:1.45; color:var(--sub); font-weight:500; }
 #ass .voltar-as { align-self:flex-start; background:none; border:0; color:var(--roxo3); font-weight:800; font-size:16px; font-family:inherit; padding:12px 20px 0; }
-#ass .planos { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+#ass .planos { display:flex; flex-direction:column; gap:14px; }
+#ass .plano { display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:12px; row-gap:2px; min-height:68px; }
+#ass .plano .valor { grid-column:2; grid-row:1 / span 2; text-align:right; }
+#ass .plano .eq { grid-column:1; }
+#ass .plano.dest { border-color:#FFC21A; padding-top:20px; }
+#ass .plano.dest[aria-checked="true"] { border-color:var(--roxo); }
+#ass .valor-dia { margin:0; font-size:14px; line-height:1.4; font-weight:700; text-align:center; }
 #ass .plano { position:relative; text-align:left; padding:14px; border-radius:20px; border:2px solid var(--line); background:#fff; font-family:inherit; color:var(--txt); }
 #ass .plano[aria-checked="true"] { border-color:var(--roxo); box-shadow:0 0 0 3px rgba(111,45,205,.14); }
 #ass .plano small { display:block; font-size:12px; font-weight:600; color:var(--sub); }
 #ass .plano b { display:block; font-size:24px; font-weight:800; margin:2px 0; white-space:nowrap; }
-#ass .plano .nome { font-size:13px; font-weight:800; }
-#ass .plano .eco { position:absolute; right:10px; top:-10px; padding:3px 9px; border-radius:10px; background:#FFC21A; color:#2B2000; font-size:11px; font-weight:800; }
+#ass .plano .nome { font-size:17px; font-weight:800; }
+#ass .plano .eco { position:absolute; left:14px; top:-11px; padding:3px 10px; border-radius:10px; background:#FFC21A; color:#2B2000; font-size:11px; font-weight:800; }
 #ass .linha-tempo { display:flex; flex-direction:column; gap:14px; margin:4px 0; }
 #ass .passo-t { display:flex; gap:12px; align-items:flex-start; }
 #ass .passo-t i { flex:none; width:14px; height:14px; border-radius:50%; margin-top:3px; }

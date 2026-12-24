@@ -32,7 +32,7 @@ Tudo pronto para copiar e colar no Play Console. Siga na ordem em que o Console 
 > COMO FUNCIONA
 > O Bizu usa o serviço de acessibilidade do Android, ou a gravação de tela, conforme a versão, só para ler a tela das ofertas da Uber e da 99. O seu histórico fica no seu celular. Veja os detalhes na política de privacidade.
 >
-> 7 dias grátis. Depois, R$ 10,90 por mês ou R$ 118,80 por ano.
+> 7 dias grátis. Depois, R$ 19,90 por mês, R$ 79,90 a cada 6 meses ou R$ 129,90 por ano (sai por R$ 10,83 por mês).
 >
 > O Bizu não tem ligação com a Uber nem com a 99.
 
@@ -81,8 +81,9 @@ Questionário: sem violência, sem conteúdo sexual, sem jogos de azar, sem inte
 
 ## 4. Assinatura (Monetizar → Produtos → Assinaturas)
 - **ID do produto:** `bizu_assinatura` (o app usa esse ID)
-- **Plano base `mensal`:** R$ 10,90, renovação mensal, oferta de **7 dias grátis**
-- **Plano base `anual`:** R$ 118,80, renovação anual, oferta de **7 dias grátis**
+- **Plano base `mensal`:** R$ 19,90 (era R$ 10,90; quem já assina fica no preço antigo), renovação mensal, oferta de **7 dias grátis**
+- **Plano base `semestral`:** R$ 79,90, renovação a cada 6 meses, oferta de **7 dias grátis**
+- **Plano base `anual`:** R$ 129,90 (era R$ 118,80; quem já assina fica no preço antigo), renovação anual, oferta de **7 dias grátis**
 - Os IDs dos planos base precisam ser exatamente `mensal` e `anual`.
 
 ## 5. Versão

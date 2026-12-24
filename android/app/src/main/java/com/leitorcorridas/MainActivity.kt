@@ -151,6 +151,13 @@ class Ponte(private val ctx: Context) {
         Assinaturas.iniciar(act, plano, dias, this::avisarAssinatura)
     }
 
+    /** Preços da Google Play para a tela de planos. A resposta volta em window.bizuPrecosLoja(json). */
+    @JavascriptInterface
+    fun pedirPrecos() {
+        val act = ctx as? MainActivity ?: return
+        Assinaturas.precos(act) { json -> act.js("typeof bizuPrecosLoja==='function'&&bizuPrecosLoja($json)") }
+    }
+
     @JavascriptInterface
     fun restaurarCompra() {
         val act = ctx as? Activity ?: return

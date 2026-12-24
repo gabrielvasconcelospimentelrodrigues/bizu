@@ -128,6 +128,8 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         case "iniciarAssinatura":
             let plano = d["plano"] as? String ?? "mensal"
             Task { let r = await Assinatura.comprar(plano: plano); chamar("bizuAssinaturaResultado", r.estado, r.plano, nulo(r.transacao)) }
+        case "pedirPrecos":
+            Task { let j = await Assinatura.precos(); DispatchQueue.main.async { self.web?.evaluateJavaScript("typeof bizuPrecosLoja==='function'&&bizuPrecosLoja(\(j))", completionHandler: nil) } }
         case "restaurarCompra":
             Task { let r = await Assinatura.restaurar(); chamar("bizuAssinaturaResultado", r.estado, nulo(r.plano), nulo(r.transacao)) }
         case "abrirAssinaturasApple": Task { await Assinatura.gerenciar() }
@@ -256,6 +258,7 @@ final class Ponte: NSObject, WKScriptMessageHandler {
         entrarComApple: () => envia("entrarComApple"),
         iniciarAssinatura: (plano, dias, cupom) => envia("iniciarAssinatura", { plano, dias, cupom }),
         restaurarCompra: () => envia("restaurarCompra"),
+        pedirPrecos: () => envia("pedirPrecos"),
         abrirAssinaturasPlay: () => envia("abrirAssinaturasApple"),
         guardarEstadoAssinatura: (v) => envia("estadoAssinatura", { v }),
       };
