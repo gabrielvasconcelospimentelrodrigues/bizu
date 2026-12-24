@@ -27,7 +27,7 @@ header .slogan { font-size:12px; color:var(--sub); font-weight:600; margin-top:3
 .barra-meta i { background:linear-gradient(90deg, var(--roxo), #8F5BFF); }
 .meta-topo b { color:var(--roxo3); }
 
-/* Cartão de status do Início, agora com o mascote */
+/* Cartão de status do Início */
 .hero { border-radius:28px; padding:22px 20px; min-height:200px; }
 .hero.on { background:linear-gradient(150deg, #6C1BFF 0%, #3A0CA3 100%); }
 .hero.off { background:linear-gradient(150deg, #4A12C8 0%, #3A0CA3 100%); }

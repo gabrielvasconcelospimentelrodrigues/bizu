@@ -177,12 +177,16 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
         m.draw(in: CGRect(x: x, y: base - h, width: w, height: h))
     }
 
-    /// Sem oferta: o mascote procurando e uma frase curta.
+    /// Sem oferta: a logo e uma frase curta.
     private func espera(lendo: Bool) {
         let W = tamanho.width, H = tamanho.height
         Self.roxo.setFill(); UIRectFill(CGRect(x: 0, y: 0, width: W, height: H))
-        Self.desenharMascote(arm.pausado ? "dormindo" : lendo ? "lupa" : "susto", altura: H - 6, esquerda: 4, base: H)
-        let x: CGFloat = 150, larg = W - x - 18
+        // logo do Bizu num quadrado escuro (o mascote saiu no design novo)
+        let lado = Swift.min(H - 36, 118), caixa = CGRect(x: 18, y: (H - lado) / 2, width: lado, height: lado)
+        Self.hex(0x0B0B10).setFill(); UIBezierPath(roundedRect: caixa, cornerRadius: lado * 0.28).fill()
+        let hLogo = lado * 0.62
+        Self.desenharMascote("logo", altura: hLogo, esquerda: caixa.midX - hLogo * 452 / 560 / 2, base: caixa.midY + hLogo / 2)
+        let x: CGFloat = caixa.maxX + 20, larg = W - x - 18
         let titulo = arm.pausado ? "Bizu pausado" : lendo ? "Bizu de olho 👀" : "Leitura desligada"
         let sub = arm.pausado ? "Toque no Bizu para voltar" : lendo ? "Esperando oferta da Uber ou 99" : "Ligue a gravação de tela do Bizu"
         Self.caber(titulo, CGRect(x: x, y: 14, width: larg, height: 76), max: 60, .white)
