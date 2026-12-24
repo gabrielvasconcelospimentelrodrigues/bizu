@@ -146,7 +146,8 @@
   const APPLE = '<span aria-hidden="true" style="font-size:24px;line-height:1;margin-top:-3px"></span>'; // logo da Apple (só existe nas fontes da Apple, que é onde esse botão aparece)
   const appleOk = () => !!(B && B.entrarComApple && window.BIZU_PLATAFORMA === "ios");
   const googleOk = () => !!(B && B.entrarComGoogle && B.loginGoogleDisponivel && B.loginGoogleDisponivel());
-  const topo = (img, curto) => `<div class="topo${curto ? " curto" : ""}"><img src="img/${img}.webp" alt=""></div>`;
+  const TOPO_IC = { festa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>', susto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>', dormindo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>' };
+  const topo = (img, curto) => `<div class="topo${curto ? " curto" : ""}">${img === "ativo" ? '<span class="topo-ic logo"><img src="img/logo.webp" alt=""></span>' : `<span class="topo-ic">${TOPO_IC[img] || TOPO_IC.festa}</span>`}</div>`;
   const voltar = a => `<button class="voltar-c" data-a="${a}">‹ Voltar</button>`;
   const LEGAL = '<p class="mini">Usamos seu e-mail e celular só para identificar sua conta e avisar sobre o teste e a cobrança. Ao continuar você aceita os Termos de uso e a Política de privacidade.</p>';
   const SUPORTE_CONTATO = () => (CFG.suporteWhatsapp ? `<a class="sec" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://wa.me/${esc(CFG.suporteWhatsapp)}" target="_blank" rel="noopener">Prefere WhatsApp? Chamar agora</a>` : "") + (CFG.suporteEmail ? `<p class="mini">Ou escreva para <a href="mailto:${esc(CFG.suporteEmail)}">${esc(CFG.suporteEmail)}</a></p>` : "");
@@ -336,7 +337,7 @@
       const r = await validarCupom(v).catch(() => null), i = document.getElementById("cupomInfoC"), inp = document.getElementById("inCupomC");
       if (!i || !r || !inp || inp.value.replace(/[^a-z0-9]/gi, "").toUpperCase() !== v) return;
       i.textContent = r.ok ? `✓ ${r.parceiro && r.parceiro.nome ? "Benefício " + r.parceiro.nome + ": " : ""}${r.dias} dias grátis` : r.erro;
-      i.style.color = r.ok ? "#15803D" : "#B4232A";
+      i.style.color = r.ok ? "#3D6B00" : "#C4162A";
     }, 450);
   });
   el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { const p = { email: "enviar", codigo: "confirmar", perfil: "salvar" }[ctx.tela]; const b = document.getElementById({ email: "btnEnviar", codigo: "btnConf", perfil: "btnSalvar" }[ctx.tela]); if (p && !(b && b.disabled)) acoes[p](); } });
@@ -383,7 +384,7 @@
     const c = lerConta();
     if (!sessao() || !c) { card.innerHTML = '<h3>Minha conta</h3><p class="desc">Entre para guardar sua assinatura e usar o Bizu em outro celular.</p><button class="btn sec" id="cEntrar">Entrar</button>'; card.querySelector("#cEntrar").onclick = () => garantir(() => {}); return; }
     card.innerHTML = `<h3>Minha conta</h3><div class="l"><span>Nome</span><b>${esc(c.nome || "—")}</b></div><div class="l"><span>E-mail</span><b>${esc(c.email)}</b></div><div class="l"><span>Celular</span><b>${esc(mascara((c.telefone || "").replace(/^\+55/, "")) || "—")}</b></div>
-      <button class="btn sec" id="cSair">Sair da conta</button><button class="btn sec" id="cApagar" style="margin-top:8px;color:#B4232A">Apagar minha conta e meus dados</button>
+      <button class="btn sec" id="cSair">Sair da conta</button><button class="btn sec" id="cApagar" style="margin-top:8px;color:#C4162A">Apagar minha conta e meus dados</button>
       <p class="desc" style="margin-top:8px">Apagar remove seu cadastro e sua assinatura dos nossos servidores. A cobrança no Google Play você cancela em Assinaturas.</p>`;
     card.querySelector("#cSair").onclick = async () => { try { await api("/v1/sair", {}); } catch {} limparLocal(); };
     card.querySelector("#cApagar").onclick = async () => {

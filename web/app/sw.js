@@ -1,7 +1,8 @@
-const CACHE = "bizu-v35";
-const ARQUIVOS = ["./", "./index.html", "./app.js", "./intro.js", "./assinatura.js", "./intro.css", "./bizu.css", "./telas.css", "./assinatura.css", "./conta.js", "./conta.css", "./desktop.css", "./config.js", "./carro.js", "./relatorio.js", "./rapido.js",
+const CACHE = "bizu-v36";
+const ARQUIVOS = ["./", "./index.html", "./app.js", "./intro.js", "./assinatura.js", "./intro.css", "./bizu.css", "./telas.css", "./assinatura.css", "./conta.js", "./conta.css", "./desktop.css", "./design.css", "./config.js", "./carro.js", "./relatorio.js", "./rapido.js",
   "./manifest.json", "./icon.svg", "./icon-192.png",
-  ...["ativo", "dormindo", "festa", "logo", "logo_branco", "lupa", "susto", "verde"].map(n => `./img/${n}.webp`)];
+  "./img/logo.webp",
+  ...["500", "600", "700", "800"].map(p => `./fontes/plus-jakarta-sans-latin-${p}-normal.woff2`)];
 
 // Versão nova entra na hora (sem esperar fechar todas as abas)
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())));

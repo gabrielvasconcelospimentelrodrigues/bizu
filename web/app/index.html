@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F4F1FB" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#140D26" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F4F3EF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0B10" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <title>Bizu</title>
 <meta name="description" content="Bizu: o palpite certo antes de aceitar a corrida. Calcule em segundos se a chamada realmente dá lucro ou se é furada.">
@@ -13,9 +13,9 @@
 <link rel="stylesheet" href="intro.css">
 <style>
   :root {
-    --bg:#F4F4F7; --card:#FFFFFF; --txt:#26262B; --sub:#6B6B76; --line:#E4E4EA; --campo:#F7F7FA;
-    --roxo:#6D3FD8; --roxo2:#EFE9FD; --roxo3:#5A2FC0;
-    --verde:#1E9E5A; --amarelo:#F2B400; --vermelho:#E5484D;
+    --bg:#F4F3EF; --card:#FFFFFF; --txt:#0B0B10; --sub:#3B3A46; --line:#E4E2DB; --campo:#F5F4F0;
+    --roxo:#6C1BFF; --roxo2:#E9E4FF; --roxo3:#4A12C8;
+    --verde:#B6FF2E; --amarelo:#FFAE00; --vermelho:#F03E4E;
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { margin:0; font-family:system-ui,-apple-system,Roboto,sans-serif; background:var(--bg); color:var(--txt); padding-bottom:84px; }
@@ -23,8 +23,8 @@
   header h1 { margin:0; font-size:22px; letter-spacing:-.3px; }
   header .slogan { margin:2px 0 0; font-size:12.5px; color:var(--sub); font-weight:500; }
   #status { font-size:12px; font-weight:600; padding:6px 10px; border-radius:20px; background:var(--line); color:var(--sub); white-space:nowrap; }
-  #status.on { background:#E3F4EA; color:var(--verde); }
-  #status.off { background:#FDE8E9; color:var(--vermelho); white-space:normal; }
+  #status.on { background:#EEFAD6; color:var(--verde); }
+  #status.off { background:#FFE3E6; color:var(--vermelho); white-space:normal; }
   section { display:none; padding:8px 16px; }
   section.ativo { display:block; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:12px; }
@@ -44,7 +44,7 @@
   /* Chave liga/desliga */
   .sw { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid var(--line); font-size:15px; }
   .sw:first-of-type { border-top:0; }
-  .sw input { appearance:none; -webkit-appearance:none; width:48px; height:28px; border-radius:20px; background:#D5D5DD; position:relative; flex:none; margin:0; transition:background .2s; }
+  .sw input { appearance:none; -webkit-appearance:none; width:48px; height:28px; border-radius:20px; background:#CFCDC6; position:relative; flex:none; margin:0; transition:background .2s; }
   .sw input::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:left .2s; }
   .sw input:checked { background:var(--roxo); }
   .sw input:checked::after { left:23px; }
@@ -118,10 +118,10 @@
   .corrida .print { margin-left:auto; padding:7px 12px; border-radius:10px; border:1px solid var(--line); background:var(--roxo2); color:var(--roxo3); font-size:13px; font-weight:700; }
   /* Início */
   .hero { border-radius:22px; padding:20px; margin-bottom:12px; color:#fff; position:relative; overflow:hidden; }
-  .hero.on { background:linear-gradient(135deg, #6D3FD8 0%, #8B5CF6 100%); }
-  .hero.off { background:linear-gradient(135deg, #E5484D 0%, #F06A6E 100%); }
-  .hero.travado { background:linear-gradient(135deg, #D98E04 0%, #F2B400 100%); }
-  .hero.web { background:linear-gradient(135deg, #26262B 0%, #44444C 100%); }
+  .hero.on { background:linear-gradient(135deg, #6C1BFF 0%, #7C3BFF 100%); }
+  .hero.off { background:linear-gradient(135deg, #F03E4E 0%, #FF6B78 100%); }
+  .hero.travado { background:linear-gradient(135deg, #E69A00 0%, #FFAE00 100%); }
+  .hero.web { background:linear-gradient(135deg, #0B0B10 0%, #2A2A38 100%); }
   .hero::after { content:""; position:absolute; right:-40px; top:-40px; width:160px; height:160px; border-radius:50%; background:rgba(255,255,255,.10); }
   .hero .linha { display:flex; align-items:center; gap:10px; position:relative; z-index:1; }
   .hero .pulso { width:12px; height:12px; border-radius:50%; background:#fff; box-shadow:0 0 0 0 rgba(255,255,255,.7); animation:pulso 2s infinite; flex:none; }
@@ -133,12 +133,12 @@
   .hero .chip.des { opacity:.55; text-decoration:line-through; }
   .hero .acao { margin-top:16px; width:100%; padding:14px; border:0; border-radius:14px; background:#fff; color:var(--txt); font-size:16px; font-weight:800; position:relative; z-index:1; }
   .hero .link { display:block; margin-top:10px; background:none; border:0; color:#fff; opacity:.9; font-size:14px; font-weight:600; text-decoration:underline; padding:0; position:relative; z-index:1; }
-  .dica { display:flex; align-items:center; gap:10px; background:#FFF4D6; color:#7A5B00; border-radius:14px; padding:12px 14px; margin:-2px 0 12px; font-size:14px; border:0; width:100%; text-align:left; }
+  .dica { display:flex; align-items:center; gap:10px; background:#FFF1D6; color:#7A4E00; border-radius:14px; padding:12px 14px; margin:-2px 0 12px; font-size:14px; border:0; width:100%; text-align:left; }
   .meta-topo { display:flex; justify-content:space-between; align-items:baseline; }
   .meta-topo b { font-size:24px; }
-  .barra-meta { height:14px; border-radius:10px; background:#EEEAF9; margin:12px 0 8px; overflow:hidden; }
-  .barra-meta i { display:block; height:100%; border-radius:10px; background:linear-gradient(90deg, var(--roxo), #A78BFA); transition:width .6s; }
-  .barra-meta.ok i { background:linear-gradient(90deg, var(--verde), #4ADE80); }
+  .barra-meta { height:14px; border-radius:10px; background:#ECEAF3; margin:12px 0 8px; overflow:hidden; }
+  .barra-meta i { display:block; height:100%; border-radius:10px; background:linear-gradient(90deg, var(--roxo), #B9A2FF); transition:width .6s; }
+  .barra-meta.ok i { background:linear-gradient(90deg, var(--verde), #B6FF2E); }
   .meta-rod { display:flex; justify-content:space-between; font-size:14px; color:var(--sub); }
   .meta-rod b { color:var(--txt); }
   .tiles.t3 { grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
@@ -158,27 +158,27 @@
   .app .selo.uber { font-size:10px; }
   .breve { display:inline-block; padding:3px 9px; border-radius:10px; background:var(--roxo2); color:var(--roxo3); font-size:12px; font-weight:700; }
   .embreve { display:flex; flex-wrap:wrap; gap:8px; padding:12px 0 4px; border-top:1px solid var(--line); }
-  .embreve span { padding:8px 12px; border-radius:10px; background:var(--campo); border:1px dashed var(--line); color:#A0A0AA; font-size:14px; font-weight:600; }
-  .abas { display:grid; grid-template-columns:repeat(3,1fr); background:#E9E9EF; border-radius:14px; padding:4px; margin-bottom:10px; }
+  .embreve span { padding:8px 12px; border-radius:10px; background:var(--campo); border:1px dashed var(--line); color:#8E8C9C; font-size:14px; font-weight:600; }
+  .abas { display:grid; grid-template-columns:repeat(3,1fr); background:#ECEAE4; border-radius:14px; padding:4px; margin-bottom:10px; }
   .abas button { border:0; background:none; padding:10px 0; border-radius:11px; font-size:15px; font-weight:700; color:var(--sub); }
   .abas button.sel { background:#fff; color:var(--txt); box-shadow:0 1px 3px rgba(0,0,0,.12); }
   .periodos { display:flex; gap:8px; margin-bottom:12px; overflow-x:auto; }
   .periodos button { flex:none; padding:8px 14px; border-radius:20px; border:1px solid var(--line); background:#fff; color:var(--sub); font-weight:600; font-size:14px; }
   .periodos button.sel { background:var(--roxo); border-color:var(--roxo); color:#fff; }
   .status { margin-left:auto; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:700; }
-  .status.aceita { background:#E3F4EA; color:var(--verde); }
-  .status.recusada { background:#F0F0F4; color:var(--sub); }
-  .status.aguardando { background:#FFF4D6; color:#9A7300; }
+  .status.aceita { background:#EEFAD6; color:var(--verde); }
+  .status.recusada { background:#F5F4F0; color:var(--sub); }
+  .status.aguardando { background:#FFF1D6; color:#7A4E00; }
   .msg { display:flex; align-items:center; gap:10px; padding:12px 0; border-top:1px solid var(--line); }
   .msg:first-child { border-top:0; }
   .msg .txt { flex:1; font-size:15px; text-align:left; background:none; border:0; color:var(--txt); padding:0; }
   .msg .copiar { padding:9px 14px; border-radius:10px; border:0; background:var(--roxo); color:#fff; font-weight:700; font-size:14px; }
   .msg .del { width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:#fff; color:var(--sub); font-size:16px; flex:none; }
-  #visor { position:fixed; inset:0; background:rgba(20,20,24,.92); z-index:10; display:flex; flex-direction:column; padding:16px; gap:12px; }
+  #visor { position:fixed; inset:0; background:rgba(11,11,16,.92); z-index:10; display:flex; flex-direction:column; padding:16px; gap:12px; }
   #visor[hidden] { display:none; }
   #visor img { flex:1; min-height:0; object-fit:contain; border-radius:12px; }
   #visor .btn { margin:0; }
-  #guia { position:fixed; inset:0; background:rgba(20,20,24,.55); z-index:11; display:flex; align-items:flex-end; }
+  #guia { position:fixed; inset:0; background:rgba(11,11,16,.55); z-index:11; display:flex; align-items:flex-end; }
   #guia[hidden], [hidden] { display:none !important; }
   #guia .folha { background:var(--card); color:var(--txt); width:100%; border-radius:24px 24px 0 0; padding:22px 20px calc(18px + env(safe-area-inset-bottom)); animation:subir .22s ease-out; }
   #guia .folha { max-height:92vh; overflow-y:auto; }
@@ -211,11 +211,12 @@
 <link rel="stylesheet" href="assinatura.css">
 <link rel="stylesheet" href="conta.css">
 <link rel="stylesheet" href="telas.css">
+<link rel="stylesheet" href="design.css">
 <link rel="stylesheet" href="desktop.css">
 </head>
 <body>
 <header>
-  <div class="marca" id="marca"><img src="img/logo.webp" alt="" width="40" height="40"><h1>Bizu</h1></div>
+  <div class="marca" id="marca"><img src="img/logo.webp" alt="" width="26" height="32"><h1>bizu</h1></div>
   <h1 class="titulo-aba" id="tituloAba" hidden></h1>
   <div id="status">—</div>
 </header>
@@ -234,18 +235,18 @@
 <section id="inicio" class="ativo">
   <div id="conexao"></div>
   <div id="checkHome"></div>
-  <div id="ultimaOferta"></div>
   <button class="card alerta-carro" id="alertaCarro" hidden></button>
-  <div class="card" id="metaDia"></div>
+  <div class="lucro-card" id="metaDia"></div>
+  <div id="numeros"></div>
   <div class="card" id="metaCorridas" hidden></div>
-  <div class="card" id="semana"></div>
-  <div class="card" id="porApp"></div>
-  <div id="melhor"></div>
+  <div id="corridas" hidden><div class="sec-cab"><h2>Corridas</h2></div><div class="card corridas"><div id="ultimaOferta"></div><div id="melhor"></div></div></div>
+  <div id="semana"></div>
+  <div id="porApp"></div>
   <div id="poupou"></div>
   <div id="medidor" hidden></div>
   <div class="card" id="estudoReal"></div>
   <div class="so-le" id="soLeInicio"><span class="ico-c"><svg class="ico-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span><p>O Bizu só lê e avisa. Ele nunca aceita nem recusa corrida por você.</p></div>
-  <button id="btnSimular" class="btn contorno">Simular uma corrida</button>
+  <button id="btnSimular" class="btn principal">Simular uma corrida</button>
 </section>
 
 <!-- CONFIGURAÇÃO RÁPIDA (5 perguntas) -->
@@ -492,7 +493,7 @@
     </div>
     <div class="card">
       <h3>Como soa</h3>
-      <div class="como-soa"><img src="img/ativo.webp" alt="" width="64" height="64"><p id="comoSoa"></p></div>
+      <div class="como-soa"><span class="ico-c"><svg class="ico-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></span><p id="comoSoa"></p></div>
       <button id="btnExemplo" class="btn contorno">▷ Ver e ouvir um exemplo</button>
     </div>
   </div>
@@ -607,7 +608,7 @@
   <div class="card" id="rendeMais" hidden></div>
   <div id="listaHist"></div>
   <button id="btnMaisHist" class="btn contorno" hidden></button>
-  <div id="histVazio" class="vazio"><img src="img/dormindo.webp" alt="" width="150" height="150"><p id="histVazioTxt">Nenhuma oferta registrada ainda.</p><small>Quando chegar uma corrida na Uber ou no 99, ela aparece aqui.</small></div>
+  <div id="histVazio" class="vazio"><span class="vazio-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span><p id="histVazioTxt">Nenhuma oferta registrada ainda.</p><small>Quando chegar uma corrida na Uber ou no 99, ela aparece aqui.</small></div>
   <button id="btnExportar" class="btn contorno" style="margin-top:12px">Exportar planilha</button>
   <button id="btnLimpar" class="btn contorno perigo">Limpar histórico</button>
 
@@ -728,10 +729,10 @@
 <div id="aviso" role="status" aria-live="polite">Salvo</div>
 
 <nav>
-  <a href="#inicio" class="ativo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Início</a>
-  <a href="#hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Histórico</a>
-  <a href="#carro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M3 17v-4l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v4"/><path d="M3 13h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>Carro</a>
-  <a href="#crit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Ajustes</a>
+  <a href="#inicio" class="ativo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"/></svg>Início</a>
+  <a href="#hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Histórico</a>
+  <a href="#carro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14v-4.5L17.5 8a2 2 0 0 0-1.9-1.4H8.4A2 2 0 0 0 6.5 8L5 12.5z"/><circle cx="8.5" cy="17" r="1.6"/><circle cx="15.5" cy="17" r="1.6"/></svg>Carro</a>
+  <a href="#crit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Ajustes</a>
 </nav>
 
 <script src="intro.js"></script>

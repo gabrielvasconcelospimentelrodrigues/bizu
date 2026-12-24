@@ -311,7 +311,6 @@ const lucroHoje = c => { const h = Store.getHistorico(), ini = inicioTurno(h);
   return h.filter(x => x.status === "aceita" && x.ts >= ini).reduce((s, x) => s + x.valor - x.km * custoKm(c), 0); };
 
 const SUBTITULO = { BOA: "Pode aceitar", MEDIA: "Pense antes", RUIM: "Melhor passar" };
-const MASCOTE = { BOA: "verde", MEDIA: "lupa", RUIM: "susto" };
 const sinal = v => (v < 0 ? "−" : "+") + brl(Math.abs(v));
 const menos = v => (v < 0 ? "−" : "") + brl(Math.abs(v));
 const reaisInt = v => { const n = Math.round(v); return (n < 0 ? "−" : "") + "R$ " + Math.abs(n); }; // igual ao OverlayManager
@@ -828,8 +827,7 @@ function renderAjustes() {
   const veic = { carro: "Carro", eletrico: "Carro elétrico", moto: "Moto", bicicleta: "Bicicleta" }[c.veiculo] || "Veículo";
   $("ajHero").innerHTML = `<div class="hero on aj"><span class="eyebrow">Seu ${["carro", "eletrico"].includes(c.veiculo) ? "carro" : "veículo"} e suas contas</span>
     <h2>${veic}${c.veiculo !== "bicicleta" ? ` · ${brl(c.precoCombustivel)}/${unid(c)}` : ""}</h2>
-    <div class="par"><div><span>Custo por km</span><b>${brl(custoKm(c))}</b></div><div><span>Meta do dia</span><b>≈ ${r0(metaDiaria(c))}</b></div></div>
-    <img class="masc" src="img/lupa.webp" alt=""></div>`;
+    <div class="par"><div><span>Custo por km</span><b>${brl(custoKm(c))}</b></div><div><span>Meta do dia</span><b>≈ ${r0(metaDiaria(c))}</b></div></div></div>`;
   const itens = [];
   if (A) {
     const st = A.ler(), d = st.fim ? Math.max(0, Math.ceil((st.fim - Date.now()) / DIA_MS)) : 0;
@@ -1079,46 +1077,50 @@ function renderInicio() {
   if (diasAtras === 0 && aceitas.length >= 5 && lucro > 0) pedirAvaliacao();
   const base = aceitas.length ? aceitas : ofertas; // médias: das aceitas; sem aceitas, das ofertas
   const vB = soma(base, "valor"), kmB = soma(base, "km"), minB = soma(base, "min");
-  ["metaDia", "semana", "porApp", "melhor", "poupou", "ultimaOferta"].forEach(id => $(id).hidden = web);
+  ["metaDia", "numeros", "corridas", "semana", "porApp", "poupou"].forEach(id => $(id).hidden = web);
   const pm = web ? null : metaProgresso(historico, c);
   $("metaCorridas").hidden = !pm;
   if (pm) $("metaCorridas").innerHTML = cardMeta(pm, c);
   if (web) return;
 
-  // Última oferta (linha curta; toque mostra o print, se tiver)
+  // Corridas: última oferta e melhor do dia (toque na última mostra o print, se tiver)
+  const pil = v => v ? `<span class="pilula ${v}">${ROTULO[v]}</span>` : "";
+  const appC = app => `<span class="app-c">${app === "99" ? "99" : "Uber"}</span>`;
   const ultima = ofertas[ofertas.length - 1] || historico.filter(x => x.app !== "manual").pop();
   if (ultima) {
     const lu = ultima.valor - ultima.km * custoKm(c), temPrint = capturas().has(String(ultima.ts));
     const tag = temPrint ? "button" : "div";
-    $("ultimaOferta").innerHTML = `<${tag} class="ultima card${temPrint ? " print" : ""}" ${temPrint ? `data-ts="${ultima.ts}" aria-label="Ver o print da última oferta"` : ""}>
-      ${selo(ultima.app)}<div class="meio"><b>${brl(ultima.valor)}</b> · ${dec(ultima.km, 1)} km · ${ultima.min} min
-      <small>Última oferta, ${haQuanto(ultima.ts)} · lucro <span class="nw">${menos(lu)}</span></small></div>
-      ${ultima.veredito ? `<span class="pilula ${ultima.veredito}">${ROTULO[ultima.veredito]}</span>` : ""}</${tag}>`;
+    $("ultimaOferta").innerHTML = `<div class="co-cab"><span>Última oferta · ${haQuanto(ultima.ts)}</span>${pil(ultima.veredito)}</div>
+      <${tag} class="co-linha${temPrint ? " print" : ""}" ${temPrint ? `type="button" data-ts="${ultima.ts}" aria-label="Ver o print da última oferta"` : ""}>
+      ${appC(ultima.app)}<span class="meio"><b>${brl(ultima.valor)}</b><small>${dec(ultima.km, 1)} km · ${ultima.min} min${temPrint ? " · ver print" : ""}</small></span>
+      <span class="fim"><small>Lucro</small><b class="nw">${menos(lu)}</b></span></${tag}>`;
   } else $("ultimaOferta").innerHTML = "";
 
   // Hoje: lucro, meta e números
   const meta = metaDiaria(c), pct = meta > 0 ? Math.min(100, fat / meta * 100) : 0, falta = meta - fat;
   const ml = +c.metaLucroDia || 0, pctL = ml > 0 ? Math.min(100, Math.max(0, lucro) / ml * 100) : 0, faltaL = ml - lucro;
   const dataHoje = new Date(diasAtras ? inicio : Date.now()).toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
-  const tile = (rot, v, sub) => `<div class="tile"><span>${rot}</span><b>${v}</b><small>${sub}</small></div>`;
+  const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const tile = (ic, rot, v, sub) => `<div class="card num"><div class="num-cab"><span class="num-ic">${svg(ic)}</span><span>${rot}</span></div><b>${v}</b><small>${sub}</small></div>`;
   $("metaDia").innerHTML = `
-    <div class="cab-card"><h3>${diasAtras === 1 ? "Ontem" : diasAtras ? "Dia" : turno ? "Seu turno" : "Hoje"}</h3>
+    <div class="lc-topo"><span>${diasAtras === 1 ? "Lucro de ontem" : diasAtras ? "Lucro do dia" : turno ? "Lucro do turno" : "Lucro de hoje"}</span>
       <div class="nav-dia"><button type="button" data-dia="1" aria-label="Dia anterior"${diasAtras >= 30 ? " disabled" : ""}>‹</button>
       <span class="data">${turno && !diasAtras ? "desde " + new Date(inicio).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : dataHoje}</span>
       <button type="button" data-dia="-1" aria-label="Dia seguinte"${diasAtras ? "" : " disabled"}>›</button></div></div>
-    <div class="lucro-hoje"><div><span>${diasAtras === 1 ? "Lucro de ontem" : diasAtras ? "Lucro do dia" : turno ? "Lucro do turno" : "Lucro de hoje"}</span><b class="${lucro < 0 ? "t-RUIM" : "t-BOA"}">${r0(lucro)}</b></div>
-      <div class="par"><div><span>Ganho bruto</span><b>${r0(fat)}</b></div><div><span>Custo das corridas</span><b>${r0(custos)}</b></div></div></div>
-    <div class="meta-l"><span>Pagar o dia</span><b>${r0(fat)} de ${r0(meta)}</b></div>
+    <b class="lc-valor${lucro < 0 ? " neg" : ""}">${r0(lucro)}</b>
+    <div class="lc-par"><div><span>Ganho bruto</span><b>${r0(fat)}</b></div><div><span>Custo das corridas</span><b>${r0(custos)}</b></div></div>
+    <div class="lc-meta"><span>Pagar o dia · ${Math.round(pct)}%</span><b>${r0(fat)} de ${r0(meta)}</b></div>
     <div class="barra-meta${falta <= 0 ? " ok" : ""}" role="progressbar" aria-label="Quanto do custo do dia já foi pago" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-    <p class="desc">${falta <= 0 ? `<b class="t-BOA">Dia pago!</b> Passou ${r0(-falta)} do custo do dia.` : `Seu dia custa ${r0(meta)}: ${r0(fixosDia(c))} do carro (parcela, seguro…) + ${r0(rodagemDia(c))} de ${eletrico(c) ? "energia" : "combustível"} e manutenção pra ${dec(c.kmPorDia, 0)} km. Faltam ${r0(falta)} de ganho pra pagar.`}</p>
-    ${ml > 0 ? `<div class="meta-l"><span>Sua meta de lucro</span><b>${r0(Math.max(0, lucro))} de ${r0(ml)}</b></div>
+    <p class="lc-rod">${falta <= 0 ? `<b>Dia pago!</b> Passou ${r0(-falta)} do custo do dia.` : `Seu dia custa ${r0(meta)}: ${r0(fixosDia(c))} do carro (parcela, seguro…) + ${r0(rodagemDia(c))} de ${eletrico(c) ? "energia" : "combustível"} e manutenção pra ${dec(c.kmPorDia, 0)} km. Faltam ${r0(falta)} de ganho pra pagar.`}</p>
+    ${ml > 0 ? `<div class="lc-meta"><span>Sua meta de lucro · ${Math.round(pctL)}%</span><b>${r0(Math.max(0, lucro))} de ${r0(ml)}</b></div>
     <div class="barra-meta${faltaL <= 0 ? " ok" : ""}" role="progressbar" aria-label="Meta de lucro do dia" aria-valuenow="${Math.round(pctL)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pctL}%"></i></div>
-    <p class="desc">${faltaL <= 0 ? `<b class="t-BOA">Meta de lucro batida!</b>` : `Faltam ${r0(faltaL)} de lucro pra sua meta.`}</p>` : ""}
-    <div class="tiles t2">
-      ${tile("Aceitas", `${aceitas.length} de ${ofertas.length}`, `${ofertas.length ? Math.round(aceitas.length / ofertas.length * 100) : 0}% das ofertas`)}
-      ${tile("R$ por km", kmB ? dec(vB / kmB) : "—", aceitas.length ? "média das aceitas" : "média das ofertas")}
-      ${tile("R$ por hora", minB ? dec(porHoraReal(vB, minB, base.length, c), 0) : "—", `com ${dec(espera(c), 0)} min de espera entre corridas`)}
-      ${tile("km rodados", `${dec(kmA, 0)} km`, `custo de ${r0(custos)}`)}
+    <p class="lc-rod">${faltaL <= 0 ? `<b>Meta de lucro batida!</b>` : `Faltam ${r0(faltaL)} de lucro pra sua meta.`}</p>` : ""}`;
+  $("numeros").innerHTML = `<div class="sec-cab"><h2>${turno && !diasAtras ? "Seu turno" : "Seu dia"} em números</h2></div>
+    <div class="nums-g">
+      ${tile('<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>', "Aceitas", `${aceitas.length} de ${ofertas.length}`, `${ofertas.length ? Math.round(aceitas.length / ofertas.length * 100) : 0}% das ofertas`)}
+      ${tile('<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>', "R$ por km", kmB ? dec(vB / kmB) : "—", aceitas.length ? "média das aceitas" : "média das ofertas")}
+      ${tile('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', "R$ por hora", minB ? dec(porHoraReal(vB, minB, base.length, c), 0) : "—", `com ${dec(espera(c), 0)} min de espera entre corridas`)}
+      ${tile('<path d="M5 17h14v-4.5L17.5 8a2 2 0 0 0-1.9-1.4H8.4A2 2 0 0 0 6.5 8L5 12.5z"/><circle cx="8.5" cy="17" r="1.6"/><circle cx="15.5" cy="17" r="1.6"/>', "km rodados", `${dec(kmA, 0)} km`, `custo de ${r0(custos)}`)}
     </div>${aceitas.length && !diasAtras ? `<button class="link conferir" id="btnConferir" type="button">Conferir com os ganhos da Uber e da 99 ›</button>` : ""}`;
   $("btnConferir") && ($("btnConferir").onclick = () => { abrir("rel"); setTimeout(() => $("relConf")?.scrollIntoView({ block: "start" }), 80); });
 
@@ -1130,13 +1132,12 @@ function renderInicio() {
   });
   const total = dias.reduce((s, d) => s + d.v, 0), media = total / 7, max = Math.max(1, ...dias.map(d => d.v));
   const melhorDia = dias.reduce((m, d, i) => d.v > dias[m].v ? i : m, 0);
-  $("semana").innerHTML = `<div class="cab-card"><h3>Lucro nos últimos 7 dias</h3><b class="roxo">${r0(total)}</b></div>` + (dias.some(d => d.n)
+  $("semana").innerHTML = `<div class="sec-cab"><h2>Últimos 7 dias</h2><span>${r0(total)}</span></div><div class="card">` + (dias.some(d => d.n)
     ? `<div class="grafico" role="img" aria-label="Lucro por dia: ${dias.map(d => `${d.rot} ${r0(d.v)}`).join(", ")}">
-        <i class="media" style="bottom:calc(22px + ${Math.max(0, media) / max} * (100% - 44px))"></i>
-        ${dias.map((d, i) => `<div class="col"><span>${Math.round(d.v)}</span><i class="${i === 6 ? "hoje" : i === melhorDia && d.v > 0 ? "melhor" : ""}" style="height:${Math.max(0, d.v) / max * 100}%"></i><small>${d.rot}</small></div>`).join("")}
+        ${dias.map((d, i) => `<div class="col${i === 6 ? " hoje" : ""}"><span>${Math.round(d.v)}</span><i style="height:${Math.max(0, d.v) / max * 100}%"></i><small>${d.rot}</small></div>`).join("")}
       </div>
-      <div class="graf-leg"><span><i class="tracejado"></i>média de ${r0(media)} por dia</span>${dias[melhorDia].v > 0 ? `<span><i class="amarelo"></i>melhor dia: ${dias[melhorDia].rot}</span>` : ""}</div>`
-    : `<p class="desc">Quando você aceitar corridas, o lucro de cada dia aparece aqui.</p>`);
+      <p class="graf-leg">Média de ${r0(media)} por dia${dias[melhorDia].v > 0 ? ` · melhor dia: ${dias[melhorDia].rot}` : ""}</p>`
+    : `<p class="desc">Quando você aceitar corridas, o lucro de cada dia aparece aqui.</p>`) + `</div>`;
 
   // Uber e 99 hoje
   const apps = [["uber", c.appUber], ["99", c.app99]].filter(([, on]) => on).map(([app]) => {
@@ -1147,20 +1148,20 @@ function renderInicio() {
   const ambos = apps.length === 2 && apps.every(a => a.porKm > 0) && apps[0].porKm !== apps[1].porKm;
   const lider = ambos ? apps.reduce((m, a) => a.porKm > m.porKm ? a : m).app : null;
   $("porApp").hidden = !ofertas.length;
-  $("porApp").innerHTML = `<div class="cab-card"><h3>Uber e 99 ${diasAtras === 1 ? "ontem" : diasAtras ? "no dia" : "hoje"}</h3><span class="sub-cab">barra = ofertas aceitas</span></div>` + apps.map(a => `
-    <div class="app-l">${selo(a.app)}<span class="info">${a.of} ${a.of === 1 ? "oferta" : "ofertas"} · ${a.ac} ${a.ac === 1 ? "aceita" : "aceitas"}${a.app === lider ? ' <em class="rende">rende mais</em>' : ""}</span>
+  $("porApp").innerHTML = `<div class="sec-cab"><h2>Uber e 99 ${diasAtras === 1 ? "ontem" : diasAtras ? "no dia" : "hoje"}</h2><span>barra = aceitas</span></div><div class="card">` + apps.map(a => `
+    <div class="app-l">${appC(a.app)}<span class="info">${a.of} ${a.of === 1 ? "oferta" : "ofertas"} · ${a.ac} ${a.ac === 1 ? "aceita" : "aceitas"}${a.app === lider ? " · <b>rende mais</b>" : ""}</span>
       <b>${a.porKm ? brl(a.porKm) : "—"}<small>/km</small></b></div>
-    <div class="barra-app"><i style="width:${a.of ? a.ac / a.of * 100 : 0}%"></i></div>`).join("");
+    <div class="barra-app"><i style="width:${a.of ? a.ac / a.of * 100 : 0}%"></i></div>`).join("") + `</div>`;
 
   // Melhor corrida de hoje (das aceitas, a de maior lucro)
   const melhor = aceitas.reduce((m, x) => !m || x.valor - x.km * custoKm(c) > m.valor - m.km * custoKm(c) ? x : m, null);
   if (melhor) {
     const lm = melhor.valor - melhor.km * custoKm(c);
-    $("melhor").innerHTML = `<div class="card melhor"><span class="ico-c ouro">${ico("trofeu")}</span>
-      <div class="meio"><span class="eyebrow">Melhor corrida ${diasAtras === 1 ? "de ontem" : diasAtras ? "do dia" : "de hoje"}</span><b>${brl(melhor.valor)} ${selo(melhor.app)}</b>
-        <small>${brl(melhor.km ? melhor.valor / melhor.km : 0)}/km · lucro <span class="nw">${menos(lm)}</span> (${melhor.valor ? Math.round(lm / melhor.valor * 100) : 0}%)</small></div>
-      ${melhor.veredito ? `<span class="pilula ${melhor.veredito}">${ROTULO[melhor.veredito]}</span>` : ""}</div>`;
+    $("melhor").innerHTML = `<div class="co-cab"><span>Melhor ${diasAtras === 1 ? "de ontem" : diasAtras ? "do dia" : "de hoje"}</span>${pil(melhor.veredito)}</div>
+      <div class="co-linha">${appC(melhor.app)}<span class="meio"><b>${brl(melhor.valor)}</b><small>${brl(melhor.km ? melhor.valor / melhor.km : 0)}/km · ${melhor.valor ? Math.round(lm / melhor.valor * 100) : 0}%</small></span>
+      <span class="fim"><small>Lucro</small><b class="nw">${menos(lm)}</b></span></div>`;
   } else $("melhor").innerHTML = "";
+  $("corridas").hidden = !ultima && !melhor;
 
   // O que o Bizu poupou: corridas vermelhas que o motorista deixou passar
   const ruins = ofertas.filter(x => x.veredito === "RUIM" && x.status !== "aceita");
@@ -1192,17 +1193,18 @@ function renderConexao() {
   $("soLeInicio").hidden = false; $("checkHome").innerHTML = "";
   if (!Android) {
     el.innerHTML = `<div class="hero web"><span class="eyebrow">Modo calculadora</span><h2>O palpite certo antes de aceitar</h2>
-      <p>Calcule em segundos se a chamada dá lucro ou é furada. No navegador o app não lê as ofertas: para ler a Uber e o 99 sozinho, use o app Android.</p>
-      <img class="masc" src="img/ativo.webp" alt=""></div>`;
+      <p>Calcule em segundos se a chamada dá lucro ou é furada. No navegador o app não lê as ofertas: para ler a Uber e o 99 sozinho, use o app Android.</p></div>`;
     return;
   }
   const estado = Android.estadoServico(), pausado = estado === "on" && Android.pausado && Android.pausado();
-  const apps = [["uber", crit.appUber], ["99", crit.app99]].filter(([, on]) => on).map(([a]) => selo(a)).join("");
+  const apps = [["Uber", crit.appUber], ["99", crit.app99]].filter(([, on]) => on).map(([a]) => a).join(" e ");
+  const icPausa = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.2" height="14" rx="1"/><rect x="13.8" y="5" width="3.2" height="14" rx="1"/></svg>';
+  const icPlay = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
   if (estado === "on") {
     $("soLeInicio").hidden = true;
     el.innerHTML = pausado
-      ? `<div class="barra-status pausa"><span class="pulso" aria-hidden="true"></span><span class="txt"><b>Leitura pausada</b><small>Sem cartão e sem voz até você continuar (ou até amanhã).</small></span><button class="pausar" id="btnPausa">Continuar</button></div>`
-      : `<div class="barra-status on"><span class="pulso" aria-hidden="true"></span><span class="txt"><b>Lendo ofertas</b>${apps}</span><button class="pausar" id="btnPausa">Pausar</button></div>` +
+      ? `<div class="barra-status pausa"><span class="pulso" aria-hidden="true"></span><span class="txt"><b>Leitura pausada</b><small>Sem cartão e sem voz até você continuar (ou até amanhã).</small></span><button class="pausar" id="btnPausa">${icPlay}Continuar</button></div>`
+      : `<div class="barra-status on"><span class="pulso" aria-hidden="true"></span><span class="txt"><b>Lendo ofertas</b>${apps ? `<small>${apps}</small>` : ""}</span><button class="pausar" id="btnPausa">${icPausa}Pausar</button></div>` +
         (Android.bateriaLiberada() ? "" : `<button class="dica" id="dicaBateria">${ico("bateria")}<span><b>Libere a bateria</b> para o celular não desligar o leitor no meio do dia.</span></button>`) +
         (porGravacao() && !Android.podeSobrepor() ? `<button class="dica" id="dicaSobrepor">${ico("alerta")}<span><b>O cartão não está aparecendo.</b> Toque e permita mostrar por cima da Uber e da 99.</span></button>` : "") +
         (feitos.custos ? "" : `<button class="dica roxa" id="dicaCustos">${ico("info")}<span><b>Responda 5 perguntas</b> sobre o seu carro para o lucro sair certo. Leva 1 minuto.</span></button>`);
@@ -1212,8 +1214,7 @@ function renderConexao() {
     el.innerHTML = `<div class="hero escuro"><span class="eyebrow">${travado ? "A leitura travou" : "Preciso da sua ajuda"}</span>
       <h2>${travado ? "Levei um susto! Me religa?" : "Estou dormindo. Ligue a leitura!"}</h2>
       <p>${travado ? "Isso acontece às vezes depois de atualizar. Desligue e ligue o Bizu em Acessibilidade." : IOS ? "Toque em Ligar leitura e depois em Iniciar transmissão. Sem ela eu não vejo as ofertas da Uber e do 99." : "Sem ela eu não vejo as ofertas da Uber e do 99."}</p>
-      <div class="hero-acoes"><button class="acao" id="btnLigar">${travado ? "Religar leitura" : "Ligar leitura"}</button></div>
-      <img class="masc" src="img/${travado ? "susto" : "dormindo"}.webp" alt=""></div>`;
+      <div class="hero-acoes"><button class="acao" id="btnLigar">${travado ? "Religar leitura" : "Ligar leitura"}</button></div></div>`;
     $("btnLigar").onclick = () => mostrarGuia(travado);
     renderCheckHome();
   }

@@ -4,8 +4,8 @@
   "description": "O palpite certo antes de aceitar a corrida. Calcule em segundos se a chamada realmente dá lucro ou se é furada.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#F4F4F7",
-  "theme_color": "#F4F4F7",
+  "background_color": "#F4F3EF",
+  "theme_color": "#F4F3EF",
   "id": "./",
   "scope": "./",
   "icons": [

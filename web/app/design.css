@@ -1,0 +1,243 @@
+/* Bizu — novo design (etapa 1): cores, fonte, cartões de vidro, menu de baixo e Início.
+   Carrega depois de telas.css; claro e escuro seguem o celular (prefers-color-scheme). */
+
+/* ---------- Fonte (dentro do app, funciona sem internet) ---------- */
+@font-face { font-family:"Plus Jakarta Sans"; font-style:normal; font-weight:500; font-display:swap; src:url(fontes/plus-jakarta-sans-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family:"Plus Jakarta Sans"; font-style:normal; font-weight:600; font-display:swap; src:url(fontes/plus-jakarta-sans-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family:"Plus Jakarta Sans"; font-style:normal; font-weight:700; font-display:swap; src:url(fontes/plus-jakarta-sans-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family:"Plus Jakarta Sans"; font-style:normal; font-weight:800; font-display:swap; src:url(fontes/plus-jakarta-sans-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family:"Plus Jakarta Sans"; font-style:normal; font-weight:900; font-display:swap; src:url(fontes/plus-jakarta-sans-latin-800-normal.woff2) format("woff2"); }
+
+/* ---------- Cores ---------- */
+:root {
+  --bg:#F4F3EF; --card:#FFFFFF; --txt:#0B0B10; --sub:#3B3A46; --line:#E4E2DB; --campo:#F5F4F0;
+  --roxo:#6C1BFF; --roxo2:#E9E4FF; --roxo3:#4A12C8; --lilas:#F5F4F0; --caixa:#F5F4F0;
+  --limao:#B6FF2E; --verde:#B6FF2E; --amarelo:#FFAE00; --ouro:#FFAE00; --vermelho:#F03E4E;
+  --verde-t:#3D6B00; --amarelo-t:#7A4E00; --vermelho-t:#C4162A;
+  --acao:#6C1BFF; --acao-txt:#FFFFFF; --icone:#6C1BFF; --barra:#ABA3CF; --hoje:#6C1BFF;
+  --vidro:linear-gradient(155deg,rgba(255,255,255,.88),rgba(255,255,255,.56));
+  --vidro-sombra:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.7),0 10px 28px rgba(40,20,90,.10);
+  --sombra:0 10px 28px rgba(40,20,90,.10);
+  --lucro-bg:linear-gradient(150deg,#6C1BFF,#3A0CA3);
+  --fundo:radial-gradient(520px 420px at 0% 18%,rgba(108,27,255,.16),transparent 70%),radial-gradient(460px 420px at 108% 62%,rgba(108,27,255,.11),transparent 70%),radial-gradient(360px 300px at 20% 104%,rgba(182,255,46,.16),transparent 70%);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:#0B0B10; --card:#16161F; --txt:#F7F7F2; --sub:#D6D5E2; --line:#2A2A38; --campo:#1F1F2B;
+    --roxo2:#221C38; --roxo3:#B9A2FF; --lilas:#1F1F2B; --caixa:#1F1F2B;
+    --verde-t:#B6FF2E; --amarelo-t:#FFC34D; --vermelho-t:#FF8C96;
+    --acao:#B6FF2E; --acao-txt:#0B0B10; --icone:#B9A2FF; --barra:#6F6796; --hoje:#B6FF2E;
+    --vidro:linear-gradient(155deg,rgba(255,255,255,.13),rgba(255,255,255,.045) 55%,rgba(255,255,255,.075));
+    --vidro-sombra:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.07),0 10px 28px rgba(0,0,0,.28);
+    --sombra:none;
+    --lucro-bg:linear-gradient(150deg,#2B0F6B,#16161F 75%);
+    --fundo:radial-gradient(520px 420px at 0% 18%,rgba(108,27,255,.34),transparent 70%),radial-gradient(460px 420px at 108% 62%,rgba(108,27,255,.24),transparent 70%),radial-gradient(360px 300px at 20% 104%,rgba(182,255,46,.08),transparent 70%);
+  }
+}
+
+/* ---------- Base ---------- */
+body { font-family:"Plus Jakarta Sans", system-ui, -apple-system, Roboto, sans-serif; font-weight:500; background:var(--fundo), var(--bg); color:var(--txt); padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
+button, input, select, textarea { font-family:inherit; }
+section { padding:0 16px 12px; }
+
+/* Cabeçalho */
+header { padding:calc(22px + env(safe-area-inset-top)) 20px 14px; }
+header .marca { gap:8px; }
+header .marca img { width:auto; height:32px; border-radius:0; }
+header .marca h1 { font-size:24px; font-weight:800; letter-spacing:-1px; }
+.titulo-aba { font-size:30px; letter-spacing:-1px; }
+#status { border-radius:12px; }
+
+/* Cartões de vidro */
+.card, .corrida, .kpi, .oferta, .barra-status { background:var(--vidro); border:0; box-shadow:var(--vidro-sombra); }
+.card { border-radius:20px; padding:16px; margin-bottom:12px; }
+.card h3 { font-size:17px; font-weight:800; }
+.desc, .card .desc { color:var(--sub); }
+
+/* Botões */
+.btn { border-radius:16px; min-height:54px; padding:15px 16px; font-size:16px; font-weight:800; background:var(--acao); color:var(--acao-txt); }
+.btn.principal { display:block; margin:18px 0 20px; }
+.btn.sec { background:var(--roxo2); color:var(--roxo3); }
+.btn.contorno { background:transparent; color:var(--roxo3); border:2px solid var(--roxo); }
+.btn.amarelo { background:var(--amarelo); color:#2B2000; }
+.seg button.sel, .icones.seg button.sel, .icones button.sel, .periodos button.sel, .chips-cat button.sel { background:var(--roxo); border-color:var(--roxo); color:#fff; box-shadow:none; }
+.sw input:checked { background:var(--roxo); }
+button.link { color:var(--roxo3); }
+
+/* Veredito: sempre com a palavra escrita */
+.pilula { padding:4px 12px; border-radius:10px; font-size:13.5px; font-weight:800; }
+.pilula.BOA { background:var(--limao); color:#0B0B10; }
+.pilula.MEDIA { background:var(--amarelo); color:#2B2000; }
+.pilula.RUIM { background:var(--vermelho); color:#fff; }
+.eyebrow { color:var(--roxo3); }
+.cartao-bizu .faixa-bizu.BOA { background:var(--limao); color:#0B0B10; }
+.cartao-bizu .faixa-bizu.RUIM { background:var(--vermelho); }
+.cartao-bizu { background:var(--vidro); border:0; box-shadow:var(--vidro-sombra); }
+
+/* Aviso do teste / assinatura */
+#bannerAss { border-radius:14px; padding:10px 14px; margin:0 0 12px; background:var(--roxo2); color:#2C1670; font-size:14.5px; font-weight:800; }
+#bannerAss b { font-weight:800; }
+#bannerAss .ver { text-decoration:underline; text-underline-offset:3px; } #bannerAss .ver::after { content:""; }
+#bannerAss.alerta { background:#FFE3E6; color:#8E0F1E; }
+
+/* ---------- Início ---------- */
+/* Status da leitura */
+.barra-status { border-radius:20px; padding:12px 14px; margin-bottom:12px; gap:12px; }
+.barra-status .txt { flex-direction:column; align-items:flex-start; gap:1px; flex-wrap:nowrap; }
+.barra-status .txt b { font-size:15px; font-weight:800; }
+.barra-status .txt small { flex-basis:auto; font-size:13.5px; font-weight:500; color:var(--sub); }
+.barra-status .pulso { width:10px; height:10px; margin:0 4px; background:var(--roxo); box-shadow:0 0 0 5px rgba(108,27,255,.15); animation:none; }
+.barra-status.pausa .pulso { background:#8E8C9C; box-shadow:0 0 0 5px rgba(142,140,156,.18); }
+.barra-status .pausar { display:inline-flex; align-items:center; gap:8px; height:44px; padding:0 16px; border:0; border-radius:12px; background:var(--caixa); color:var(--txt); font-size:15px; font-weight:800; }
+.barra-status .pausar svg { width:14px; height:14px; }
+.dica { border-radius:16px; background:#FFF1D6; color:#5C3B00; }
+.dica.roxa { background:var(--roxo2); color:var(--roxo3); }
+
+/* Cartão de conexão desligada / modo calculadora (sem mascote) */
+.hero { min-height:0; border-radius:24px; padding:20px; background:var(--lucro-bg); color:#F7F7F2; }
+.hero.escuro, .hero.on, .hero.off, .hero.travado, .hero.web, .hero.pausa { background:var(--lucro-bg); }
+.hero::after { display:none; }
+.hero h2, .hero p, .hero > p, .hero .linha, .hero .chips, .hero .hero-acoes, .hero .link { max-width:none; }
+.hero h2 { font-size:24px; line-height:1.15; }
+.hero p { font-size:14.5px; opacity:.9; }
+.hero .eyebrow { color:var(--limao); }
+.hero .acao { width:100%; min-height:54px; border-radius:16px; background:var(--limao); color:#0B0B10; font-weight:800; }
+.hero .par span { opacity:.85; font-size:13.5px; } .hero .par b { font-size:22px; }
+
+/* Lucro de hoje */
+.lucro-card { border-radius:24px; padding:20px; margin-bottom:4px; background:var(--lucro-bg); color:#F7F7F2; }
+.lc-topo { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:14.5px; font-weight:700; }
+.lucro-card .nav-dia { gap:4px; }
+.lucro-card .nav-dia .data { font-size:14.5px; font-weight:700; white-space:nowrap; }
+.lucro-card .nav-dia button { width:30px; height:30px; background:rgba(255,255,255,.1); color:#F7F7F2; font-size:19px; }
+.lc-valor { display:block; margin-top:4px; font-size:64px; font-weight:800; line-height:1.15; letter-spacing:-3px; color:var(--limao); white-space:nowrap; }
+.lc-valor.neg { color:#FF8C96; }
+.lc-par { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+.lc-par > div { background:rgba(255,255,255,.1); border-radius:12px; padding:10px 12px; min-width:0; }
+.lc-par span { display:block; font-size:13px; font-weight:700; }
+.lc-par b { display:block; font-size:19px; font-weight:800; white-space:nowrap; }
+.lc-meta { display:flex; justify-content:space-between; gap:8px; margin-top:16px; font-size:14.5px; font-weight:800; }
+.lc-meta b { white-space:nowrap; }
+.lucro-card .barra-meta { height:10px; border-radius:5px; margin:8px 0 0; background:rgba(255,255,255,.18); }
+.lucro-card .barra-meta i, .lucro-card .barra-meta.ok i { border-radius:5px; background:var(--limao); }
+.lc-rod { margin:8px 0 0; font-size:13.5px; line-height:1.4; color:#E9E4FF; }
+.lc-rod b { color:var(--limao); }
+
+/* Títulos de seção */
+.sec-cab { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:22px 4px 10px; }
+.sec-cab h2 { margin:0; font-size:17px; font-weight:800; letter-spacing:-.2px; }
+.sec-cab span { font-size:13.5px; font-weight:700; color:var(--sub); white-space:nowrap; }
+
+/* Seu dia em números */
+.nums-g { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+.card.num { margin:0; padding:14px; min-width:0; }
+.num-cab { display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; color:var(--sub); }
+.num-ic { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; flex:none; background:var(--caixa); color:var(--icone); }
+.num-ic svg { width:17px; height:17px; }
+.card.num > b { display:block; margin-top:8px; font-size:26px; font-weight:800; letter-spacing:-.8px; line-height:1.2; white-space:nowrap; }
+.card.num > small { display:block; font-size:13.5px; color:var(--sub); line-height:1.3; }
+#numeros .link.conferir { margin:12px auto 0; }
+
+/* Corridas: última oferta e melhor do dia */
+.card.corridas { display:flex; flex-direction:column; padding:16px; }
+#ultimaOferta:not(:empty) + #melhor:not(:empty) { border-top:1px solid var(--line); margin-top:14px; padding-top:14px; }
+.co-cab { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:26px; font-size:13.5px; font-weight:700; color:var(--sub); }
+.co-linha { display:flex; align-items:center; gap:12px; width:100%; margin-top:10px; padding:0; border:0; background:none; text-align:left; font:inherit; color:var(--txt); }
+button.co-linha { cursor:pointer; }
+.co-linha.print { display:flex; gap:12px; }
+.app-c { width:44px; height:44px; border-radius:12px; display:grid; place-items:center; flex:none; background:var(--caixa); color:var(--txt); font-size:14.5px; font-weight:800; }
+.co-linha .meio { flex:1; min-width:0; display:flex; flex-direction:column; }
+.co-linha .meio b { font-size:20px; font-weight:800; white-space:nowrap; }
+.co-linha .meio small { font-size:13.5px; color:var(--sub); }
+.co-linha .fim { display:flex; flex-direction:column; align-items:flex-end; }
+.co-linha .fim small { font-size:13px; font-weight:700; color:var(--sub); }
+.co-linha .fim b { font-size:16px; font-weight:800; }
+
+/* Últimos 7 dias */
+.grafico { height:130px; gap:8px; padding:0; }
+.grafico .col { gap:6px; }
+.grafico .col span { font-size:13px; font-weight:800; color:var(--sub); }
+.grafico .col i { max-width:none; border-radius:7px; background:var(--barra); }
+.grafico .col small { font-size:13px; font-weight:500; color:var(--sub); }
+.grafico .col.hoje span { color:var(--txt); }
+.grafico .col.hoje i { background:var(--hoje); }
+.graf-leg { display:block; margin:10px 0 0; font-size:13.5px; color:var(--sub); }
+
+/* Uber e 99 hoje */
+.app-l { gap:10px; margin-top:0; }
+.barra-app + .app-l { margin-top:16px; }
+.app-l .app-c { width:44px; height:auto; padding:4px 0; border-radius:9px; font-size:13.5px; }
+.app-l .info { font-size:13.5px; font-weight:500; color:var(--sub); line-height:1.3; }
+.app-l .info b { font-size:inherit; font-weight:800; color:var(--txt); white-space:normal; }
+.app-l > b { font-size:18px; font-weight:800; } .app-l > b small { font-size:13.5px; font-weight:700; color:var(--txt); }
+.barra-app { height:6px; border-radius:3px; margin-top:10px; background:var(--caixa); }
+.barra-app i { border-radius:3px; background:var(--icone); }
+
+/* Poupou, medidor, meta de corridas, estudo, alerta do carro */
+.card.melhor { align-items:flex-start; }
+.ico-c { width:40px; height:40px; border-radius:12px; background:var(--caixa); color:var(--icone); }
+.ico-c .ico-l { width:22px; height:22px; }
+.ico-c.verde, .ico-c.ouro { background:var(--caixa); color:var(--icone); }
+.card.melhor .eyebrow { color:var(--roxo3); font-size:12px; letter-spacing:1px; }
+.card.melhor .meio b { font-size:20px; }
+.meta-num small { color:var(--sub); }
+.barra-meta { height:10px; border-radius:5px; background:var(--caixa); }
+.barra-meta i { border-radius:5px; background:var(--roxo); }
+.barra-meta.ok i { background:var(--limao); }
+.alerta-carro { background:#FFF1D6; border:1.5px solid var(--amarelo); color:#2B2000; border-radius:20px; box-shadow:none; }
+.alerta-carro .ac-l .ico-l { color:#7A4E00; }
+.alerta-carro::after { color:#4A12C8; }
+.so-le { border-radius:20px; background:var(--roxo2); }
+.so-le p { color:var(--roxo3); }
+.so-le .ico-c { background:var(--card); color:var(--roxo); }
+.como-soa .ico-c { width:52px; height:52px; border-radius:16px; }
+
+/* Histórico vazio (ícone no lugar do mascote) */
+.vazio-ic { display:inline-grid; place-items:center; width:76px; height:76px; border-radius:22px; background:var(--vidro); box-shadow:var(--vidro-sombra); color:var(--icone); }
+.vazio-ic svg { width:34px; height:34px; }
+
+/* Topo das janelas de conta e assinatura (ícone no lugar do mascote) */
+#ass .topo, #cta .topo { background:linear-gradient(150deg,#6C1BFF,#3A0CA3); }
+#ass .topo.escuro { background:linear-gradient(150deg,#2B0F6B,#16161F 80%); }
+#ass .topo-ic, #cta .topo-ic { position:absolute; left:50%; top:55%; width:112px; height:112px; margin:-56px 0 0 -56px; border-radius:32px; display:grid; place-items:center; color:#fff;
+  background:rgba(255,255,255,.14); box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.12); }
+#ass .topo-ic svg, #cta .topo-ic svg { width:56px; height:56px; }
+#cta .topo-ic.logo img { width:58px; height:auto; }
+#cta .topo.curto .topo-ic { width:84px; height:84px; margin:-42px 0 0 -42px; border-radius:26px; }
+#cta .topo.curto .topo-ic svg { width:42px; height:42px; } #cta .topo.curto .topo-ic.logo img { width:44px; }
+#ass .topo .etq { z-index:2; }
+#onb .topo { background:linear-gradient(150deg,#6C1BFF,#3A0CA3); }
+#onb .prox { background:#6C1BFF; color:#fff; border-radius:16px; }
+#onb .prox.fim { background:#B6FF2E; color:#0B0B10; }
+
+/* ---------- Menu de baixo ---------- */
+nav { z-index:5; border-top:1px solid var(--line); background:rgba(244,243,239,.82); -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%); }
+nav a { min-height:60px; justify-content:center; gap:4px; padding:8px 0; font-size:13px; font-weight:800; color:var(--sub); }
+nav a svg { width:20px; height:20px; }
+nav a.ativo { color:var(--roxo); }
+nav a.ativo svg { width:20px; height:20px; padding:0; border-radius:0; background:none; }
+#aviso { bottom:calc(84px + env(safe-area-inset-bottom)); }
+
+/* ---------- Modo escuro: o que não sai só das variáveis ---------- */
+@media (prefers-color-scheme: dark) {
+  #bannerAss { color:#E9E4FF; }
+  #bannerAss.alerta { background:#3A1519; color:#FF8C96; }
+  .barra-status .pulso { background:var(--limao); box-shadow:0 0 0 5px rgba(182,255,46,.18); }
+  .dica { background:#33270A; color:#FFD27A; }
+  .fala { background:#243310; } .fala p { color:#DDFFA6; }
+  .fala.alerta { background:#33270A; } .fala.alerta p { color:#FFD27A; }
+  .alerta-km { background:#33270A; color:#FFD27A; } .alerta-km b { color:#F7F7F2; }
+  .alerta-carro { background:#33270A; color:#F7F7F2; } .alerta-carro .ac-l .ico-l { color:#FFC34D; } .alerta-carro::after { color:#B9A2FF; }
+  nav { background:rgba(11,11,16,.78); }
+  nav a.ativo { color:#B9A2FF; }
+  .seg button, .icones.seg button, .chips-cat button, .tri button { color:#D6D5E2; }
+  .cab .voltar, .cab .voltar-sub { background:var(--caixa); color:#B9A2FF; }
+}
+
+/* Computador: logo nova no menu lateral */
+@media (min-width: 900px) {
+  nav { background:var(--card); -webkit-backdrop-filter:none; backdrop-filter:none; }
+  nav::before { content:"bizu"; padding-left:36px; background-size:26px auto; letter-spacing:-1px; }
+  nav a { min-height:0; justify-content:flex-start; }
+  #aviso { bottom:32px; }
+}
