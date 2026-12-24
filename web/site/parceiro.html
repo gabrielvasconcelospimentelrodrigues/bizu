@@ -231,7 +231,7 @@ function cartaz(link, cupom) {
     const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0);
     const q = qrcode(0, "M"); q.addData(link); q.make(); const n = q.getModuleCount(), px = Math.floor(500 / n), lado = n * px, x0 = 72 + (560 - lado) / 2, y0 = 712 + (560 - lado) / 2;
     g.fillStyle = "#0B0B10"; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x0 + x * px, y0 + y * px, px, px);
-    g.fillStyle = "#FFF1D6"; g.textAlign = "center"; g.textBaseline = "middle"; let t = 52;
+    g.fillStyle = "#B6FF2E"; g.textAlign = "center"; g.textBaseline = "middle"; let t = 52;
     do { g.font = `800 ${t}px "Plus Jakarta Sans", sans-serif`; t -= 2; } while (g.measureText(cupom).width > 380 && t > 20);
     g.fillText(cupom, 682 + 210, 1119 + 47);
     c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `cartaz-bizu-${cupom}.png`; a.click(); }, "image/png");

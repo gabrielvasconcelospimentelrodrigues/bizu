@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<style>
+@font-face { font-family:"Plus Jakarta Sans"; font-weight:500; src:url(../../web/site/fontes/plus-jakarta-sans-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family:"Plus Jakarta Sans"; font-weight:600; src:url(../../web/site/fontes/plus-jakarta-sans-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family:"Plus Jakarta Sans"; font-weight:700; src:url(../../web/site/fontes/plus-jakarta-sans-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family:"Plus Jakarta Sans"; font-weight:800; src:url(../../web/site/fontes/plus-jakarta-sans-latin-800-normal.woff2) format("woff2"); }
+* { box-sizing: border-box; margin: 0; }
+body { width: var(--w); height: var(--h); overflow: hidden; font-family: "Plus Jakarta Sans", sans-serif; color: #fff;
+  background: radial-gradient(90% 60% at 85% 5%, rgba(160,68,240,.9) 0%, transparent 60%), linear-gradient(165deg, #6C1BFF 0%, #3A0CA3 65%, #1A0650 100%); position: relative; }
+.pad { position: absolute; inset: 0; padding: 72px; display: flex; flex-direction: column; }
+.marca { display: flex; align-items: center; gap: 16px; font: 800 54px "Plus Jakarta Sans"; letter-spacing: -1px; }
+.marca img { height: 56px; width: auto; background: #0B0B10; padding: 12px 14px; border-radius: 22px; }
+.topo { display: flex; justify-content: space-between; align-items: center; min-height: 110px; }
+.espaco-logo { width: 300px; height: 110px; }   /* espaço livre para o logo do parceiro */
+h1 { font: 800 92px/1.0 "Plus Jakarta Sans"; letter-spacing: -2.5px; margin-top: 40px; }
+h1 em { font-style: normal; color: #B6FF2E; }
+.sub { font-size: 34px; line-height: 1.35; color: #E9E4FF; margin-top: 22px; font-weight: 600; }
+.cartao { position: absolute; filter: drop-shadow(0 40px 60px rgba(0,0,0,.4)); }
+.precos { display: grid; gap: 16px; margin-top: auto; }
+.p { background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.18); border-radius: 28px; padding: 20px 28px; display: flex; justify-content: space-between; align-items: center; }
+.p b { font: 800 50px "Plus Jakarta Sans"; white-space: nowrap; letter-spacing: -1px; } .p small { white-space: nowrap; } .p small { font-size: 26px; color: #E3D6FF; font-weight: 700; }
+.p.dest { background: #B6FF2E; color: #0B0B10; border-color: #B6FF2E; } .p.dest small { color: #24310A; }
+.selo { background: #0B0B10; color: #B6FF2E; font: 800 20px "Plus Jakarta Sans"; border-radius: 16px; padding: 6px 14px; }
+.rodape { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 30px; font-size: 26px; color: #D6D5E2; font-weight: 600; }
+.cta { background: #B6FF2E; color: #0B0B10; font: 800 38px "Plus Jakarta Sans"; padding: 24px 40px; border-radius: 60px; display: inline-block; }
+.legal { font-size: 19px; color: #CFC6F5; margin-top: 18px; font-weight: 500; }
+.grande { font: 800 260px/0.85 "Plus Jakarta Sans"; color: #B6FF2E; letter-spacing: -8px; }
+.cupom { display: inline-block; border: 4px dashed #B6FF2E; color: #B6FF2E; border-radius: 26px; padding: 14px 30px; font: 800 52px "Plus Jakarta Sans"; letter-spacing: 2px; }
+.qr { background: #fff; border-radius: 36px; }
+.ok { display:inline-grid; place-items:center; width:52px; height:52px; border-radius:50%; background:#B6FF2E; color:#0B0B10; font-style:normal; font-size:30px; margin-right:18px; vertical-align:middle; }
+.vinho { color: #B6FF2E; }
+</style></head>
+<body>
+<div class="pad" id="conteudo"></div>
+<script>
+const k = new URLSearchParams(location.search).get("k");
+const T = {
+  "post-planos": [1080, 1350, `
+    <div class="topo"><div class="marca"><img src="../../web/site/img/logo.webp" alt="">bizu</div><div class="espaco-logo"></div></div>
+    <h1>Essa corrida<br>dá <em>lucro</em>?</h1>
+    <p class="sub" style="max-width:520px">O Bizu lê a oferta da Uber e do 99, desconta o seu custo e responde em segundos.</p>
+    <img class="cartao" src="../../web/site/img/cartao-verde.webp" style="width:400px;right:44px;top:250px;transform:rotate(4deg)">
+    <div class="precos" style="max-width:540px">
+      <div class="p"><small>Mensal</small><b>R$ 19,90</b></div>
+      <div class="p"><small>6 meses</small><b>R$ 79,90</b></div>
+      <div class="p dest"><small>Anual <span class="selo">melhor preço</span></small><b>R$ 129,90</b></div>
+    </div>
+    <div class="rodape"><span>7 dias grátis · Android e iPhone<br><b style="color:#fff">bizu.site</b></span><span>R$ 0,67 por dia no mensal</span></div>
+    <p class="legal">App independente, sem ligação com a Uber ou o 99. O Bizu só lê e avisa: quem decide é você.</p>`],
+  "story-planos": [1080, 1920, `
+    <div class="topo"><div class="marca"><img src="../../web/site/img/logo.webp" alt="">bizu</div><div class="espaco-logo"></div></div>
+    <h1 style="font-size:110px;margin-top:70px">Essa corrida<br>dá <em>lucro</em>?</h1>
+    <p class="sub">O Bizu lê a oferta da Uber e do 99, desconta o seu custo e mostra o semáforo antes de você aceitar.</p>
+    <img class="cartao" src="../../web/site/img/cartao-verde.webp" style="width:390px;left:345px;top:590px;transform:rotate(-3deg)">
+    <div class="precos">
+      <div class="p"><small>Mensal</small><b>R$ 19,90</b></div>
+      <div class="p"><small>6 meses</small><b>R$ 79,90</b></div>
+      <div class="p dest"><small>Anual <span class="selo">melhor preço</span></small><b>R$ 129,90</b></div>
+    </div>
+    <div style="text-align:center;margin-top:34px"><span class="cta">Teste 7 dias grátis</span><p class="sub" style="margin-top:16px;font-size:30px">bizu.site · Android e iPhone</p></div>
+    <p class="legal" style="text-align:center;margin-bottom:60px">App independente, sem ligação com a Uber ou o 99. O Bizu só lê e avisa.</p>`],
+  "post-parceiro": [1080, 1350, `
+    <div class="topo"><div class="marca"><img src="../../web/site/img/logo.webp" alt="">bizu</div><div class="espaco-logo"></div></div>
+    <p class="sub" style="margin-top:46px;font-size:36px;color:#B6FF2E;font-weight:800">CONVITE DE PARCEIRO</p>
+    <div class="grande" style="margin-top:16px">30</div>
+    <h1 style="margin-top:6px;font-size:84px">dias grátis<br>no Bizu</h1>
+    <p class="sub" style="max-width:540px">Saiba se a corrida dá lucro antes de aceitar. Com o cupom do seu grupo.</p>
+    <img class="cartao" src="../../web/site/img/cartao-verde.webp" style="width:430px;right:46px;top:330px;transform:rotate(5deg)">
+    <div style="margin-top:auto">
+      <p class="sub" style="font-size:30px;margin:0 0 14px">Depois do teste, preço exclusivo no Pix:</p>
+      <div style="display:flex;gap:16px"><div class="p" style="flex:1"><b>R$ 14,90</b><small>/mês</small></div><div class="p dest" style="flex:1"><b>R$ 109,90</b><small>/ano</small></div></div>
+    </div>
+    <div class="rodape"><span>Use o cupom ou o link do seu grupo<br><b style="color:#fff">bizu.site</b></span><span>Android e iPhone</span></div>
+    <p class="legal">App independente, sem ligação com a Uber ou o 99. Preço exclusivo na assinatura com Pix pelo site.</p>`],
+  "story-parceiro": [1080, 1920, `
+    <div class="topo"><div class="marca"><img src="../../web/site/img/logo.webp" alt="">bizu</div><div class="espaco-logo"></div></div>
+    <p class="sub" style="margin-top:80px;font-size:40px;color:#B6FF2E;font-weight:800">CONVITE DE PARCEIRO</p>
+    <div class="grande" style="font-size:330px;margin-top:20px">30</div>
+    <h1 style="margin-top:0;font-size:110px">dias grátis<br>no Bizu</h1>
+    <p class="sub" style="max-width:520px">Veja se a corrida da Uber ou do 99 dá lucro antes de aceitar.</p>
+    <img class="cartao" src="../../web/site/img/cartao-verde.webp" style="width:430px;right:50px;top:330px;transform:rotate(5deg)">
+    <ul style="list-style:none;padding:0;margin-top:110px;display:grid;gap:22px;font:700 38px 'Plus Jakarta Sans'">
+      <li><i class="ok">✓</i>Lucro, R$/km e R$/hora na hora</li><li><i class="ok">✓</i>Verde, amarelo ou vermelho</li><li><i class="ok">✓</i>Sem cartão para testar</li></ul>
+    <div style="margin-top:auto">
+      <p class="sub" style="font-size:32px;margin:0 0 14px">Depois do teste, preço exclusivo no Pix:</p>
+      <div style="display:flex;gap:16px"><div class="p" style="flex:1"><b>R$ 14,90</b><small>/mês</small></div><div class="p dest" style="flex:1"><b>R$ 109,90</b><small>/ano</small></div></div>
+    </div>
+    <div style="text-align:center;margin-top:34px"><span class="cta">Toque no link e ative</span><p class="sub" style="margin-top:16px;font-size:30px">Use o cupom do seu grupo · Android e iPhone</p></div>
+    <p class="legal" style="text-align:center;margin-bottom:60px">App independente, sem ligação com a Uber ou o 99.</p>`],
+  "cartaz": [1240, 1754, `
+    <div class="topo"><div class="marca" style="font-size:70px"><img src="../../web/site/img/logo.webp" alt="" style="height:72px;width:auto">bizu</div><div class="espaco-logo" style="width:360px;height:130px"></div></div>
+    <h1 style="font-size:120px;margin-top:50px">Essa corrida<br>dá <em>lucro</em>?</h1>
+    <p class="sub" style="font-size:40px;max-width:1000px">O Bizu lê a oferta da Uber e do 99, desconta o seu custo e mostra o semáforo em segundos.</p>
+    <div style="display:flex;gap:50px;align-items:center;margin-top:90px">
+      <div class="qr" id="qr" style="width:560px;height:560px;flex:none"></div>
+      <div><p class="sub vinho" style="font-size:38px;font-weight:800;margin:0">APONTE A CÂMERA</p>
+        <p style="font:800 100px/0.95 Plus Jakarta Sans;margin-top:14px"><span style="color:#B6FF2E">30 dias</span><br>grátis</p>
+        <p class="sub" style="font-size:34px">com o cupom do grupo</p>
+        <div class="cupom" id="cupom" style="margin-top:24px;min-width:420px;min-height:90px;text-align:center"></div></div>
+    </div>
+    <div style="margin-top:auto"><p class="sub" style="font-size:34px;margin:0 0 14px">Depois do teste, preço exclusivo no Pix:</p><div style="display:flex;gap:18px"><div class="p" style="flex:1"><b>R$ 14,90</b><small>/mês</small></div><div class="p dest" style="flex:1"><b>R$ 109,90</b><small>/ano</small></div></div></div>
+    <p class="legal" style="font-size:22px">bizu.site · Android e iPhone · App independente, sem ligação com a Uber ou o 99. O Bizu só lê e avisa: quem decide é você.</p>`],
+};
+const [w, h, html] = T[k];
+document.documentElement.style.setProperty("--w", w + "px"); document.documentElement.style.setProperty("--h", h + "px");
+document.getElementById("conteudo").innerHTML = html;
+setTimeout(()=>{const r=e=>{const b=document.getElementById(e);if(!b)return"";const x=b.getBoundingClientRect();return e+":"+[x.left,x.top,x.width,x.height].map(Math.round).join(",")};document.body.setAttribute("data-r",r("qr")+" "+r("cupom"))},500);
+</script>
+</body></html>
