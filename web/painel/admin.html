@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Admin · Bizu</title><link rel="stylesheet" href="painel.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#6C1BFF"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"></head>
+<html lang="pt-BR" data-theme="dark"><head><meta charset="utf-8"><script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("bizuTema")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}</script><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Admin · Bizu</title><link rel="stylesheet" href="painel.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0B10"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><script src="tema.js"></script></head>
 <body>
 <div id="telaLogin" class="login" hidden>
+ <div class="topo"></div>
  <form class="card" id="fLogin" autocomplete="on">
   <div class="marca"><img src="img/logo.webp" alt="">bizu <em>ADMIN</em></div>
   <h1>Entrar</h1><p class="sub">Use o e-mail e a senha da sua conta de admin.</p>
@@ -12,40 +13,62 @@
  </form>
 </div>
 <div id="telaNaoAdmin" class="login" hidden>
- <div class="card"><h1>Esta conta não é admin</h1><p class="sub" id="naEmail"></p><button class="btn" data-sair>Sair</button></div>
+ <div class="topo"></div>
+ <div class="card"><div class="marca"><img src="img/logo.webp" alt="">bizu <em>ADMIN</em></div><h1>Esta conta não é admin</h1><p class="sub" id="naEmail"></p><button class="btn n" data-sair>Sair</button></div>
 </div>
 <div class="shell" id="telaPainel" hidden>
-<aside><div class="marca"><img src="img/logo.webp" alt="">bizu <em>ADMIN</em></div><a href="#geral" data-p="geral">Visão geral</a><a href="#pix" data-p="pix">Pix <span class="badge" id="nPix" hidden></span></a><a href="#online" data-p="online">Online agora <span class="badge" id="nOn" hidden></span></a><a href="#usuarios" data-p="usuarios">Usuários</a><a href="#indicacoes" data-p="indicacoes">Indicações <span class="badge" id="nInd" hidden></span></a><a href="#avisos" data-p="avisos">Avisos aos clientes</a><a href="#config" data-p="config">Configurações</a><a href="#planos" data-p="planos">Planos e cupons</a><a href="#parceiros" data-p="parceiros">Parceiros <span class="badge" id="nParc" hidden></span></a><a href="#suporte" data-p="suporte">Suporte</a><a href="#falhas" data-p="falhas">Cobranças com falha</a><a href="#" data-sair class="sair">Sair</a></aside>
+<aside><div class="marca"><img src="img/logo.webp" alt="Bizu">bizu <em>ADMIN</em></div>
+ <a href="#geral" data-p="geral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Visão geral</a>
+ <a href="#pix" data-p="pix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 9-9 9-9-9z"/><path d="M8.5 12h7"/></svg>Pix <span class="badge" id="nPix" hidden></span></a>
+ <a href="#online" data-p="online"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M8 8a5.7 5.7 0 0 0 0 8M16 8a5.7 5.7 0 0 1 0 8M5.2 5.2a9.6 9.6 0 0 0 0 13.6M18.8 5.2a9.6 9.6 0 0 1 0 13.6"/></svg>Online agora <span class="badge" id="nOn" hidden></span></a>
+ <a href="#usuarios" data-p="usuarios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2.5.6 4 2.4 4 5"/></svg>Usuários</a>
+ <a href="#indicacoes" data-p="indicacoes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v7h14v-7M12 8v12M12 8C10.5 4 7 4 7 6.2S10 8 12 8zM12 8c1.5-4 5-4 5-1.8S14 8 12 8z"/></svg>Indicações <span class="badge" id="nInd" hidden></span></a>
+ <a href="#avisos" data-p="avisos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4a1 1 0 0 0 1 1h3l6 4V5L7 9H4a1 1 0 0 0-1 1zM17 8.5a5 5 0 0 1 0 7"/></svg>Avisos aos clientes</a>
+ <a href="#config" data-p="config"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M19 6h1M4 12h3M13 12h7M4 18h11M21 18h-1"/><circle cx="16" cy="6" r="2.5"/><circle cx="10" cy="12" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/></svg>Configurações</a>
+ <a href="#planos" data-p="planos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.2 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>Planos e cupons</a>
+ <a href="#parceiros" data-p="parceiros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Parceiros <span class="badge" id="nParc" hidden></span></a>
+ <a href="#suporte" data-p="suporte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>Suporte</a>
+ <a href="#falhas" data-p="falhas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>Cobranças com falha</a>
+ <a href="#" data-sair class="sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11"/></svg>Sair</a></aside>
 <main>
+<div class="topo"><span class="avatar" id="eu" aria-label="Sua conta" title="Sua conta">VC</span></div>
 <div class="aviso" id="aviso" hidden></div>
-<section id="geral"><h1>Visão geral</h1><p class="sub">Como está o Bizu hoje. <button class="btn mini" data-recarregar>Atualizar</button></p>
+<section id="geral"><header class="cab"><div><h1>Visão geral</h1><p class="sub" id="geralSub">Como o Bizu está indo hoje.</p></div><div class="cab-acoes"><button class="btn" data-recarregar>Atualizar</button></div></header>
  <div class="kpis">
   <div class="kpi"><span>Total de contas</span><b id="kTotal">…</b><small id="kNovos">—</small></div>
   <div class="kpi"><span>Em teste grátis</span><b id="kTeste">…</b><small id="kFim3">—</small></div>
   <div class="kpi"><span>Teste acabou</span><b id="kAcabou">…</b><small>sem pagamento ainda</small></div>
   <div class="kpi"><span>Cadastros incompletos</span><b id="kIncomp">…</b><small>entraram, mas sem nome ou celular</small></div>
-  <div class="kpi"><span>Receita mensal (MRR)</span><b>—</b><small>cobrança ainda não ligada</small></div>
  </div>
- <div class="grid2"><div class="card"><h2>Últimos cadastros</h2><table><tbody id="ult"></tbody></table></div><div class="card"><h2>Atenção</h2><div class="l"><span>Testes que terminam em 3 dias</span><b id="aFim">—</b></div><div class="l"><span>Novos nos últimos 7 dias</span><b id="aNovos">—</b></div><div class="l"><span>Contas suspensas</span><b id="aSusp">—</b></div><div class="l"><span>Pedidos de suporte em aberto</span><b id="aSup">—</b></div></div></div></section>
-<section id="pix" hidden><h1>Pix</h1><p class="sub">Pedidos de assinatura por Pix feitos no site. Confira no extrato do banco se caiu um Pix com o <b>valor</b> e o <b>código</b>, e confirme: o app libera na hora.</p>
+ <div class="grid2">
+  <div class="card"><h2>Novos cadastros por semana <span class="nota">últimas 8 semanas</span></h2><div class="barras" id="gSemanas"></div></div>
+  <div class="card"><h2>Funil dos cadastros</h2><div class="funil" id="gFunil"></div><p class="funil-nota" id="gFunilNota"></p></div>
+ </div>
+ <div class="grid2"><div class="card"><h2>Últimos cadastros <a class="nota" href="#usuarios" style="text-decoration:none">ver todos</a></h2><table><thead><tr><th>Usuário</th><th>Situação</th><th>Cadastro</th></tr></thead><tbody id="ult"></tbody></table></div>
+  <div class="card"><h2>Atenção</h2><div class="l"><span>Testes que terminam em 3 dias</span><b id="aFim">—</b></div><div class="l"><span>Novos nos últimos 7 dias</span><b id="aNovos">—</b></div><div class="l"><span>Contas suspensas</span><b id="aSusp">—</b></div><div class="l"><span>Pedidos de suporte em aberto</span><b id="aSup">—</b></div><div class="l"><span>Receita mensal (MRR)<br><small style="font-weight:500">cobrança ainda não ligada</small></span><b>—</b></div></div></div></section>
+<section id="pix" hidden><header class="cab"><div><h1>Pix</h1><p class="sub">Pedidos de assinatura por Pix feitos no site. Confira no extrato do banco se caiu um Pix com o <b>valor</b> e o <b>código</b>, e confirme: o app libera na hora.</p></div></header>
  <div class="card avisos"><div><b>Notificações neste aparelho</b><p class="sub" id="notifEstado" style="margin:4px 0 0">Verificando…</p></div><button class="btn p" id="btnNotif" hidden>Ativar notificações</button></div>
  <div class="barra"><label class="chk"><input type="checkbox" id="pixTodos"> Mostrar confirmados e cancelados</label></div>
- <div class="card"><table><thead><tr><th>Quem</th><th>Plano</th><th>Código</th><th>Pedido</th><th></th></tr></thead><tbody id="tabP"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div></section>
-<section id="online" hidden><h1>Online agora</h1><p class="sub">Motoristas com a Uber ou a 99 aberta e o Bizu lendo ofertas. A região vem do bairro do embarque das ofertas (sem GPS) e aparece só a contagem, nunca quem é. Dê zoom para ver por bairro.</p>
- <div class="barra"><select id="onJanela" aria-label="Período"><option value="15">Últimos 15 minutos</option><option value="60">Última hora</option><option value="1440">Últimas 24 horas</option></select><button class="btn" id="onAtualizar">Atualizar</button><span class="sub" id="onEstado" style="align-self:center;margin:0"></span></div>
- <div class="kpis"><div class="kpi"><span>Online</span><b id="onTotal">…</b><small id="onApps">—</small></div><div class="kpi"><span>Cidades</span><b id="onCidades">…</b><small id="onTop">—</small></div></div>
+ <div class="card"><table><thead><tr><th>Quem</th><th>Plano</th><th>Código</th><th>Pedido</th><th class="acao"></th></tr></thead><tbody id="tabP"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div></section>
+<section id="online" hidden><header class="cab"><div><h1>Online agora</h1><p class="sub">Motoristas com a Uber ou a 99 aberta e o Bizu lendo ofertas. A região vem do bairro do embarque das ofertas (sem GPS) e aparece só a contagem, nunca quem é. Dê zoom para ver por bairro.</p></div></header>
+ <div class="barra" style="justify-content:flex-start"><select id="onJanela" aria-label="Período"><option value="15">Últimos 15 minutos</option><option value="60">Última hora</option><option value="1440">Últimas 24 horas</option></select><button class="btn n" id="onAtualizar">Atualizar</button><span class="sub" id="onEstado" style="margin:0"></span></div>
+ <div class="kpis dois"><div class="kpi"><span>Online</span><b id="onTotal">…</b><small id="onApps">—</small></div><div class="kpi"><span>Cidades</span><b id="onCidades">…</b><small id="onTop">—</small></div></div>
  <div class="card" style="padding:0;overflow:hidden"><div id="mapa" style="height:min(62vh,560px)"></div></div>
  <div class="card"><h2>Por região</h2><table><thead><tr><th>Cidade</th><th>Bairro</th><th>Uber</th><th>99</th><th>Total</th></tr></thead><tbody id="tabOn"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div></section>
-<section id="usuarios" hidden><h1>Usuários</h1><p class="sub" id="subUsuarios">Carregando…</p>
- <div class="barra"><input type="search" id="busca" placeholder="Buscar por nome, e-mail ou celular" aria-label="Buscar usuário"><select id="filtro" aria-label="Filtrar por situação"><option value="">Todas as situações</option><option>Em teste</option><option>Teste acabou</option><option>Sem cadastro</option><option>Pago (Pix)</option><option>Suspenso</option></select></div>
- <div class="card"><table><thead><tr><th>Nome</th><th>Situação</th><th>Cadastro</th><th>Teste até</th><th>Último acesso</th></tr></thead><tbody id="tab"></tbody></table></div></section>
-<section id="detalhe" hidden><button class="btn" onclick="location.hash='#usuarios'">‹ Voltar à lista</button><h1 id="dNome" style="margin-top:16px"></h1><p class="sub" id="dMail"></p>
- <div class="grid2"><div class="card"><h2>Conta</h2><div id="dAss"></div></div><div class="card"><h2>Ações do admin</h2><div id="dAcoes" class="acoes"></div></div></div></section>
-<section id="indicacoes" hidden><h1>Indicações</h1><p class="sub">Quem indicou alguém pelo código do app. Quando o indicado faz o <b>primeiro pagamento</b>, a indicação fica <b>a pagar</b>: mande o Pix para a chave do motorista e marque como paga.</p>
+<section id="usuarios" hidden><header class="cab"><div><h1>Usuários</h1><p class="sub" id="subUsuarios">Carregando…</p></div></header>
+ <div class="barra"><div class="chips" id="chips" role="group" aria-label="Filtrar por situação"></div>
+  <select id="filtro" aria-label="Filtrar por situação" hidden><option value="">Todas as situações</option><option>Em teste</option><option>Teste acabou</option><option>Sem cadastro</option><option>Pago (Pix)</option><option>Suspenso</option></select>
+  <div class="busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="busca" placeholder="Buscar por nome, e-mail ou celular" aria-label="Buscar usuário"></div></div>
+ <div class="card"><table><thead><tr><th>Usuário</th><th>Situação</th><th>Cadastro</th><th>Teste até</th><th>Último acesso</th><th class="acao"></th></tr></thead><tbody id="tab"></tbody></table><div class="rodape-tab"><span id="contaLista"></span></div></div></section>
+<section id="detalhe" hidden><header class="cab"><div><h1>Detalhe do usuário</h1><p class="sub"><a href="#usuarios" style="color:inherit;font-weight:500;text-decoration:none">Usuários</a> / <span id="dCaminho"></span></p></div><div class="cab-acoes"><button class="btn n" onclick="location.hash='#usuarios'">Voltar à lista</button></div></header>
+ <div class="card"><div class="perfil"><span class="avatar g" id="dAv"></span><div><h2 id="dNome"></h2><p id="dMail"></p></div><span id="dTag"></span></div></div>
+ <div class="grid3"><div class="card"><h2>Conta</h2><div id="dAss"></div></div><div class="card"><h2>Linha do tempo</h2><ul class="tl" id="dTl"></ul></div><div class="card"><h2>Ações do admin</h2><div id="dAcoes" class="acoes"></div></div></div></section>
+<section id="indicacoes" hidden><header class="cab"><div><h1>Indicações</h1><p class="sub">Quem indicou alguém pelo código do app. Quando o indicado faz o <b>primeiro pagamento</b>, a indicação fica <b>a pagar</b>: mande o Pix para a chave do motorista e marque como paga.</p></div></header>
  <div class="barra"><label class="chk"><input type="checkbox" id="indTodos"> Mostrar todas (cadastradas, pagas e canceladas)</label></div>
- <div class="card"><table><thead><tr><th>Quem indicou</th><th>Chave Pix</th><th>Indicado</th><th>Valor</th><th></th></tr></thead><tbody id="tabI"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div></section>
-<section id="avisos" hidden><h1>Avisos aos clientes</h1><p class="sub">Escreva uma vez e mande como <b>notificação no app</b> e/ou <b>e-mail</b>. No app, o aviso chega em até 10 minutos para quem está com o Bizu ligado (e na hora em que a pessoa abre o app); vale por 7 dias.</p>
+ <div class="card"><table><thead><tr><th>Quem indicou</th><th>Chave Pix</th><th>Indicado</th><th>Valor</th><th class="acao"></th></tr></thead><tbody id="tabI"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div></section>
+<section id="avisos" hidden><header class="cab"><div><h1>Avisos aos clientes</h1><p class="sub">Escreva uma vez e mande como <b>notificação no app</b> e/ou <b>e-mail</b>. No app, o aviso chega em até 10 minutos para quem está com o Bizu ligado (e na hora em que a pessoa abre o app); vale por 7 dias.</p></div></header>
  <form id="fAviso" class="card form-cupom">
+  <h2 class="largo">Novo aviso</h2>
   <label class="largo">Título<input id="avTitulo" required maxlength="80" placeholder="Ex.: Novidade no Bizu"></label>
   <label class="largo">Texto<textarea id="avCorpo" required maxlength="600" rows="4" placeholder="O que você quer contar"></textarea></label>
   <label class="largo">Link (opcional)<input id="avUrl" type="url" placeholder="https://bizu.site/..." pattern="https://.*"></label>
@@ -55,14 +78,14 @@
   <p class="sub largo" id="avConta" style="margin:0"></p>
   <button class="btn p" type="submit">Enviar aviso</button><span class="sub" id="avEstado"></span>
  </form>
- <div class="card"><h2>Enviados</h2><table><thead><tr><th>Quando</th><th>Aviso</th><th>Para</th><th>Canais</th><th></th></tr></thead><tbody id="tabAv"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div></section>
-<section id="config" hidden><h1>Configurações</h1><p class="sub">Valem para todo o Bizu: site, app e painel.</p>
+ <div class="card"><h2>Enviados</h2><table><thead><tr><th>Quando</th><th>Aviso</th><th>Para</th><th>Canais</th><th class="acao"></th></tr></thead><tbody id="tabAv"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div></section>
+<section id="config" hidden><header class="cab"><div><h1>Configurações</h1><p class="sub">Valem para todo o Bizu: site, app e painel.</p></div></header>
  <form id="fConfig" class="card form-cupom">
-  <h2 class="largo" style="margin:0">Teste grátis</h2>
+  <h2 class="largo">Teste grátis</h2>
   <label>Dias grátis para contas novas<input id="cfDias" type="number" required min="7" max="372"></label>
   <div class="largo" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn mini" data-dias-cfg="60">Teste fechado: 60</button><button type="button" class="btn mini" data-dias-cfg="30">Lançamento: 30</button><button type="button" class="btn mini" data-dias-cfg="7">Depois: 7</button></div>
   <p class="sub largo" style="margin:0">Vale para quem se cadastrar daqui em diante. Para dar mais dias a uma pessoa, abra ela em <a href="#usuarios">Usuários</a>.</p>
-  <h2 class="largo" style="margin:12px 0 0">Indicação</h2>
+  <h2 class="largo" style="margin-top:12px">Indicação</h2>
   <label>Valor pago por indicação (R$)<input id="cfValor" type="number" required min="0" max="1000" step="0.01"></label>
   <label class="chk" style="align-self:end"><input type="checkbox" id="cfAtiva"> Indicações ligadas</label>
   <p class="sub largo" style="margin:0">Quem indica recebe esse valor em dinheiro (Pix) quando o indicado faz o primeiro pagamento. Desligado, o app esconde o "Indique e ganhe".</p>
@@ -72,34 +95,35 @@
   <p class="sub" style="margin:0 0 10px">Como o app lê as ofertas da Uber e da 99. Vale para todos os celulares Android com a versão 2.1 ou mais nova. O iPhone não muda.</p>
   <label class="chk"><input type="radio" name="cfLeitura" value="acessibilidade"> <span><b>Acessibilidade</b>: liga uma vez e continua ligada</span></label>
   <label class="chk"><input type="radio" name="cfLeitura" value="gravacao"> <span><b>Gravação de tela</b>: sem acessibilidade; o motorista autoriza a cada uso, e bloquear a tela pode desligar</span></label>
-  <p class="sub">Ao trocar, a leitura de quem está rodando desliga em até 10 minutos e o motorista recebe um aviso para ligar de novo.</p>
+  <p class="sub" style="margin:10px 0 14px">Ao trocar, a leitura de quem está rodando desliga em até 10 minutos e o motorista recebe um aviso para ligar de novo.</p>
   <button class="btn p" type="button" id="cfLeituraSalvar">Trocar o modo de leitura</button> <span class="sub" id="cfLeituraEstado"></span>
  </div></section>
-<section id="suporte" hidden><h1>Suporte</h1><p class="sub">Pedidos de ajuda enviados pelo app. Responda por e-mail e marque como resolvido.</p>
+<section id="suporte" hidden><header class="cab"><div><h1>Suporte</h1><p class="sub">Pedidos de ajuda enviados pelo app. Responda por e-mail e marque como resolvido.</p></div></header>
  <div class="barra"><label class="chk"><input type="checkbox" id="supTodos"> Mostrar resolvidos</label></div>
- <div class="card"><table><thead><tr><th>Quem</th><th>Assunto</th><th>Mensagem</th><th></th></tr></thead><tbody id="tabS"><tr><td colspan="4">Carregando…</td></tr></tbody></table></div></section>
-<section id="falhas" hidden><h1>Cobranças com falha</h1><p class="sub">Não disponível até ligar o Google Play.</p><div class="card"><p class="sub" style="margin:0">Quando a assinatura pelo Google Play estiver no ar, aqui vão aparecer as cobranças recusadas e quem está na carência antes de perder o acesso.</p></div></section>
-<section id="planos" hidden><h1>Planos e cupons</h1><p class="sub">Preço, teste grátis e códigos promocionais.</p>
+ <div class="card"><table><thead><tr><th>Quem</th><th>Assunto</th><th>Mensagem</th><th class="acao"></th></tr></thead><tbody id="tabS"><tr><td colspan="4">Carregando…</td></tr></tbody></table></div></section>
+<section id="falhas" hidden><header class="cab"><div><h1>Cobranças com falha</h1><p class="sub">Quem teve a cobrança recusada e ainda pode ser recuperado.</p></div></header>
+ <div class="card"><h2>Precisam de atenção <span class="nota">não disponível até ligar o Google Play</span></h2><div class="vazio"><b>Nada para mostrar ainda</b><p>Quando a assinatura pelo Google Play estiver no ar, aqui vão aparecer as cobranças recusadas e quem está na carência antes de perder o acesso.</p></div></div></section>
+<section id="planos" hidden><header class="cab"><div><h1>Planos e cupons</h1><p class="sub">Preço, teste grátis e códigos promocionais.</p></div></header>
  <div class="card" id="cardPlanos"><h2>Planos <small class="nota">tabela única: site e Pix leem daqui</small></h2><table><thead><tr><th>Plano</th><th>Preço novo</th><th>Preço antigo</th><th>Por mês</th><th>Teste grátis</th></tr></thead><tbody id="tabPlanos"><tr><td colspan="5">Carregando…</td></tr></tbody></table>
-  <p class="sub" style="margin:12px 0 6px"><b>Virada dos preços</b>: <span id="viradaTxt">—</span>. Antes dela, vale o preço antigo para todo mundo. Depois, quem já pagava pelo Pix continua no antigo enquanto não deixar vencer. Nos apps, o preço é o cadastrado na Google Play e na App Store.</p>
-  <label class="sub">Data e hora da virada <input type="datetime-local" id="viradaQuando"></label> <button class="btn p" type="button" id="viradaSalvar">Salvar virada</button> <button class="btn" type="button" id="viradaTirar">Tirar a data</button></div>
- <div class="card"><h2>Cupons</h2><table><thead><tr><th>Código</th><th>Benefício</th><th>Usos</th><th>Situação</th><th></th></tr></thead><tbody id="tabC"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div>
+  <p class="sub" style="margin:16px 0 14px"><b>Virada dos preços</b>: <span id="viradaTxt">—</span>. Antes dela, vale o preço antigo para todo mundo. Depois, quem já pagava pelo Pix continua no antigo enquanto não deixar vencer. Nos apps, o preço é o cadastrado na Google Play e na App Store.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end"><label>Data e hora da virada <input type="datetime-local" id="viradaQuando"></label> <button class="btn p" type="button" id="viradaSalvar">Salvar virada</button> <button class="btn n" type="button" id="viradaTirar">Tirar a data</button></div></div>
+ <div class="card"><h2>Cupons <span class="nota" id="nCupons"></span></h2><table><thead><tr><th>Código</th><th>Benefício</th><th>Usos</th><th>Situação</th><th class="acao"></th></tr></thead><tbody id="tabC"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div>
  <div class="card"><h2>Novo cupom</h2><form id="fCupom" class="form-cupom">
   <label>Código<input id="cCodigo" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]{3,20}" placeholder="EX.: BIZU30" autocomplete="off"></label>
   <label>Dias de teste<input id="cDias" type="number" required min="1" max="365" value="30"></label>
   <label>Limite de usos<input id="cLimite" type="number" required min="1" value="100"></label>
   <label class="largo">Descrição<input id="cDesc" maxlength="200" placeholder="30 dias de teste, em vez de 7"></label>
-  <button class="btn p" type="submit">Criar cupom</button>
- </form><p class="sub" style="margin:10px 0 0">Se o código já existir, os dados dele são atualizados.</p></div></section>
-<section id="parceiros" hidden><h1>Parceiros</h1><p class="sub">Grupos e criadores que divulgam o Bizu. A base deles ganha o teste e o preço exclusivo do parceiro, e o parceiro ganha a comissão de cada Pix. Venda de parceiro é só pelo Pix do site.</p>
+  <button class="btn" type="submit">Criar cupom</button>
+ </form><p class="sub" style="margin:12px 0 0">Se o código já existir, os dados dele são atualizados.</p></div></section>
+<section id="parceiros" hidden><header class="cab"><div><h1>Parceiros</h1><p class="sub">Grupos e criadores que divulgam o Bizu. A base deles ganha o teste e o preço exclusivo do parceiro, e o parceiro ganha a comissão de cada Pix. Venda de parceiro é só pelo Pix do site.</p></div></header>
  <div class="kpis">
   <div class="kpi"><span>Parceiros ativos</span><b id="kpAtivos">…</b><small id="kpTotal">—</small></div>
   <div class="kpi"><span>Cadastros por parceiro</span><b id="kpCad">…</b><small id="kpCliques">—</small></div>
-  <div class="kpi"><span>Assinantes ativos</span><b id="kpAss">…</b><small>vindos de parceiros</small></div>
+  <div class="kpi"><span>Assinantes ativos</span><b id="kpAss" class="ok">…</b><small>vindos de parceiros</small></div>
   <div class="kpi"><span>Comissão a pagar</span><b id="kpPagar">…</b><small id="kpRep">—</small></div>
  </div>
- <div class="card" id="cardPedidosP" hidden><h2>Pedidos de parceria <small class="nota">do formulário bizu.site/parceiros</small></h2><table><thead><tr><th>Quem</th><th>Contato</th><th>Canal e mensagem</th><th></th></tr></thead><tbody id="tabPedP"></tbody></table></div>
- <div class="card"><h2>Todos os parceiros</h2><table><thead><tr><th>Parceiro</th><th>Link</th><th>Cadastros</th><th>Ativos</th><th>Comissão</th><th>A pagar</th><th></th></tr></thead><tbody id="tabParc"><tr><td colspan="7">Carregando…</td></tr></tbody></table></div>
+ <div class="card" id="cardPedidosP" hidden><h2>Pedidos de parceria <small class="nota">do formulário bizu.site/parceiros</small></h2><table><thead><tr><th>Quem</th><th>Contato</th><th>Canal e mensagem</th><th class="acao"></th></tr></thead><tbody id="tabPedP"></tbody></table></div>
+ <div class="card"><h2>Todos os parceiros</h2><table><thead><tr><th>Parceiro</th><th>Link</th><th>Cadastros</th><th>Ativos</th><th>Comissão</th><th>A pagar</th><th class="acao"></th></tr></thead><tbody id="tabParc"><tr><td colspan="7">Carregando…</td></tr></tbody></table></div>
  <div class="card" id="cardFormP"><h2 id="tituloFormP">Novo parceiro</h2><form id="fParc" class="form-cupom">
   <input type="hidden" id="pId">
   <label>Nome<input id="pNome" required minlength="2" maxlength="60" placeholder="Ex.: Grupo dos Motoristas"></label>
@@ -118,12 +142,12 @@
   <label class="largo">Logo (endereço https da imagem)<input id="pLogo" maxlength="300" placeholder="https://…/logo.png"></label>
   <label class="chk largo"><input type="checkbox" id="pAut"> O parceiro autorizou mostrar o nome e o logo dele no site e no app</label>
   <label class="largo">Observações do acordo<input id="pObs" maxlength="500"></label>
-  <button class="btn p" type="submit" id="pSalvar">Salvar parceiro</button> <button class="btn" type="button" id="pLimpar">Limpar</button>
- </form><p class="sub" style="margin:10px 0 0">Sem a autorização marcada, o site e o app mostram só "parceiro do Bizu". O parceiro entra na área dele em <b>bizu.site/parceiro</b> com o e-mail acima (cria a senha no primeiro acesso).</p></div>
- <div class="card"><h2>Repasses <button class="btn mini p" id="btnFechar" style="margin-left:8px">Fechar o mês</button> <button class="btn mini" id="btnCsvRep">Baixar CSV</button></h2>
-  <p class="sub" style="margin:0 0 10px">Fechar o mês junta as comissões liberadas (depois da janela de reembolso) de cada parceiro. Abaixo do mínimo, acumula. Confira, aprove e só marque como pago depois de mandar o Pix.</p>
-  <table><thead><tr><th>Parceiro</th><th>Mês</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody id="tabRep"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div>
- <div class="grid2">
+  <div class="largo" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn p" type="submit" id="pSalvar">Salvar parceiro</button> <button class="btn n" type="button" id="pLimpar">Limpar</button></div>
+ </form><p class="sub" style="margin:12px 0 0">Sem a autorização marcada, o site e o app mostram só "parceiro do Bizu". O parceiro entra na área dele em <b>bizu.site/parceiro</b> com o e-mail acima (cria a senha no primeiro acesso).</p></div>
+ <div class="card"><h2>Repasses <span class="dir" style="display:flex;gap:8px"><button class="btn mini p" id="btnFechar">Fechar o mês</button> <button class="btn mini" id="btnCsvRep">Baixar CSV</button></span></h2>
+  <p class="sub" style="margin:0 0 14px">Fechar o mês junta as comissões liberadas (depois da janela de reembolso) de cada parceiro. Abaixo do mínimo, acumula. Confira, aprove e só marque como pago depois de mandar o Pix.</p>
+  <table><thead><tr><th>Parceiro</th><th>Mês</th><th>Valor</th><th>Situação</th><th class="acao"></th></tr></thead><tbody id="tabRep"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div>
+ <div class="grid2 igual">
   <div class="card"><h2>Regras do programa</h2><form id="fRegras" class="form-cupom">
    <label>Repasse mínimo (R$)<input id="rMin" type="number" min="0" step="1" value="50"></label>
    <label>Janela de reembolso (dias)<input id="rJan" type="number" min="0" max="120" value="30"></label>
@@ -131,25 +155,25 @@
    <label>Quem cancela e volta sozinho<select id="rVolta"><option value="perde">Perde o parceiro</option><option value="mantem">Continua do parceiro</option></select></label>
    <button class="btn p" type="submit">Salvar regras</button></form></div>
   <div class="card"><h2>Antifraude</h2><div id="suspeitas"><p class="sub">Carregando…</p></div>
-   <p class="sub" style="margin:10px 0 0">Já barrado sozinho: um cupom por conta, parceiro usando o próprio cupom, autoindicação, teste repetido com o mesmo e-mail ou celular, e tentativa de cupom em massa.</p></div>
+   <p class="sub" style="margin:12px 0 0">Já barrado sozinho: um cupom por conta, parceiro usando o próprio cupom, autoindicação, teste repetido com o mesmo e-mail ou celular, e tentativa de cupom em massa.</p></div>
  </div>
  <div class="card"><h2>Auditoria <small class="nota">toda mudança de parceiro, cupom, comissão e repasse</small></h2><table><thead><tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Detalhe</th></tr></thead><tbody id="tabAud"><tr><td colspan="4">Carregando…</td></tr></tbody></table></div>
 </section>
-<section id="parceiro" hidden><button class="btn" onclick="location.hash='#parceiros'">‹ Voltar aos parceiros</button><h1 id="dpNome" style="margin-top:16px"></h1><p class="sub" id="dpSub"></p>
- <p class="sub"><label class="chk" style="display:inline-flex">Período: <select id="dpDias" style="margin-left:8px"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option><option value="365">1 ano</option></select></label> <button class="btn mini" id="dpEditar">Editar parceiro</button> <button class="btn mini p" id="dpConvite">Gerar código de acesso</button></p>
+<section id="parceiro" hidden><header class="cab"><div><h1 id="dpNome"></h1><p class="sub" id="dpSub"></p></div><div class="cab-acoes"><button class="btn n" onclick="location.hash='#parceiros'">Voltar aos parceiros</button></div></header>
+ <div class="barra" style="justify-content:flex-start"><label class="chk">Período: <select id="dpDias"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option><option value="365">1 ano</option></select></label> <button class="btn n" id="dpEditar">Editar parceiro</button> <button class="btn p" id="dpConvite">Gerar código de acesso</button></div>
  <div class="card" id="dpConviteBox" hidden><h2>Código de acesso</h2><p class="sub" style="margin:0" id="dpConviteTxt"></p></div>
  <div class="kpis" id="dpKpis"></div>
- <div class="grid2"><div class="card"><h2>Funil</h2><div id="dpFunil"></div></div><div class="card"><h2>Dia a dia</h2><div id="dpSerie"></div></div></div>
+ <div class="grid2 igual"><div class="card"><h2>Funil</h2><div id="dpFunil"></div></div><div class="card"><h2>Dia a dia</h2><div id="dpSerie"></div></div></div>
  <div class="card"><h2>Cupons e links</h2><table><thead><tr><th>Cupom</th><th>Tipo</th><th>Usos</th><th>Pagantes</th><th>Validade</th><th>Link e QR</th></tr></thead><tbody id="dpCupons"></tbody></table>
-  <form id="fCupomP" class="form-cupom" style="margin-top:14px">
+  <form id="fCupomP" class="form-cupom" style="margin-top:18px">
    <label>Novo cupom<input id="cpCodigo" required pattern="[A-Za-z0-9]{3,20}" maxlength="20" placeholder="EX.: GRUPO30" style="text-transform:uppercase"></label>
    <label>Tipo<select id="cpTipo"><option value="ambos">Teste + preço exclusivo</option><option value="teste">Só teste estendido</option><option value="preco">Só preço exclusivo</option></select></label>
    <label>Limite de usos<input id="cpLimite" type="number" min="1" value="1000"></label>
    <label>Válido até<input id="cpAte" type="date"></label>
    <label class="chk"><input type="checkbox" id="cpAtivo" checked> Ativo</label>
    <button class="btn p" type="submit">Salvar cupom</button></form>
-  <p class="sub" style="margin:10px 0 0">Se o código já existir, ele é atualizado (dá para pausar ou mudar o limite).</p></div>
- <div class="card"><h2>Extrato de comissões <button class="btn mini" id="btnCsvExt" style="margin-left:8px">Baixar CSV</button></h2><table><thead><tr><th>Data</th><th>Assinante</th><th>Plano</th><th>Valor</th><th>Taxa</th><th>Comissão</th><th>Situação</th></tr></thead><tbody id="dpExtrato"></tbody></table></div>
+  <p class="sub" style="margin:12px 0 0">Se o código já existir, ele é atualizado (dá para pausar ou mudar o limite).</p></div>
+ <div class="card"><h2>Extrato de comissões <button class="btn mini dir" id="btnCsvExt">Baixar CSV</button></h2><table><thead><tr><th>Data</th><th>Assinante</th><th>Plano</th><th>Valor</th><th>Taxa</th><th>Comissão</th><th>Situação</th></tr></thead><tbody id="dpExtrato"></tbody></table></div>
 </section>
 </main></div>
 <script src="qrcode.js"></script>
@@ -163,10 +187,12 @@ const $ = id => document.getElementById(id);
 
 /* ===== utilidades (tudo que vem do banco passa por esc antes de ir para innerHTML) ===== */
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const dm = ts => { if (!ts) return "—"; const d = new Date(ts); return isNaN(d) ? "—" : d.toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" }).replace(/\./g, ""); };
+const dm = ts => { if (!ts) return "—"; const d = new Date(ts); return isNaN(d) ? "—" : d.toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" }).replace(/\./g, "").replace(/ de /g, " "); };
 const dmh = ts => { if (!ts) return "—"; const d = new Date(ts); return isNaN(d) ? "—" : dm(ts) + ", " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
 const fonePt = t => { const d = String(t || "").replace(/^\+55/, "").replace(/\D/g, ""); return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : String(t || ""); };
 const ehUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+/* iniciais para o círculo (nome com 2 palavras: 1ª letra de cada; senão as 2 primeiras letras) */
+const iniciais = s => { const p = String(s || "").replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean); return ((p.length > 1 ? p[0][0] + p[p.length - 1][0] : (p[0] || "?").slice(0, 2)) || "?").toUpperCase(); };
 
 /* ===== sessão (sessionStorage: some ao fechar a aba) ===== */
 const CHAVE_SESSAO = "bizuAdminSessao";
@@ -230,6 +256,7 @@ async function iniciar() {
   try {
     const ok = await rpc("eh_admin");
     if (ok !== true) { $("naEmail").textContent = (lerSessao() || {}).email || ""; mostrar("telaNaoAdmin"); return; }
+    const em = (lerSessao() || {}).email || ""; $("eu").textContent = iniciais(em); $("eu").title = em;
     mostrar("telaPainel"); ir(); await carregar();
   } catch (e) { if (e instanceof ErroSessao) { mostrar("telaLogin"); } else { mostrar("telaLogin"); $("lErro").textContent = e.message; } }
 }
@@ -292,32 +319,57 @@ function resumo() {
   $("kAcabou").textContent = acabou; $("kIncomp").textContent = incomp;
   $("aFim").textContent = fim3; $("aNovos").textContent = novos; $("aSusp").textContent = susp;
   $("subUsuarios").textContent = `${U.length} contas: ${teste} em teste, ${acabou} com teste acabado, ${incomp} sem cadastro completo e ${susp} suspensas.`;
-  $("ult").innerHTML = U.slice(0, 6).map(u => `<tr class="link" tabindex="0" data-u="${esc(u.id)}"><td><b>${esc(nomeDe(u))}</b></td><td>${esc(dm(u.criado))}</td><td>${tag(u.sit)}</td></tr>`).join("") || '<tr><td style="color:var(--sub)">Ninguém ainda.</td></tr>';
+  $("ult").innerHTML = U.slice(0, 6).map(u => `<tr class="link" tabindex="0" data-u="${esc(u.id)}"><td>${pessoa(u, u.email)}</td><td>${tag(u.sit)}</td><td>${esc(dm(u.criado))}</td></tr>`).join("") || '<tr><td colspan="3" style="color:var(--sub)">Ninguém ainda.</td></tr>';
+  $("geralSub").textContent = "Como o Bizu está indo hoje, " + dm(agora) + ".";
+  // cadastros por semana (8 semanas, a última termina agora)
+  const sem = Array.from({ length: 8 }, (_, i) => U.filter(u => { const t = agora - new Date(u.criado).getTime(); return t >= (7 - i) * 7 * DIA && t < (8 - i) * 7 * DIA; }).length);
+  const mx = Math.max(1, ...sem);
+  $("gSemanas").innerHTML = sem.map((v, i) => `<div><b>${v}</b><i style="height:${Math.round(v / mx * 150)}px"></i><span>s${i + 1}</span></div>`).join("");
+  // funil: entraram → completaram o cadastro → pagaram (Pix)
+  const compl = U.filter(u => u.cadastro_completo).length, pagos = conta("Pago (Pix)"), pc = (a, b) => b ? Math.round(a / b * 100) : 0;
+  $("gFunil").innerHTML = [["Entraram no app", U.length], ["Completaram o cadastro", compl], ["Pagaram pelo Pix", pagos]]
+    .map(([r, v]) => `<div><div class="r"><span>${r}</span><span>${v}</span></div><div class="t"><i style="width:${pc(v, U.length)}%"></i></div></div>`).join("");
+  $("gFunilNota").textContent = `${pagos} de ${compl} = ${pc(pagos, compl)}% dos cadastros completos viraram assinantes pelo Pix.`;
+  // contagem nos filtros da lista
+  const F = [["", "Todos", U.length], ["Em teste", "Teste", teste], ["Pago (Pix)", "Pagos", pagos], ["Teste acabou", "Teste acabou", acabou], ["Sem cadastro", "Incompletos", incomp], ["Suspenso", "Suspensos", susp]];
+  $("chips").innerHTML = F.map(([v, r, n]) => `<button type="button" class="chip" data-filtro="${esc(v)}" aria-pressed="${$("filtro").value === v}">${r} ${n}</button>`).join("");
 }
+const pessoa = (u, linha2) => `<span class="pessoa"><span class="avatar p">${esc(iniciais(u.nome || u.email))}</span><span><b>${esc(nomeDe(u))}</b>${linha2 ? `<small>${esc(linha2)}</small>` : ""}</span></span>`;
+document.addEventListener("click", ev => { const c = ev.target.closest("[data-filtro]"); if (!c) return; $("filtro").value = c.dataset.filtro; document.querySelectorAll("[data-filtro]").forEach(b => b.setAttribute("aria-pressed", b === c)); lista(); });
 
 function lista() {
   const q = $("busca").value.trim().toLowerCase(), qd = q.replace(/\D/g, ""), f = $("filtro").value;
   const L = dados.usuarios.filter(u => (!f || u.sit === f) && (!q || ((u.nome || "") + " " + (u.email || "")).toLowerCase().includes(q) || (qd.length >= 3 && String(u.telefone || "").replace(/\D/g, "").includes(qd))));
-  $("tab").innerHTML = L.map(u => `<tr class="link" tabindex="0" data-u="${esc(u.id)}"><td><b>${esc(nomeDe(u))}</b><br><small style="color:var(--sub)">${esc([u.email, fonePt(u.telefone)].filter(Boolean).join(" · "))}</small></td><td>${tag(u.sit)}</td><td>${esc(dm(u.criado))}</td><td>${esc(u.cadastro_completo ? dm(u.fim) : "—")}</td><td>${esc(dm(u.ultimo_acesso))}</td></tr>`).join("") || '<tr><td colspan="5" style="color:var(--sub)">Ninguém encontrado.</td></tr>';
+  $("tab").innerHTML = L.map(u => `<tr class="link" tabindex="0" data-u="${esc(u.id)}"><td>${pessoa(u, [u.email, fonePt(u.telefone)].filter(Boolean).join(" · "))}</td><td>${tag(u.sit)}</td><td>${esc(dm(u.criado))}</td><td>${esc(u.cadastro_completo ? dm(u.fim) : "—")}</td><td>${esc(dm(u.ultimo_acesso))}</td><td class="acao"><button type="button" class="btn mini">Ver</button></td></tr>`).join("") || '<tr><td colspan="6" style="color:var(--sub)">Ninguém encontrado.</td></tr>';
+  $("contaLista").textContent = L.length === dados.usuarios.length ? `${L.length} ${L.length === 1 ? "usuário" : "usuários"}` : `${L.length} de ${dados.usuarios.length} usuários`;
 }
 $("busca").oninput = $("filtro").onchange = lista;
 
 function detalhe(id) {
   const u = dados.usuarios.find(x => x.id === id);
-  if (!u) { $("dNome").textContent = dados.usuarios.length ? "Usuário não encontrado" : "Carregando…"; $("dMail").textContent = ""; $("dAss").innerHTML = ""; $("dAcoes").innerHTML = ""; return; }
-  $("dNome").textContent = nomeDe(u);
+  if (!u) { $("dNome").textContent = dados.usuarios.length ? "Usuário não encontrado" : "Carregando…"; $("dMail").textContent = ""; $("dAss").innerHTML = ""; $("dAcoes").innerHTML = ""; $("dTl").innerHTML = ""; $("dTag").innerHTML = ""; $("dAv").textContent = "?"; $("dCaminho").textContent = ""; return; }
+  $("dNome").textContent = nomeDe(u); $("dCaminho").textContent = nomeDe(u); $("dAv").textContent = iniciais(u.nome || u.email); $("dTag").innerHTML = tag(u.sit);
   $("dMail").textContent = (u.email || "sem e-mail") + " · conta criada em " + dm(u.criado);
+  // linha do tempo (mais recente primeiro), só com o que o banco tem
+  const ev = [[u.criado, "Conta criada", dmh(u.criado), "var(--roxo-claro)"]];
+  if (u.teste_inicio) ev.push([u.teste_inicio, "Teste grátis iniciado", dm(u.teste_inicio) + " · " + (TESTE_DIAS + (u.extra_dias || 0)) + " dias", "var(--roxo)"]);
+  if (u.cadastro_completo && u.fim) ev.push([u.fim, u.fim > Date.now() ? "Teste termina" : "Teste terminou", dm(u.fim), u.fim > Date.now() ? "#FFAE00" : "#D92D33"]);
+  if (u.pago_ate) ev.push([u.pago_ate, "Pix: acesso liberado até", dm(u.pago_ate), "var(--lima)"]);
+  if (u.suspenso) ev.push([Date.now(), "Acesso suspenso", "pelo admin", "#D92D33"]);
+  if (u.ultimo_acesso) ev.push([u.ultimo_acesso, "Último acesso", dmh(u.ultimo_acesso), "var(--sub)"]);
+  $("dTl").innerHTML = ev.sort((a, b) => new Date(b[0]) - new Date(a[0])).map(([, t, s, c]) => `<li style="--cor:${c}"><div><b>${esc(t)}</b><small>${esc(s)}</small></div></li>`).join("");
   const linhas = [["Situação", tag(u.sit), true], ["E-mail", u.email || "—"], ["Celular", u.telefone ? fonePt(u.telefone) : "—"], ["Cadastro", dm(u.criado)], ["Último acesso", dmh(u.ultimo_acesso)],
     ["Teste início", dm(u.teste_inicio)], ["Teste fim", u.cadastro_completo ? dm(u.fim) : "— (cadastro incompleto)"], ["Dias extras", String(u.extra_dias || 0)], ["Cupom", u.cupom || "—"], ["Pagamento", u.pago_ate ? "Pix · liberado até " + dm(u.pago_ate) : "nenhum ainda"]];
   $("dAss").innerHTML = linhas.map(([k, v, html]) => `<div class="l"><span>${esc(k)}</span><b>${html ? v : esc(v)}</b></div>`).join("");
   if (!u.cadastro_completo) { $("dAcoes").innerHTML = '<p class="sub" style="margin:0">Essa pessoa ainda não completou o cadastro (nome e celular). Estender o teste ou suspender só funciona depois disso.</p>'; return; }
-  $("dAcoes").innerHTML = `<div class="linha"><button class="btn p" data-dias="7">+7 dias</button><button class="btn" data-dias="-7">−7 dias</button></div>
-   <div class="linha"><input type="number" id="dDias" min="-365" max="365" step="1" placeholder="dias (ex.: 14 ou -3)" aria-label="Dias para somar ao teste"><button class="btn" data-dias="custom">Aplicar</button></div>
-   <button class="btn ${u.suspenso ? "p" : "perigo"}" data-suspender="${u.suspenso ? "0" : "1"}">${u.suspenso ? "Reativar acesso" : "Suspender acesso"}</button>`;
+  $("dAcoes").innerHTML = `<button class="btn p largo" data-dias="7">Estender o teste em 7 dias</button><button class="btn largo" data-dias="-7">Tirar 7 dias do teste</button>
+   <div class="linha"><input type="number" id="dDias" min="-365" max="365" step="1" placeholder="dias (ex.: 14)" aria-label="Dias para somar ao teste"><button class="btn" data-dias="custom" style="flex:none">Aplicar</button></div>
+   <button class="btn largo ${u.suspenso ? "p" : "perigo"}" data-suspender="${u.suspenso ? "0" : "1"}">${u.suspenso ? "Reativar acesso" : "Suspender acesso"}</button>`;
   $("dAcoes").dataset.u = u.id;
 }
 
 function cupons() {
+  $("nCupons").textContent = dados.cupons.length ? `${dados.cupons.length} ${dados.cupons.length === 1 ? "cupom" : "cupons"}` : "";
   $("tabC").innerHTML = dados.cupons.map(c => `<tr><td><b>${esc(c.codigo)}</b><br><small style="color:var(--sub)">criado em ${esc(dm(c.criado))}</small></td><td>${esc(c.dias)} dias de teste${c.descricao ? "<br><small style=\"color:var(--sub)\">" + esc(c.descricao) + "</small>" : ""}</td><td>${esc(c.usos)} de ${esc(c.limite)}</td><td><span class="tag ${c.ativo ? "Ativo" : "Cancelado"}">${c.ativo ? "Ativo" : "Encerrado"}</span></td><td><button class="btn mini ${c.ativo ? "perigo" : ""}" data-cupom="${esc(c.codigo)}">${c.ativo ? "Encerrar" : "Reativar"}</button></td></tr>`).join("") || '<tr><td colspan="5" style="color:var(--sub)">Nenhum cupom ainda.</td></tr>';
 }
 

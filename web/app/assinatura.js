@@ -73,8 +73,10 @@
 
   const CHECK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const TOPO_IC = { festa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>', dormindo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>' };
+  /** Topo com foto (pacote do design): voltar de vidro, símbolo e etiqueta opcional. */
+  const fotoTopo = (foto, volta, etq) => `<div class="foto ${foto}">${volta ? `<button class="voltar-c" data-a="${volta}" aria-label="Voltar">‹</button>` : ""}<img class="simb" src="img/simbolo.svg" alt="" width="40" height="40">${etq ? `<span class="etq">${etq}</span>` : ""}</div>`;
   const topo = (img, etq, escuro) => `<div class="topo${escuro ? " escuro" : ""}">${etq ? `<span class="etq">${etq}</span>` : ""}<span class="topo-ic">${TOPO_IC[img] || TOPO_IC.festa}</span></div>`;
-  const voltar = a => `<button class="voltar-as" data-a="${a}">‹ Voltar</button>`;
+  const voltar = (a, tit, sub) => tit ? `<div class="cab-as"><button class="voltar-c2" data-a="${a}" aria-label="Voltar">‹</button><h1>${tit}</h1></div>${sub ? `<p class="sub cab-sub">${sub}</p>` : ""}` : `<button class="voltar-as" data-a="${a}">‹ Voltar</button>`;
   const L = (k, v) => `<div class="l"><span>${k}</span><b>${v}</b></div>`;
   const acesso = s => {
     const agora = Date.now();
@@ -140,7 +142,7 @@
     },
     pagamento() {
       const op = (id, t, s, off) => `<button class="opcao" role="radio" aria-checked="${ctx.forma === id}" ${off ? "disabled" : `data-a="forma:${id}"`}><span><b>${t}</b><small>${s}</small></span>${off ? '<span class="breve-as">Em breve</span>' : '<span class="r"></span>'}</button>`;
-      return `<div class="tela">${voltar("oferta")}<div class="corpo" style="padding-top:8px"><h1>Forma de pagamento</h1><p class="sub">Escolha como pagar depois dos ${ctx.dias} dias grátis.</p>
+      return `<div class="tela">${voltar("oferta", "Forma de pagamento", `Escolha como pagar depois dos ${ctx.dias} dias grátis.`)}<div class="corpo" style="padding-top:8px">
         <div class="quadro">${L(nomePlano(ctx.plano), precoTxt(ctx.plano))}${L("Teste grátis", plural(ctx.dias))}${L("Primeira cobrança", fmt(Date.now() + ctx.dias * DIA))}${L("Hoje você paga", "R$ 0,00")}</div>
         <div role="radiogroup" aria-label="Forma de pagamento" style="display:flex;flex-direction:column;gap:10px">
           ${op("play", LOJA, IOS ? "Usa o cartão do seu Apple ID." : "O jeito mais simples: usa o cartão da sua conta Google.")}
@@ -151,16 +153,16 @@
     aprovado() {
       const s = ler();
       const volta = s.inicio && Date.now() - s.inicio > 3600e3, resta = dias(s.fim);
-      return `<div class="tela">${topo("festa", "", true)}<div class="corpo"><h1>${volta ? "Bem-vindo de volta!" : "Tudo certo, bem-vindo!"}</h1>
+      return `<div class="tela oferta-n">${fotoTopo("aprov", "")}<div class="corpo"><h1>${volta ? "Bem-vindo de volta!" : "Tudo certo!"}</h1>
         <p class="sub">${volta ? (resta ? `Seu teste grátis continua: faltam ${plural(resta)}.` : "Seu teste grátis já terminou.") : `Seu teste grátis começou. Você tem ${plural(resta)} para usar o Bizu completo.`}</p>
         <div class="quadro">${L("Plano", nomePlano(s.plano))}${L("Primeira cobrança", fmt(s.fim))}${L("Valor", precoTxt(s.plano))}</div>
         ${B && B.iniciarAssinatura && ENFORCAR ? "" : '<p class="mini">Modo de teste: nenhuma cobrança real foi feita.</p>'}
-        <button class="cta roxo" data-a="fechar" style="margin-top:auto">Usar o Bizu</button></div></div>`;
+        <button class="cta" data-a="fechar" style="margin-top:auto">Usar o Bizu</button></div></div>`;
     },
     minha() {
       const s = ler(), e = s.estado, pix = s.fonte === "pix";
       if (e === "nenhuma") return T.oferta();
-      if (pix && e === "ativa") return `<div class="tela">${voltar("fechar")}<div class="corpo" style="padding-top:8px"><h1>Minha assinatura</h1>
+      if (pix && e === "ativa") return `<div class="tela">${voltar("fechar", "Minha assinatura", "Seu plano, o valor e a data da cobrança.")}<div class="corpo" style="padding-top:8px">
         <div class="status-box ok"><small>ASSINATURA ATIVA</small><h2>${nomePlano(s.plano)}</h2><div class="ext"><span>Liberado até ${fmt(s.fim)}</span></div></div>
         <div class="quadro">${L("Liberado até", fmt(s.fim))}${L("Faltam", plural(dias(s.fim)))}</div></div></div>`;
       if (e === "vencida") return T.acabou();
@@ -175,7 +177,7 @@
         : L("Plano", nomePlano(s.plano)) + L("Valor", precoTxt(s.plano)) + L(e === "falha" ? "Última tentativa" : "Próxima cobrança", fmt(s.fim)) + L("Pagamento", LOJA);
       const ganho = PRECO.anual && PRECO[s.plano] ? cent(PRECO[s.plano] * 12 / (MESES[s.plano] || 1) - PRECO.anual) : 0;
       const up = s.plano !== "anual" && e !== "cancelada" && ganho > 0 ? `<div class="quadro" style="display:flex;align-items:center;gap:12px;padding:14px 16px"><div style="flex:1"><b>Plano anual por ${brl(porMes("anual"))} por mês</b><div class="sub" style="font-size:13px;margin-top:3px">Pague ${valorTxt("anual")} uma vez por ano e economize ${brl(ganho)}.</div></div><button class="sec" style="height:44px;padding:0 18px" data-a="trocar">Ver</button></div>` : "";
-      return `<div class="tela">${voltar("fechar")}<div class="corpo" style="padding-top:8px"><h1>Minha assinatura</h1>${box}<div class="quadro">${linhas}</div>${up}
+      return `<div class="tela">${voltar("fechar", "Minha assinatura", "Seu plano, o valor e a data da cobrança.")}<div class="corpo" style="padding-top:8px">${box}<div class="quadro">${linhas}</div>${up}
         <button class="cta roxo" data-a="gerenciar">Gerenciar na ${LOJA}</button>
         <button class="sec" data-a="restaurar">Restaurar compra</button>
         <button class="sec" data-a="recibos">Pagamentos e recibos</button>
@@ -183,18 +185,19 @@
         <p class="mini">Para cancelar, abra Assinaturas na ${LOJA} antes da cobrança para não ser cobrado.</p></div></div>`;
     },
     trocar() {
-      return `<div class="tela">${voltar("minha")}<div class="corpo" style="padding-top:8px"><h1>Trocar de plano</h1><p class="sub">A mudança vale na próxima cobrança.</p>${planosHTML()}
+      return `<div class="tela">${voltar("minha", "Trocar de plano", "A mudança vale na próxima cobrança.")}<div class="corpo" style="padding-top:8px">${planosHTML()}
         <button class="cta roxo" data-a="trocar-ok" style="margin-top:auto">Confirmar plano</button></div></div>`;
     },
     cancelar() {
-      return `<div class="tela">${topo("dormindo", "", true)}<div class="corpo"><h1>Quer mesmo cancelar?</h1><p class="sub">Você continua com acesso até ${fmt(ler().fim)}. Depois disso, deixa de ter:</p>
+      return `<div class="tela oferta-n">${fotoTopo("cancelar", "minha")}<div class="corpo"><h1>Quer mesmo cancelar?</h1><p class="sub">Você continua com acesso até ${fmt(ler().fim)}. Depois disso, deixa de ter:</p>
         <ul class="perde"><li>O cartão do semáforo na Uber e no 99</li><li>O lucro de cada corrida</li><li>Os avisos por voz e som</li></ul>
         <button class="cta" data-a="minha" style="margin-top:auto">Manter minha assinatura</button><button class="perigo" data-a="cancelar-ok">Cancelar assinatura</button></div></div>`;
     },
     recibos() {
-      const r = ler().pagamentos || [];
-      return `<div class="tela">${voltar("minha")}<div class="corpo" style="padding-top:8px"><h1>Pagamentos e recibos</h1>
-        ${r.length ? `<div class="quadro">${r.map(p => L(fmt(p.ts), `${brl(p.valor)} · ${p.plano}`)).join("")}</div>` : '<p class="sub">Nenhum pagamento ainda. Durante o teste grátis nada é cobrado.</p>'}
+      const st = ler(), r = st.pagamentos || [], prox = st.fim && (st.estado === "teste" || st.estado === "ativa") && PRECO[st.plano];
+      return `<div class="tela">${voltar("minha", "Pagamentos e recibos", "Suas cobranças e notas fiscais.")}<div class="corpo" style="padding-top:8px">
+        ${prox ? `<div class="quadro prox-as"><div><small>Próxima cobrança</small><b>${valorTxt(st.plano)}</b><span>${fmt(st.fim)} · ${LOJA}</span></div><em>Agendada</em></div>` : ""}
+        <div class="quadro rec-as"><h3>Recibos anteriores</h3>${r.length ? r.map(p => L(fmt(p.ts), `${brl(p.valor)} · ${p.plano}`)).join("") : `<p>Nenhum recibo ainda. ${st.estado === "teste" ? "Durante o teste grátis nada é cobrado; eles" : "Eles"} aparecem aqui depois da primeira cobrança.</p>`}</div>
         <p class="mini">Os recibos oficiais ficam na ${LOJA}${IOS ? ", em Ajustes → Apple ID → Assinaturas" : ", em Pagamentos e assinaturas"}.</p></div></div>`;
     },
     suspensa() {
@@ -203,7 +206,7 @@
         <button class="cta roxo" data-a="suporte" style="margin-top:auto">Falar com o suporte</button></div></div>`;
     },
     acabou() {
-      return `<div class="tela">${topo("dormindo", "", true)}<div class="corpo"><h1>Seu teste acabou</h1><p class="sub">O Bizu foi dormir. Assine para ele voltar a ler as ofertas e dar o palpite certo.</p>${planosHTML()}
+      return `<div class="tela oferta-n">${fotoTopo("cupom", "", "TESTE ENCERRADO")}<div class="corpo"><h1>Seu teste acabou</h1><p class="sub">Sem assinatura o Bizu não lê as ofertas. Seus ajustes e o histórico continuam guardados.</p>${planosHTML()}
         <button class="cta" data-a="pagar" style="margin-top:auto">Assinar agora</button><button class="link" data-a="restaurar">Restaurar compra</button>
         ${ENFORCAR ? "" : '<button class="link" data-a="fechar">Continuar usando por enquanto</button>'}</div></div>`;
     },

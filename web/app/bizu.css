@@ -59,20 +59,7 @@ nav a svg { transition:background .15s; }
 #visor .btn { background:var(--ouro); color:#2B2000; }
 
 /* Modo escuro (segue o celular) */
-@media (prefers-color-scheme: dark) {
-  :root { --bg:#0B0B10; --card:#16161F; --txt:#F7F7F2; --sub:#D6D5E2; --line:#2A2A38; --campo:#1F1F2B; --roxo2:#221C38; --roxo3:#B9A2FF; }
-  body { color-scheme:dark; }
-  nav { background:var(--card); } nav a.ativo { color:#fff; } nav a.ativo svg { background:#2B2350; }
-  .periodos button, .msg .del, .campo:focus-within, .tile.dest { background:var(--card); }
-  .abas { background:#1F1F2B; } .abas button.sel { background:#2B2350; color:#fff; box-shadow:none; }
-  .barra-meta { background:#2A2A38; } .meta-topo b { color:#B9A2FF; } .mes b { color:#B9A2FF; }
-  .btn.sec, .corrida .print, .breve { color:#D9CCFF; }
-  .dica { background:#33270A; color:#FFD27A; }
-  .selo.manual { background:var(--roxo); }
-  #status.on { background:#243310; color:#C8FF6A; } #status.off { background:#3A1519; color:#FF8C96; }
-  .status.aceita { background:#243310; color:#C8FF6A; } .status.recusada { background:#1F1F2B; }
-  .sw input { background:#3A3A4A; } #guia .folha { background:var(--card); }
-}
+:root[data-theme="dark"] { --bg:#0B0B10; --card:#16161F; --txt:#F7F7F2; --sub:#D6D5E2; --line:#2A2A38; --campo:#1F1F2B; --roxo2:#221C38; --roxo3:#B9A2FF; } :root[data-theme="dark"] body { color-scheme:dark; } :root[data-theme="dark"] nav { background:var(--card); } :root[data-theme="dark"] nav a.ativo { color:#fff; } :root[data-theme="dark"] nav a.ativo svg { background:#2B2350; } :root[data-theme="dark"] .periodos button, :root[data-theme="dark"] .msg .del, :root[data-theme="dark"] .campo:focus-within, :root[data-theme="dark"] .tile.dest { background:var(--card); } :root[data-theme="dark"] .abas { background:#1F1F2B; } :root[data-theme="dark"] .abas button.sel { background:#2B2350; color:#fff; box-shadow:none; } :root[data-theme="dark"] .barra-meta { background:#2A2A38; } :root[data-theme="dark"] .meta-topo b { color:#B9A2FF; } :root[data-theme="dark"] .mes b { color:#B9A2FF; } :root[data-theme="dark"] .btn.sec, :root[data-theme="dark"] .corrida .print, :root[data-theme="dark"] .breve { color:#D9CCFF; } :root[data-theme="dark"] .dica { background:#33270A; color:#FFD27A; } :root[data-theme="dark"] .selo.manual { background:var(--roxo); } :root[data-theme="dark"] #status.on { background:#243310; color:#C8FF6A; } :root[data-theme="dark"] #status.off { background:#3A1519; color:#FF8C96; } :root[data-theme="dark"] .status.aceita { background:#243310; color:#C8FF6A; } :root[data-theme="dark"] .status.recusada { background:#1F1F2B; } :root[data-theme="dark"] .sw input { background:#3A3A4A; } :root[data-theme="dark"] #guia .folha { background:var(--card); }
 
 /* Cartão da corrida (calculadora) — igual ao cartão por cima da Uber/99 (OverlayManager.kt) */
 .cartao-bizu { --t-BOA:#3D6B00; --t-MEDIA:#7A4E00; --t-RUIM:#C4162A; --p-BOA:#EEFAD6; --p-MEDIA:#FFF1D6; --p-RUIM:#FFE3E6; --caixa:#EEEBF8;
@@ -107,10 +94,7 @@ nav a svg { transition:background .15s; }
 .cartao-bizu .hoje span { flex:1; color:var(--sub); }
 .cartao-bizu .hoje em { font-style:normal; font-size:12px; font-weight:800; padding:2px 8px; border-radius:10px; }
 .cartao-bizu .p-BOA { background:var(--p-BOA); color:var(--t-BOA); } .cartao-bizu .p-MEDIA { background:var(--p-MEDIA); color:var(--t-MEDIA); } .cartao-bizu .p-RUIM { background:var(--p-RUIM); color:var(--t-RUIM); }
-@media (prefers-color-scheme: dark) {
-  .cartao-bizu { --t-BOA:#B6FF2E; --t-MEDIA:#FFC34D; --t-RUIM:#FF8C96; --p-BOA:#243310; --p-MEDIA:#33270A; --p-RUIM:#3A1519; --caixa:#221C38; box-shadow:none; }
-  .cartao-bizu .diz b { color:#B9A2FF; }
-}
+:root[data-theme="dark"] .cartao-bizu { --t-BOA:#B6FF2E; --t-MEDIA:#FFC34D; --t-RUIM:#FF8C96; --p-BOA:#243310; --p-MEDIA:#33270A; --p-RUIM:#3A1519; --caixa:#221C38; box-shadow:none; } :root[data-theme="dark"] .cartao-bizu .diz b { color:#B9A2FF; }
 /* Onde e quando rende mais */
 .rm { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
 .rm-l { display:grid; grid-template-columns:minmax(90px, 34%) 1fr auto; gap:10px; align-items:center; font-size:14px; }

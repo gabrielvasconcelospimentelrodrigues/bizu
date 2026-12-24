@@ -21,8 +21,7 @@
   --lucro-bg:linear-gradient(150deg,#6C1BFF,#3A0CA3);
   --fundo:radial-gradient(520px 420px at 0% 18%,rgba(108,27,255,.16),transparent 70%),radial-gradient(460px 420px at 108% 62%,rgba(108,27,255,.11),transparent 70%),radial-gradient(360px 300px at 20% 104%,rgba(182,255,46,.16),transparent 70%);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+:root[data-theme="dark"] {
     --bg:#0B0B10; --card:#16161F; --txt:#F7F7F2; --sub:#D6D5E2; --line:#2A2A38; --campo:#1F1F2B;
     --roxo2:#221C38; --roxo3:#B9A2FF; --lilas:#1F1F2B; --caixa:#1F1F2B;
     --verde-t:#B6FF2E; --amarelo-t:#FFC34D; --vermelho-t:#FF8C96;
@@ -33,7 +32,6 @@
     --lucro-bg:linear-gradient(150deg,#2B0F6B,#16161F 75%);
     --fundo:radial-gradient(520px 420px at 0% 18%,rgba(108,27,255,.34),transparent 70%),radial-gradient(460px 420px at 108% 62%,rgba(108,27,255,.24),transparent 70%),radial-gradient(360px 300px at 20% 104%,rgba(182,255,46,.08),transparent 70%);
   }
-}
 
 /* ---------- Base ---------- */
 body { font-family:"Plus Jakarta Sans", system-ui, -apple-system, Roboto, sans-serif; font-weight:500; background:var(--fundo), var(--bg); color:var(--txt); padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
@@ -223,21 +221,7 @@ nav a.ativo svg { width:20px; height:20px; padding:0; border-radius:0; backgroun
 #aviso { bottom:calc(84px + env(safe-area-inset-bottom)); }
 
 /* ---------- Modo escuro: o que não sai só das variáveis ---------- */
-@media (prefers-color-scheme: dark) {
-  #bannerAss { color:#E9E4FF; }
-  #bannerAss.alerta { background:#3A1519; color:#FF8C96; }
-  .barra-status .pulso { background:var(--limao); box-shadow:0 0 0 5px rgba(182,255,46,.18); }
-  .dica { background:#33270A; color:#FFD27A; }
-  .passo-h.ok { background:#243310; }
-  .fala { background:#243310; } .fala p { color:#DDFFA6; }
-  .fala.alerta { background:#33270A; } .fala.alerta p { color:#FFD27A; }
-  .alerta-km { background:#33270A; color:#FFD27A; } .alerta-km b { color:#F7F7F2; }
-  .alerta-carro { background:#33270A; color:#F7F7F2; } .alerta-carro .ac-l .ico-l { color:#FFC34D; } .alerta-carro::after { color:#B9A2FF; }
-  nav { background:rgba(11,11,16,.78); }
-  nav a.ativo { color:#B9A2FF; }
-  .seg button, .icones.seg button, .chips-cat button, .tri button { color:#D6D5E2; }
-  .cab .voltar, .cab .voltar-sub { background:var(--caixa); color:#B9A2FF; }
-}
+:root[data-theme="dark"] #bannerAss { color:#E9E4FF; } :root[data-theme="dark"] #bannerAss.alerta { background:#3A1519; color:#FF8C96; } :root[data-theme="dark"] .barra-status .pulso { background:var(--limao); box-shadow:0 0 0 5px rgba(182,255,46,.18); } :root[data-theme="dark"] .dica { background:#33270A; color:#FFD27A; } :root[data-theme="dark"] .passo-h.ok { background:#243310; } :root[data-theme="dark"] .fala { background:#243310; } :root[data-theme="dark"] .fala p { color:#DDFFA6; } :root[data-theme="dark"] .fala.alerta { background:#33270A; } :root[data-theme="dark"] .fala.alerta p { color:#FFD27A; } :root[data-theme="dark"] .alerta-km { background:#33270A; color:#FFD27A; } :root[data-theme="dark"] .alerta-km b { color:#F7F7F2; } :root[data-theme="dark"] .alerta-carro { background:#33270A; color:#F7F7F2; } :root[data-theme="dark"] .alerta-carro .ac-l .ico-l { color:#FFC34D; } :root[data-theme="dark"] .alerta-carro::after { color:#B9A2FF; } :root[data-theme="dark"] nav { background:rgba(11,11,16,.78); } :root[data-theme="dark"] nav a.ativo { color:#B9A2FF; } :root[data-theme="dark"] .seg button, :root[data-theme="dark"] .icones.seg button, :root[data-theme="dark"] .chips-cat button, :root[data-theme="dark"] .tri button { color:#D6D5E2; } :root[data-theme="dark"] .cab .voltar, :root[data-theme="dark"] .cab .voltar-sub { background:var(--caixa); color:#B9A2FF; }
 
 /* Computador: logo nova no menu lateral */
 @media (min-width: 900px) {
@@ -245,4 +229,52 @@ nav a.ativo svg { width:20px; height:20px; padding:0; border-radius:0; backgroun
   nav::before { content:"bizu"; padding-left:36px; background-size:26px auto; letter-spacing:-1px; }
   nav a { min-height:0; justify-content:flex-start; }
   #aviso { bottom:32px; }
+}
+
+/* ===== Pacote bizu-design completo (24/12): medidas tiradas do HTML de cada tela ===== */
+/* cabeçalho das subtelas: título 24 px, voltar 44 px de vidro */
+.cab h1 { font-size:24px; letter-spacing:-.5px; }
+.cab .voltar, .cab .voltar-sub { width:44px; height:44px; font-size:26px; background:var(--vidro); box-shadow:var(--vidro-sombra); }
+/* campos: vidro com borda de 2 px, número em 800 */
+.campo { height:52px; padding:0 14px; border:2px solid #DDDBD3; border-radius:14px; background:var(--vidro); box-shadow:var(--vidro-sombra); }
+.campo input { font-size:18px; font-weight:800; padding:0; }
+.campo span { font-size:15px; font-weight:700; color:var(--sub); }
+.campo:focus-within { border-color:var(--roxo); background:var(--vidro); }
+/* interruptor: 54 x 32, desligado cinza, bolinha 26 */
+.sw input { width:54px; height:32px; border-radius:16px; background:#8A8994; }
+.sw input::after { top:3px; left:3px; width:26px; height:26px; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); }
+.sw input:checked { background:#6C1BFF; } .sw input:checked::after { left:25px; }
+/* Ajustes: cartão do carro roxo chapado */
+.hero.on.aj { background:#6C1BFF; color:#fff; min-height:150px; padding:18px; border-radius:24px; }
+.hero.aj h2 { font-size:21px; line-height:1.15; letter-spacing:-.3px; }
+.hero.aj .eyebrow { color:#B6FF2E; font-size:13.5px; letter-spacing:1px; }
+.hero.aj .par span { color:#DDD6FF; font-size:13.5px; font-weight:700; } .hero.aj .par b { font-size:20px; }
+/* Simular: botão roxo */
+#btnCalc { background:#6C1BFF; color:#fff; }
+:root[data-theme="dark"] .campo { border-color:#34343F; } :root[data-theme="dark"] .sw input::after { background:#17171F; }
+/* botões: "amarelo" do app antigo vira o lima de ação; Enviar diagnóstico roxo */
+.btn.amarelo { background:#B6FF2E; color:#0B0B10; }
+#btnDiagEnviar { background:#6C1BFF; color:#fff; }
+/* textos de apoio maiores, como no pacote (14,5 px) */
+.card .desc, .sw small { font-size:14.5px; line-height:1.38; }
+.sw b { font-size:15px; font-weight:700; }
+.msg .txt { font-size:15px; font-weight:600 !important; line-height:1.35; }
+.msg .copiar { min-height:44px; padding:0 14px; border-radius:22px; }
+/* Celulares estreitos (360 px): nada encosta nem passa da borda */
+.seg.abas button { min-width:0; flex:1 1 auto; padding-left:4px; padding-right:4px; white-space:nowrap; }
+.tile b { font-size:clamp(20px, 6.2vw, 24px); }
+@media (max-width:374px) {
+  .seg.abas button { font-size:13px; }
+  #ass .planos.col { gap:8px; }
+  #ass .planos.col .plano { padding:14px 7px 11px; }
+  #ass .planos.col b { font-size:16px; }
+  #ass .planos.col small { font-size:11.5px; }
+}
+@media (max-width:340px) {
+  .seg.abas button { font-size:12px; padding-left:2px; padding-right:2px; }
+  .tile b, #custoDia b, .par b { font-size:18px; }
+  .rl-d { font-size:11px; }
+  .icones button { font-size:12px; padding-left:2px; padding-right:2px; }
+  #ass .planos.col b { font-size:14.5px; } #ass .planos.col small { font-size:10.5px; }
+  .cab .on { font-size:12px; }
 }

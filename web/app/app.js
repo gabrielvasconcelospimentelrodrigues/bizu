@@ -458,9 +458,12 @@ document.querySelectorAll(".icones").forEach(g => {
     const antes = crit[campo];
     crit[campo] = btn.dataset.v;
     if (campo === "veiculo") ajustarVeiculo(antes);
+    if (campo === "temaCartao") temaDoApp(crit.temaCartao);
     marcarIcones(); mudou(true);
   });
 });
+/** Aparência → Tema vale para o app inteiro e para o cartão (claro | escuro | auto). */
+function temaDoApp(t) { try { localStorage.setItem("bizuTemaApp", t || "auto"); } catch {} window.bizuAplicarTema?.(); }
 function marcarIcones() {
   document.querySelectorAll(".icones").forEach(g =>
     g.querySelectorAll("button").forEach(b => { const sel = b.dataset.v === String(crit[g.dataset.campo]); b.classList.toggle("sel", sel); b.setAttribute("aria-pressed", sel); }));
@@ -713,6 +716,7 @@ function carregarCriterios() {
   $("metaNome").value = crit.metaNome || "";
   if (!crit.tarifasManuais || typeof crit.tarifasManuais !== "object") crit.tarifasManuais = {};
   marcarChips(); renderMetaProg();
+  if (Android) temaDoApp(crit.temaCartao);
   $("f_km").carregar(); $("f_hora").carregar();
   marcarIcones(); renderResumoMes(); renderPrevCrit(); renderComoSoa(); renderAjustes(); window.marcarNivel?.(); window.marcarNivelCusto?.();
 }

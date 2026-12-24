@@ -240,25 +240,7 @@ section { padding:4px 16px 12px; }
 .como-soa p { margin:0; flex:1; background:var(--lilas); border-radius:18px; padding:14px; font-size:15px; font-weight:600; line-height:1.4; }
 
 /* ---------- Modo escuro ---------- */
-@media (prefers-color-scheme: dark) {
-  :root { --verde-t:#B6FF2E; --amarelo-t:#FFC34D; --vermelho-t:#FF8C96; --lilas:#221C38; --sombra:none; }
-  .card { border:1px solid var(--line); }
-  #status.on { background:#243310; color:#C8FF6A; } #status.off { background:#33270A; color:#FFD27A; } #status.travado { background:#3A1519; color:#FF8C96; } #status.pausa { color:#B9A2FF; }
-  .campo { border-color:#2A2A38; } .icones.tempos button { border-color:#2A2A38; }
-  .seg button, .icones.seg button { color:#B9A2FF; }
-  .btn.contorno { color:#D9CCFF; border-color:#7C3BFF; } .btn.contorno.perigo { color:#FF8C96; border-color:#5A2028; }
-  .so-le p, .menu .ic, .notif-prev .np-botoes span, .na-notif { color:#B9A2FF; }
-  .cab .voltar, .cab .voltar-sub { color:#B9A2FF; }
-  #bannerAss { background:#33270A; color:#FFD27A; } #bannerAss.alerta { background:#3A1519; color:#FF8C96; }
-  .fala { background:#243310; } .fala p { color:#DDFFA6; } .fala.alerta { background:#33270A; } .fala.alerta p { color:#FFD27A; }
-  .passo-h.ok { background:#243310; } .passo-h.prox { background:#33270A; }
-  .rende { background:#243310; color:#C8FF6A; }
-  .msg .copiar.copiada { background:#243310; border-color:#243310; color:#C8FF6A; }
-  .menu small em.destaque { color:#FFC34D; }
-  .card.melhor .eyebrow, .rot-res, .cab-card .roxo { color:#B9A2FF; }
-  .chips-cat button { border-color:#2A2A38; color:#B9A2FF; }
-  .tarifa .formula, .tarifa .exemplo { background:#221C38; }
-}
+:root[data-theme="dark"] { --verde-t:#B6FF2E; --amarelo-t:#FFC34D; --vermelho-t:#FF8C96; --lilas:#221C38; --sombra:none; } :root[data-theme="dark"] .card { border:1px solid var(--line); } :root[data-theme="dark"] #status.on { background:#243310; color:#C8FF6A; } :root[data-theme="dark"] #status.off { background:#33270A; color:#FFD27A; } :root[data-theme="dark"] #status.travado { background:#3A1519; color:#FF8C96; } :root[data-theme="dark"] #status.pausa { color:#B9A2FF; } :root[data-theme="dark"] .campo { border-color:#2A2A38; } :root[data-theme="dark"] .icones.tempos button { border-color:#2A2A38; } :root[data-theme="dark"] .seg button, :root[data-theme="dark"] .icones.seg button { color:#B9A2FF; } :root[data-theme="dark"] .btn.contorno { color:#D9CCFF; border-color:#7C3BFF; } :root[data-theme="dark"] .btn.contorno.perigo { color:#FF8C96; border-color:#5A2028; } :root[data-theme="dark"] .so-le p, :root[data-theme="dark"] .menu .ic, :root[data-theme="dark"] .notif-prev .np-botoes span, :root[data-theme="dark"] .na-notif { color:#B9A2FF; } :root[data-theme="dark"] .cab .voltar, :root[data-theme="dark"] .cab .voltar-sub { color:#B9A2FF; } :root[data-theme="dark"] #bannerAss { background:#33270A; color:#FFD27A; } :root[data-theme="dark"] #bannerAss.alerta { background:#3A1519; color:#FF8C96; } :root[data-theme="dark"] .fala { background:#243310; } :root[data-theme="dark"] .fala p { color:#DDFFA6; } :root[data-theme="dark"] .fala.alerta { background:#33270A; } :root[data-theme="dark"] .fala.alerta p { color:#FFD27A; } :root[data-theme="dark"] .passo-h.ok { background:#243310; } :root[data-theme="dark"] .passo-h.prox { background:#33270A; } :root[data-theme="dark"] .rende { background:#243310; color:#C8FF6A; } :root[data-theme="dark"] .msg .copiar.copiada { background:#243310; border-color:#243310; color:#C8FF6A; } :root[data-theme="dark"] .menu small em.destaque { color:#FFC34D; } :root[data-theme="dark"] .card.melhor .eyebrow, :root[data-theme="dark"] .rot-res, :root[data-theme="dark"] .cab-card .roxo { color:#B9A2FF; } :root[data-theme="dark"] .chips-cat button { border-color:#2A2A38; color:#B9A2FF; } :root[data-theme="dark"] .tarifa .formula, :root[data-theme="dark"] .tarifa .exemplo { background:#221C38; }
 
 /* ---------- Categorias e meta ---------- */
 .chips-cat { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
@@ -319,7 +301,7 @@ button.link { background:none; border:0; padding:0; color:var(--roxo, #6C1BFF); 
 
 /* ===== Visual mais sóbrio: mascote só na marca, ícones de linha nos números ===== */
 :root { --bg:#F4F3EF; --line:#E4E2DB; --campo:#F5F4F0; --lilas:#F5F4F0; }
-@media (prefers-color-scheme: dark) { :root { --lilas:#1F1F2B; } }
+:root[data-theme="dark"] { --lilas:#1F1F2B; }
 .ico-l { width:20px; height:20px; flex:none; }
 .barra-status { display:flex; align-items:center; gap:10px; background:var(--card); border-radius:18px; box-shadow:var(--sombra); padding:12px 12px 12px 16px; margin-bottom:12px; }
 .barra-status .txt { flex:1; min-width:0; display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:15px; }

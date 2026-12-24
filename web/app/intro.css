@@ -45,3 +45,25 @@
 #onb .prox { outline:0; height:56px; border:0; border-radius:28px; background:#6C1BFF; color:#fff; font-weight:800; font-size:17px; font-family:inherit; }
 #onb .prox:focus-visible { box-shadow:0 0 0 3px #fff, 0 0 0 6px #3A0CA3; }
 #onb .prox.fim { background:#B6FF2E; color:#0B0B10; }
+
+/* Pacote do design: foto no topo com cartão de vidro, voltar, símbolo e "Pular"; fundo escuro no tema escuro */
+#onb .topo, #onb .topo.f-motorista { height:52%; min-height:300px; background:#2A0F6B url(img/teste-motorista.webp) center 30%/cover; }
+#onb .topo.topo.f-cancelar { background-image:url(img/teste-cancelar.webp); }
+#onb .topo.topo.f-cupom { background-image:url(img/teste-cupom.webp); background-position:center 60%; }
+#onb .topo::before { inset:0; left:0; top:0; width:auto; height:auto; margin:0; border-radius:0; background:linear-gradient(180deg,rgba(11,11,16,.45),rgba(11,11,16,0) 30%,rgba(11,11,16,.1) 60%,rgba(20,9,50,.75)); }
+#onb .volta { position:absolute; z-index:2; left:12px; top:calc(14px + env(safe-area-inset-top)); width:44px; height:44px; padding:0 0 3px; border-radius:50%; border:1px solid rgba(255,255,255,.35); background:rgba(11,11,16,.35); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); color:#fff; font-size:28px; line-height:1; font-weight:700; font-family:inherit; }
+#onb .simb { position:absolute; z-index:2; left:14px; top:calc(16px + env(safe-area-inset-top)); width:40px; height:40px; padding:6px; border-radius:12px; background:rgba(255,255,255,.92); box-shadow:0 4px 14px rgba(0,0,0,.25); }
+#onb .volta + .simb { left:64px; }
+#onb .pular { border:1px solid rgba(255,255,255,.3); background:rgba(11,11,16,.35); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
+#onb .cartao-f { position:absolute; z-index:2; left:16px; right:16px; bottom:16px; animation:sp-subir .5s .1s both; }
+#onb .cx { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; padding:12px 14px; border-radius:18px; color:#fff; background:rgba(11,11,16,.55); border:1px solid rgba(255,255,255,.22); -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%); box-shadow:0 10px 28px rgba(0,0,0,.3); }
+#onb .cx small { display:block; font-size:12.5px; font-weight:700; color:#D6D5E2; } #onb .cx small.verde { color:#B6FF2E; }
+#onb .cx b { display:block; font-size:26px; font-weight:800; letter-spacing:-.5px; line-height:1.1; }
+#onb .cx .dir { text-align:right; } #onb .cx .dir b { font-size:16px; }
+#onb .cx.sem { justify-content:center; align-items:center; gap:8px; } #onb .cx.sem span { flex:1; padding:7px 0; text-align:center; border-radius:10px; color:#0B0B10; font-weight:800; font-size:14px; }
+#onb .cx.pilula { justify-content:center; padding:10px 14px; font-size:14px; font-weight:700; border-radius:22px; }
+#onb .corpo { padding-top:22px; }
+:root[data-theme="dark"] #onb { color:#F7F7F2; background:radial-gradient(420px 360px at 100% 70%,rgba(108,27,255,.28),transparent 70%),linear-gradient(180deg,#1C0E45,#0B0B10 55%); }
+:root[data-theme="dark"] #onb .txt p, :root[data-theme="dark"] #onb .ok + div small { color:#D6D5E2; }
+:root[data-theme="dark"] #onb .pts i { background:#3A3A4A; } :root[data-theme="dark"] #onb .pts i.on { background:#8B5CFF; }
+:root[data-theme="dark"] #onb .simb { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3); }

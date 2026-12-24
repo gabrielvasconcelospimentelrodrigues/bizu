@@ -34,10 +34,18 @@
 #cta .chips-c { display:flex; flex-wrap:wrap; gap:8px; }
 #cta .chip-c { height:40px; padding:0 14px; border-radius:20px; border:2px solid var(--line); background:#fff; color:var(--txt); font-weight:700; font-size:14px; font-family:inherit; }
 #cta .chip-c.on { border-color:var(--roxo); background:#E9E4FF; color:var(--roxo3); }
-@media (prefers-color-scheme: dark) {
-  #cta textarea, #cta .card-c, #cta .chip-c { background:var(--card); color:var(--txt); border-color:var(--line); }
-  #cta .chip-c.on { background:#221C38; border-color:#6C1BFF; color:#E4E2DB; }
-  #cta input, #cta .btn-g { background:var(--card); color:var(--txt); border-color:var(--line); }
-  #cta .sec, #cta .link, #cta .voltar-c, #cta .mini a { color:#B9A2FF; border-color:#6C1BFF; }
-  #cta .erro-c { color:#FF8C96; }
-}
+:root[data-theme="dark"] #cta textarea, :root[data-theme="dark"] #cta .card-c, :root[data-theme="dark"] #cta .chip-c { background:var(--card); color:var(--txt); border-color:var(--line); } :root[data-theme="dark"] #cta .chip-c.on { background:#221C38; border-color:#6C1BFF; color:#E4E2DB; } :root[data-theme="dark"] #cta input, :root[data-theme="dark"] #cta .btn-g { background:var(--card); color:var(--txt); border-color:var(--line); } :root[data-theme="dark"] #cta .sec, :root[data-theme="dark"] #cta .link, :root[data-theme="dark"] #cta .voltar-c, :root[data-theme="dark"] #cta .mini a { color:#B9A2FF; border-color:#6C1BFF; } :root[data-theme="dark"] #cta .erro-c { color:#FF8C96; }
+
+/* Pacote do design: telas de conta e suporte com foto no topo, voltar de vidro e símbolo do Bizu */
+#cta .tela { position:relative; }
+#cta .tela .topo { height:calc(230px + env(safe-area-inset-top)); border-radius:0 0 32px 32px; background:#2A0F6B url(img/teste-cancelar.webp) center 30%/cover; }
+#cta .tela .topo.curto { height:calc(190px + env(safe-area-inset-top)); }
+#cta .tela .topo.f-festa { background-image:url(img/teste-motorista.webp); }
+#cta .tela .topo.f-susto { background-image:url(img/teste-cupom.webp); background-position:center 60%; }
+#cta .topo::before { inset:0; left:0; top:0; width:auto; height:auto; margin:0; border-radius:0; background:linear-gradient(180deg,rgba(11,11,16,.45),rgba(11,11,16,.05) 35%,rgba(20,9,50,.6)); }
+#cta .topo .topo-ic { display:none; }
+#cta .topo::after { content:""; position:absolute; left:14px; top:calc(16px + env(safe-area-inset-top)); width:40px; height:40px; border-radius:12px; background:rgba(255,255,255,.92) url(img/simbolo.svg) center/26px no-repeat; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+#cta .voltar-c { position:absolute; z-index:3; left:12px; top:calc(14px + env(safe-area-inset-top)); width:44px; height:44px; padding:0 0 3px; border-radius:50%; border:1px solid rgba(255,255,255,.35); background:rgba(11,11,16,.35); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); color:#fff; font-size:26px; line-height:1; display:grid; place-items:center; }
+#cta .voltar-c + .topo::after { left:64px; }
+:root[data-theme="dark"] #cta .topo::after { background-color:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3); }
+:root[data-theme="dark"] #cta .voltar-c { color:#fff; border-color:rgba(255,255,255,.35); }
