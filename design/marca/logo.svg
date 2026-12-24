@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 113 140"><defs><linearGradient id="gl" x1="0" y1="140" x2="113" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5B12E2"/><stop offset="1" stop-color="#A044F0"/></linearGradient>
+<clipPath id="al"><polygon points="-10,-10 200,-10 200,200 -10,200 -10,150.44 70.47,69.97 60.75,60.25 -10,131"/></clipPath></defs><g fill="url(#gl)"><path clip-path="url(#al)" fill-rule="evenodd" d="M1,53a52.5,52.5 0 1,0 105,0a52.5,52.5 0 1,0 -105,0Z M29.5,53a24,24 0 1,0 48,0a24,24 0 1,0 -48,0Z"/><polygon points="50.32,90.12 90.62,90.12 41.75,139 1.44,139"/></g>
+<polygon fill="#B6FF2E" points="93,106 113,106 81,139 61,139" stroke="#B6FF2E" stroke-width="1.2" stroke-linejoin="round"/></svg>

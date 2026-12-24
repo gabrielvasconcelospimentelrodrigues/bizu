@@ -5,5 +5,5 @@
     <style name="TemaBizu" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/fundo_bizu</item>
     </style>
-    <color name="fundo_bizu">#F4F1FB</color>
+    <color name="fundo_bizu">#F4F3EF</color>
 </resources>
