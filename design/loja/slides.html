@@ -1,48 +1,53 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  @font-face { font-family:"Plus Jakarta Sans"; font-weight:500; src:url(../../web/site/fontes/plus-jakarta-sans-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family:"Plus Jakarta Sans"; font-weight:600; src:url(../../web/site/fontes/plus-jakarta-sans-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family:"Plus Jakarta Sans"; font-weight:700; src:url(../../web/site/fontes/plus-jakarta-sans-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family:"Plus Jakarta Sans"; font-weight:800; src:url(../../web/site/fontes/plus-jakarta-sans-latin-800-normal.woff2) format("woff2"); }
+</style>
 <style>
   * { box-sizing:border-box; margin:0; padding:0; }
   body { font-family:"Plus Jakarta Sans", system-ui, sans-serif; background:#222; }
   .s { width:1080px; height:1920px; position:relative; overflow:hidden; color:#fff;
-       background: radial-gradient(1200px 900px at 85% 0%, #8E4BEA 0%, transparent 60%), linear-gradient(170deg, #6F2DCD 0%, #4B1F9A 100%); }
-  .s.claro { background: radial-gradient(900px 700px at 90% 10%, #EDE2FF 0%, transparent 60%), #F5F2FB; color:#1E1633; }
+       background: radial-gradient(1100px 900px at 90% 0%, rgba(160,68,240,.85) 0%, transparent 60%), linear-gradient(165deg, #6C1BFF 0%, #3A0CA3 70%, #1A0650 100%); }
+  .s.claro { background: radial-gradient(900px 700px at 90% 8%, #E9E4FF 0%, transparent 60%), #F4F3EF; color:#0B0B10; }
+  .s.escuro { background: radial-gradient(1000px 800px at 90% 0%, rgba(108,27,255,.45) 0%, transparent 60%), #0B0B10; color:#F7F7F2; }
   .topo { position:absolute; top:110px; left:90px; right:90px; }
   .tag { display:inline-flex; gap:12px; align-items:center; background:rgba(255,255,255,.14); border-radius:40px; padding:12px 26px; font-weight:800; font-size:30px; letter-spacing:.5px; }
-  .claro .tag { background:#E7DBFB; color:#4B1F9A; }
+  .claro .tag { background:#E9E4FF; color:#3A0CA3; }
   h1 { font-size:92px; line-height:1.02; font-weight:800; letter-spacing:-2px; margin-top:34px; }
-  h1 em { font-style:normal; color:#FFC21A; }
-  .claro h1 em { color:#6F2DCD; }
+  h1 em { font-style:normal; color:#B6FF2E; }
+  .claro h1 em { color:#6C1BFF; }
   p.sub { font-size:40px; line-height:1.3; font-weight:500; opacity:.88; margin-top:26px; }
-  .card { position:absolute; filter: drop-shadow(0 40px 60px rgba(20,8,50,.45)); }
+  .card { position:absolute; filter: drop-shadow(0 40px 60px rgba(11,11,16,.45)); border-radius:92px; }
   .chip { display:inline-block; border-radius:30px; padding:8px 22px; font-weight:800; font-size:30px; }
-  .uber { background:#000; color:#fff; } .n99 { background:#FFC21A; color:#2B2000; }
-  .fone { position:absolute; left:50%; transform:translateX(-50%); width:760px; border:22px solid #120B24; border-radius:86px; overflow:hidden; background:#fff;
-          box-shadow:0 50px 90px rgba(20,8,50,.5); }
+  .uber { background:#000; color:#fff; } .n99 { background:#FFD400; color:#000; } .lima { background:#B6FF2E; color:#0B0B10; }
+  .fone { position:absolute; left:50%; transform:translateX(-50%); width:760px; border:22px solid #0B0B10; border-radius:86px; overflow:hidden; background:#fff;
+          box-shadow:0 50px 90px rgba(11,11,16,.35); }
   .fone img { display:block; width:100%; }
-  .balao { position:absolute; background:#FFC21A; color:#2B2000; font-weight:800; font-size:34px; line-height:1.2; padding:24px 30px; border-radius:28px; box-shadow:0 20px 40px rgba(0,0,0,.25); }
+  .balao { position:absolute; background:#B6FF2E; color:#0B0B10; font-weight:800; font-size:34px; line-height:1.2; padding:24px 30px; border-radius:28px; box-shadow:0 20px 40px rgba(0,0,0,.25); }
   .lista { list-style:none; margin-top:50px; display:flex; flex-direction:column; gap:30px; }
   .lista li { display:flex; gap:24px; align-items:center; font-size:42px; font-weight:700; }
-  .lista i { flex:none; width:64px; height:64px; border-radius:50%; background:#FFC21A; color:#2B2000; font-style:normal; display:grid; place-items:center; font-size:36px; font-weight:800; }
+  .lista i { flex:none; width:64px; height:64px; border-radius:50%; background:#B6FF2E; color:#0B0B10; font-style:normal; display:grid; place-items:center; font-size:36px; font-weight:800; }
   .rodape { position:absolute; bottom:70px; left:90px; right:90px; display:flex; justify-content:space-between; align-items:center; font-size:34px; font-weight:800; }
   .logo { display:flex; align-items:center; gap:16px; font-size:52px; font-weight:800; }
-  .logo img { height:70px; }
+  .logo img { height:78px; }
   /* Imagem de destaque 1024x500 */
   .fg { width:1024px; height:500px; position:relative; overflow:hidden; color:#fff;
-        background: radial-gradient(700px 500px at 90% 20%, #9353EE 0%, transparent 60%), linear-gradient(150deg, #6F2DCD, #4B1F9A); }
+        background: radial-gradient(700px 500px at 90% 10%, rgba(160,68,240,.8) 0%, transparent 60%), linear-gradient(150deg, #6C1BFF, #3A0CA3 75%, #1A0650); }
 </style></head>
 <body>
 
 <!-- 1 -->
 <section class="s" id="s1">
   <div class="topo">
-    <span class="tag"><span class="chip uber">Uber</span><span class="chip n99">99</span> para motoristas</span>
+    <span class="tag">Para motorista de aplicativo</span>
     <h1>O palpite certo <em>antes</em> de aceitar a corrida</h1>
     <p class="sub">O Bizu lê a oferta e mostra na hora se ela compensa.</p>
   </div>
-  <img class="card" src="card_boa.png" style="width:900px; left:90px; top:780px; transform:rotate(-2.5deg)">
-  <div class="balao" style="right:70px; top:700px; transform:rotate(4deg)">Lucro real,<br>na hora ✓</div>
+  <img class="card" src="card_boa.png" style="width:860px; left:110px; top:760px; transform:rotate(-2.5deg)">
+  <div class="balao" style="right:60px; top:690px; transform:rotate(4deg)">Lucro real,<br>na hora ✓</div>
 </section>
 
 <!-- 2 -->
@@ -51,9 +56,9 @@
     <span class="tag">🚦 Semáforo da corrida</span>
     <h1>Verde, amarelo ou vermelho. <em>Em 1 segundo.</em></h1>
   </div>
-  <img class="card" src="card_ruim.png"  style="width:600px; left:470px; top:930px; transform:rotate(9deg)">
-  <img class="card" src="card_media.png" style="width:600px; left:250px; top:820px; transform:rotate(0deg)">
-  <img class="card" src="card_boa.png"   style="width:600px; left:30px;  top:720px; transform:rotate(-9deg)">
+  <img class="card" src="card_ruim.png"  style="width:560px; left:490px; top:900px; transform:rotate(9deg)">
+  <img class="card" src="card_media.png" style="width:560px; left:260px; top:800px; transform:rotate(0deg)">
+  <img class="card" src="card_boa.png"   style="width:560px; left:30px;  top:700px; transform:rotate(-9deg)">
 </section>
 
 <!-- 3 -->
@@ -63,8 +68,8 @@
     <h1>Não é o valor. <em>É o que sobra.</em></h1>
     <p class="sub">Combustível, manutenção e o aluguel do carro já saem da conta.</p>
   </div>
-  <img class="card" src="card_media.png" style="width:780px; left:90px; top:740px; transform:rotate(-1.5deg)">
-  <div class="balao" style="left:560px; top:1745px; transform:rotate(-3deg)">↑ Para onde vai cada real</div>
+  <img class="card" src="card_media.png" style="width:820px; left:130px; top:720px; transform:rotate(-1.5deg)">
+  <div class="balao" style="left:40px; top:1340px; transform:rotate(-4deg)">Para onde vai<br>cada real →</div>
 </section>
 
 <!-- 4 -->
@@ -73,7 +78,7 @@
   <div class="topo">
     <span class="tag">📉 Lucro real</span>
     <h1>Vale a pena rodar? <em>Veja o lucro real.</em></h1>
-    <p class="sub" style="color:#4B3F66">Depreciação, manutenção, km vazio e tudo mais, comparado com o salário mínimo.</p>
+    <p class="sub" style="color:#3B3A46">Depreciação, manutenção, km vazio e tudo mais, comparado com o salário mínimo.</p>
   </div>
   <div class="fone" style="top:760px"><img data-tela="estudo"></div>
 </section>
@@ -92,7 +97,7 @@
   <div class="topo">
     <span class="tag">🔧 Aba Carro</span>
     <h1>Óleo, revisão e FIPE <em>no seu controle</em></h1>
-    <p class="sub" style="color:#4B3F66">Aviso antes de vencer, serviços lançados e depreciação FIPE.</p>
+    <p class="sub" style="color:#3B3A46">Aviso antes de vencer, serviços lançados e depreciação FIPE.</p>
   </div>
   <div class="fone" style="top:760px"><img data-tela="carro"></div>
 </section>
@@ -102,13 +107,13 @@
   <div class="topo">
     <span class="tag">🛡️ Medidor do Bizu</span>
     <h1>Veja quanto prejuízo <em>você deixou de pegar</em></h1>
-    <p class="sub" style="color:#4B3F66">No mês e desde que você começou, com o seu custo por km.</p>
+    <p class="sub" style="color:#3B3A46">No mês e desde que você começou, com o seu custo por km.</p>
   </div>
   <div class="fone" style="top:800px"><img data-tela="medidor"></div>
 </section>
 
 <!-- 8 -->
-<section class="s" id="s8">
+<section class="s escuro" id="s8">
   <div class="topo">
     <span class="tag">🤝 Você no controle</span>
     <h1>Você decide. <em>O Bizu só avisa.</em></h1>
@@ -120,8 +125,8 @@
       <li><i>✓</i>Funciona com carro elétrico</li>
     </ul>
   </div>
-  <img src="../../web/app/img/festa.webp" style="position:absolute; width:600px; right:-30px; bottom:120px">
-  <div class="rodape"><div class="logo"><img src="../../web/app/img/logo_branco.webp">Bizu</div><span class="chip n99" style="font-size:34px; padding:14px 30px">7 dias grátis</span></div>
+  <img src="../../web/site/img/icone.svg" style="position:absolute; width:420px; right:70px; bottom:240px; opacity:.95">
+  <div class="rodape"><div class="logo"><img src="../../web/app/img/logo.webp">bizu</div><span class="chip lima" style="font-size:34px; padding:14px 30px">7 dias grátis</span></div>
 </section>
 
 <!-- 9 -->
@@ -129,7 +134,7 @@
   <div class="topo">
     <span class="tag">💜 Planos</span>
     <h1>Só <em>R$ 0,67 por dia</em></h1>
-    <p class="sub" style="color:#4B3F66">Mensal, semestral ou anual. Tudo liberado em todos. Teste 7 dias grátis.</p>
+    <p class="sub" style="color:#3B3A46">Mensal, semestral ou anual. Tudo liberado em todos. Teste 7 dias grátis.</p>
   </div>
   <div class="fone" style="top:600px"><img data-tela="planos"></div>
 </section>
@@ -143,12 +148,12 @@
 
 <!-- Imagem de destaque -->
 <section class="fg" id="fg">
-  <div style="position:absolute; left:56px; top:64px; width:470px">
-    <div class="logo" style="font-size:46px"><img src="../../web/app/img/logo_branco.webp" style="height:60px">Bizu</div>
-    <h1 style="font-size:50px; letter-spacing:-1px; margin-top:24px">O palpite certo <em>antes</em> de aceitar a corrida</h1>
-    <div style="margin-top:28px; display:flex; gap:12px"><span class="chip uber" style="font-size:24px">Uber</span><span class="chip n99" style="font-size:24px">99</span></div>
+  <div style="position:absolute; left:56px; top:64px; width:440px">
+    <div class="logo" style="font-size:46px"><img src="../../web/app/img/logo.webp" style="height:44px; background:#0B0B10; padding:12px 14px; border-radius:18px">bizu</div>
+    <h1 style="font-size:46px; letter-spacing:-1px; margin-top:24px">O palpite certo <em>antes</em> de aceitar a corrida</h1>
+    <div style="margin-top:28px; display:flex; gap:12px"><span class="chip lima" style="font-size:24px">7 dias grátis</span></div>
   </div>
-  <img class="card" src="card_boa.png" style="width:300px; right:215px; top:70px; transform:rotate(-6deg)">
-  <img src="ativo.webp" style="position:absolute; width:300px; right:-20px; bottom:-30px">
+  <img class="card" src="card_ruim.png" style="width:250px; right:24px; top:120px; transform:rotate(7deg); border-radius:28px"><img class="card" src="card_boa.png" style="width:270px; right:215px; top:64px; transform:rotate(-6deg); border-radius:28px">
+  
 </section>
 </body></html>
