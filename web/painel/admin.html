@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Admin · Bizu</title><link rel="stylesheet" href="painel.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#6F2DCD"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"></head>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Admin · Bizu</title><link rel="stylesheet" href="painel.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#6C1BFF"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"></head>
 <body>
 <div id="telaLogin" class="login" hidden>
  <form class="card" id="fLogin" autocomplete="on">
-  <div class="marca"><img src="img/logo.webp" alt="">Bizu <em>ADMIN</em></div>
+  <div class="marca"><img src="img/logo.webp" alt="">bizu <em>ADMIN</em></div>
   <h1>Entrar</h1><p class="sub">Use o e-mail e a senha da sua conta de admin.</p>
   <label>E-mail<input type="email" id="lEmail" required autocomplete="username"></label>
   <label>Senha<input type="password" id="lSenha" required autocomplete="current-password"></label>
@@ -15,7 +15,7 @@
  <div class="card"><h1>Esta conta não é admin</h1><p class="sub" id="naEmail"></p><button class="btn" data-sair>Sair</button></div>
 </div>
 <div class="shell" id="telaPainel" hidden>
-<aside><div class="marca"><img src="img/logo.webp" alt="">Bizu <em>ADMIN</em></div><a href="#geral" data-p="geral">Visão geral</a><a href="#pix" data-p="pix">Pix <span class="badge" id="nPix" hidden></span></a><a href="#online" data-p="online">Online agora <span class="badge" id="nOn" hidden></span></a><a href="#usuarios" data-p="usuarios">Usuários</a><a href="#indicacoes" data-p="indicacoes">Indicações <span class="badge" id="nInd" hidden></span></a><a href="#avisos" data-p="avisos">Avisos aos clientes</a><a href="#config" data-p="config">Configurações</a><a href="#planos" data-p="planos">Planos e cupons</a><a href="#parceiros" data-p="parceiros">Parceiros <span class="badge" id="nParc" hidden></span></a><a href="#suporte" data-p="suporte">Suporte</a><a href="#falhas" data-p="falhas">Cobranças com falha</a><a href="#" data-sair class="sair">Sair</a></aside>
+<aside><div class="marca"><img src="img/logo.webp" alt="">bizu <em>ADMIN</em></div><a href="#geral" data-p="geral">Visão geral</a><a href="#pix" data-p="pix">Pix <span class="badge" id="nPix" hidden></span></a><a href="#online" data-p="online">Online agora <span class="badge" id="nOn" hidden></span></a><a href="#usuarios" data-p="usuarios">Usuários</a><a href="#indicacoes" data-p="indicacoes">Indicações <span class="badge" id="nInd" hidden></span></a><a href="#avisos" data-p="avisos">Avisos aos clientes</a><a href="#config" data-p="config">Configurações</a><a href="#planos" data-p="planos">Planos e cupons</a><a href="#parceiros" data-p="parceiros">Parceiros <span class="badge" id="nParc" hidden></span></a><a href="#suporte" data-p="suporte">Suporte</a><a href="#falhas" data-p="falhas">Cobranças com falha</a><a href="#" data-sair class="sair">Sair</a></aside>
 <main>
 <div class="aviso" id="aviso" hidden></div>
 <section id="geral"><h1>Visão geral</h1><p class="sub">Como está o Bizu hoje. <button class="btn mini" data-recarregar>Atualizar</button></p>
