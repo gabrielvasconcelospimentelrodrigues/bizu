@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("bizuTema")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Criar conta · Bizu</title>
 <meta name="description" content="Crie sua conta do Bizu e comece o teste grátis. Depois é só entrar no app com o mesmo e-mail.">
-<meta name="theme-color" content="#6C1BFF">
+<meta name="theme-color" content="#0B0B10">
 <link rel="icon" href="img/logo.webp">
 <style>
 @font-face { font-family:"Plus Jakarta Sans"; font-weight:500; font-display:swap; src:url(/fontes/plus-jakarta-sans-latin-500-normal.woff2) format("woff2"); }
@@ -15,12 +15,12 @@
 
 :root { --bg:#F4F3EF; --card:#fff; --ink:#0B0B10; --sub:#3B3A46; --line:#E4E2DB; --campo:#F5F4F0; --roxo:#6C1BFF; --roxo-claro:#E9E4FF; --amarelo: #B6FF2E; --erro:#C4162A; --ok:#3D6B00;
   --f-display:"Plus Jakarta Sans",system-ui,sans-serif; --f-corpo:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-@media (prefers-color-scheme: dark) { :root { --bg:#0B0B10; --card:#16161F; --ink:#F7F7F2; --sub:#D6D5E2; --line:#2A2A38; --campo:#1F1F2B; --roxo-claro:#221C38; --erro:#FF8C96; --ok:#B6FF2E; color-scheme:dark; } }
+:root[data-theme="dark"] { --bg:#0B0B10; --card:#16161F; --ink:#F7F7F2; --sub:#D6D5E2; --line:#2A2A38; --campo:#1F1F2B; --roxo-claro:#221C38; --erro:#FF8C96; --ok:#B6FF2E; color-scheme:dark; }
 * { box-sizing:border-box; }
 body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font:16px/1.5 var(--f-corpo); -webkit-font-smoothing:antialiased; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
 h1, h2 { font-family:var(--f-display); letter-spacing:-.02em; line-height:1.05; margin:0; }
 a { color:var(--roxo); }
-@media (prefers-color-scheme: dark) { a, .link { color:#B9A2FF !important; } }
+:root[data-theme="dark"] a, :root[data-theme="dark"] .link { color:#B9A2FF !important; }
 /* lado roxo */
 .lado { position:relative; overflow:hidden; background:radial-gradient(700px 600px at 90% 0%, #7C3BFF 0%, transparent 60%), linear-gradient(165deg,#6C1BFF,#3A0CA3); color:#fff; padding:40px clamp(24px,5vw,64px); display:flex; flex-direction:column; }
 .marca { display:flex; align-items:center; gap:12px; color:#fff; text-decoration:none; font:800 24px var(--f-display); }
@@ -33,7 +33,7 @@ a { color:var(--roxo); }
 .lado li i { flex:none; width:26px; height:26px; border-radius:50%; background:var(--amarelo); color:#0B0B10; font:800 14px var(--f-corpo); font-style:normal; display:grid; place-items:center; }
 .lado .masc { width:min(260px,50%); margin:34px 0 auto; align-self:flex-end; animation:flutua 5s ease-in-out infinite; }
 .lojas { display:flex; gap:10px; flex-wrap:wrap; margin-top:28px; font-size:14px; font-weight:700; }
-.lojas span { display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; background:rgba(255,255,255,.14); }
+.lojas span { display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; background:rgba(127,127,140,.16); border:1px solid rgba(127,127,140,.22); }
 .lojas small { background:var(--amarelo); color:#0B0B10; border-radius:8px; padding:1px 7px; font-size:11.5px; font-weight:800; }
 @keyframes entra { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
 @keyframes flutua { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-10px); } }
@@ -77,6 +77,11 @@ input:focus { outline:0; border-color:var(--roxo); box-shadow:0 0 0 4px rgba(108
 @media (max-width: 860px) { body { grid-template-columns:1fr; } .lado { padding-bottom:28px; } .lado h1 { margin-top:28px; } .lado .masc { display:none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation:none !important; } .lado li { opacity:1; } }
 .indic { background:#E9E4FF; color:#3A0CA3; border-radius:12px; padding:10px 14px; font-size:14px; font-weight:600; margin:10px 0 0; }
+
+/* Design novo: painel com brilho roxo sobre o fundo do tema */
+.lado { background: radial-gradient(620px 520px at 0% 0%, rgba(108,27,255,.20), transparent 70%), radial-gradient(560px 520px at 100% 70%, rgba(108,27,255,.15), transparent 70%), #F4F3EF; color: var(--ink); }
+:root[data-theme="dark"] .lado { background: radial-gradient(620px 520px at 0% 0%, rgba(108,27,255,.45), transparent 70%), radial-gradient(560px 520px at 100% 70%, rgba(108,27,255,.32), transparent 70%), #0B0B10; }
+.lado .marca { color: var(--ink) !important; }
 </style>
 </head>
 <body>
@@ -264,5 +269,6 @@ function festa() {
   }
 }
 </script>
+<script src="/js/tema.js" defer></script>
 </body>
 </html>

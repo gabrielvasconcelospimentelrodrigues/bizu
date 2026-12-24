@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("bizuTema")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Termos de uso · Bizu</title>
 <meta name="description" content="Termos de uso do app Bizu.">
@@ -12,13 +12,13 @@
 @font-face { font-family:"Plus Jakarta Sans"; font-weight:800; font-display:swap; src:url(/fontes/plus-jakarta-sans-latin-800-normal.woff2) format("woff2"); }
 
   :root { --roxo:#6C1BFF; --txt:#0B0B10; --sub:#3B3A46; --fundo:#F5F4F0; }
-  @media (prefers-color-scheme: dark) { :root { --txt:#F5F4F0; --sub:#D6D5E2; --fundo:#0B0B10; } }
+  :root[data-theme="dark"] { --txt:#F5F4F0; --sub:#D6D5E2; --fundo:#0B0B10; }
   body { margin:0; background:var(--fundo); color:var(--txt); font:16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { max-width:760px; margin:0 auto; padding:32px 16px 64px; }
   a { color:var(--roxo); } header a { text-decoration:none; font-weight:800; font-size:20px; }
   h1 { font-size:30px; margin:24px 0 4px; } h2 { font-size:20px; margin:28px 0 8px; } .sub { color:var(--sub); }
   header a { display:inline-flex; align-items:center; gap:8px; }
-  @media (prefers-color-scheme: dark) { a, .link { color:#B9A2FF; } header a, header a.marca { color:#F7F7F2; } }
+  :root[data-theme="dark"] a, :root[data-theme="dark"] .link { color:#B9A2FF; } :root[data-theme="dark"] header a, :root[data-theme="dark"] header a.marca { color:#F7F7F2; }
 </style>
 </head>
 <body>
@@ -57,5 +57,6 @@
   <h2>8. Lei e contato</h2>
   <p>Estes termos seguem as leis do Brasil, incluindo o Código de Defesa do Consumidor. Dúvidas ou reclamações: <a href="mailto:contato@bizu.site">contato@bizu.site</a>.</p>
 </main>
+<script src="/js/tema.js" defer></script>
 </body>
 </html>

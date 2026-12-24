@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("bizuTema")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bizu: calculadora de corrida para motorista de Uber e 99</title>
 <meta name="description" content="Calculadora de corrida para motorista de Uber e 99, no iPhone e no Android. Lê a oferta, calcula o lucro, o R$/km e o R$/hora e mostra um semáforo em segundos. Teste grátis.">
-<meta name="theme-color" content="#6C1BFF">
+<meta name="theme-color" content="#0B0B10">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 <meta property="og:title" content="Bizu: o palpite certo antes de aceitar a corrida">
@@ -28,12 +28,10 @@
   --f-corpo: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --sombra: 0 1px 2px rgba(40,20,90,.06), 0 12px 32px rgba(40,20,90,.08);
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+:root[data-theme="dark"] {
     --bg: #0B0B10; --card: #16161F; --ink: #F7F7F2; --sub: #D6D5E2; --line: #2A2A38;
     --roxo-claro: #221C38; --verde: #B6FF2E; --ruim: #FF6B78; --sombra: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.35); color-scheme: dark;
   }
-}
 :root[data-theme="dark"] {
   --bg: #0B0B10; --card: #16161F; --ink: #F7F7F2; --sub: #D6D5E2; --line: #2A2A38;
   --roxo-claro: #221C38; --verde: #B6FF2E; --ruim: #FF6B78; --sombra: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.35); color-scheme: dark;
@@ -99,7 +97,7 @@ nav.menu .btn { min-height: 44px; padding: 0 20px; font-size: 15px; box-shadow: 
 .sim label { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; }
 .sim label output { font-variant-numeric: tabular-nums; color: var(--roxo); font-weight: 800; }
 :root[data-theme="dark"] .sim label output { color: #B9A2FF; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sim label output { color: #B9A2FF; } }
+:root[data-theme="dark"] .sim label output { color: #B9A2FF; }
 .sim input[type=range] { width: 100%; accent-color: var(--roxo); height: 32px; margin: 0; }
 .sim .rodape { margin-top: 12px; font-size: 12.5px; color: var(--sub); }
 
@@ -107,7 +105,7 @@ nav.menu .btn { min-height: 44px; padding: 0 20px; font-size: 15px; box-shadow: 
 section { padding: 84px 0; }
 .rotulo { font: 800 13px var(--f-corpo); letter-spacing: .08em; text-transform: uppercase; color: var(--roxo); margin-bottom: 12px; }
 :root[data-theme="dark"] .rotulo { color: #B9A2FF; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rotulo { color: #B9A2FF; } }
+:root[data-theme="dark"] .rotulo { color: #B9A2FF; }
 section h2 { font-size: clamp(32px, 4.4vw, 48px); font-weight: 800; max-width: 18ch; }
 .intro { margin-top: 14px; color: var(--sub); font-size: 18px; max-width: 52ch; }
 
@@ -243,7 +241,7 @@ details p { padding-bottom: 18px; color: var(--sub); }
 .ponto .ico { width: 44px; height: 44px; border-radius: 14px; background: var(--roxo-claro); display: grid; place-items: center; color: var(--roxo); }
 .ponto .ico svg { width: 22px; height: 22px; }
 :root[data-theme="dark"] .ponto .ico { color: #B9A2FF; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ponto .ico { color: #B9A2FF; } }
+:root[data-theme="dark"] .ponto .ico { color: #B9A2FF; }
 .ponto h3 { font-size: 21px; margin-bottom: 4px; }
 .ponto p { color: var(--sub); font-size: 16px; }
 .sim-sec { background: var(--roxo-claro); border-radius: 48px; width: min(1180px, 100% - 24px); margin-inline: auto; padding: 72px 0; }
@@ -430,7 +428,7 @@ footer .legal { border-top: 1px solid #2A2A38; padding-top: 22px; color: #8E8C9C
 .lojas-nota small { background: var(--amarelo); color: var(--sobre-amarelo); border-radius: 8px; padding: 0 6px; font-size: 11px; font-weight: 800; }
 .baixar { margin-top: 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 900px; }
 .loja { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; padding: 16px 18px; border-radius: 20px; background: #0B0B10; color: #fff; text-decoration: none; box-shadow: 0 10px 26px rgba(11,11,16,.25); transition: transform .2s, box-shadow .2s; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .loja:not(.conta) { background: #1F1F2B; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); } }
+:root[data-theme="dark"] .loja:not(.conta) { background: #1F1F2B; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
 :root[data-theme="dark"] .loja:not(.conta) { background: #1F1F2B; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
 .loja:hover { transform: translateY(-4px); box-shadow: 0 18px 36px rgba(11,11,16,.32); }
 .loja svg { width: 34px; height: 34px; grid-row: span 2; }
@@ -451,6 +449,58 @@ details a { color: var(--roxo); font-weight: 700; }
 .novidades{display:inline-flex;align-items:center;gap:10px;margin:4px 0 18px;padding:8px 14px 8px 8px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:inherit;text-decoration:none;font-size:14px;line-height:1.35;max-width:100%}
 .novidades b{background:#FFD400;color:#16161F;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;flex:none}
 .novidades em{font-style:normal;font-weight:800;flex:none}
+
+/* ===== Design novo (24/12): escuro padrão, vidro, brilho roxo e lima. Claro: botão roxo, lima só de destaque ===== */
+:root { --vidro: linear-gradient(155deg, rgba(255,255,255,.95), rgba(255,255,255,.78)); --vidro-borda: rgba(11,11,16,.08); --vidro-sombra: 0 1px 2px rgba(11,11,16,.05), 0 14px 34px rgba(11,11,16,.08); }
+:root[data-theme="dark"] { --vidro: linear-gradient(155deg, rgba(255,255,255,.13), rgba(255,255,255,.045) 55%, rgba(255,255,255,.075)); --vidro-borda: rgba(255,255,255,.08);
+  --vidro-sombra: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.07), 0 10px 28px rgba(0,0,0,.28); }
+body { background: radial-gradient(620px 520px at 0% 8%, rgba(108,27,255,.16), transparent 70%), radial-gradient(560px 520px at 100% 40%, rgba(108,27,255,.12), transparent 70%), var(--bg) fixed; }
+/* topo fixo; ganha vidro ao rolar */
+header.topo { position: fixed; top: 0; left: 0; right: 0; z-index: 60; color: var(--ink); transition: background .25s, box-shadow .25s; }
+header.topo.rolou { background: color-mix(in srgb, var(--bg) 74%, transparent); -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); box-shadow: 0 1px 0 var(--line); }
+main#topo { margin-top: 0; }
+nav.menu a { color: var(--ink); opacity: .9; } nav.menu a:hover { background: rgba(127,127,140,.16); opacity: 1; }
+nav.menu .btn { opacity: 1; }
+/* botões: lima chapado com anel de brilho (sem o degrau 3D antigo) */
+.btn-amarelo { box-shadow: 0 0 0 5px rgba(182,255,46,.16), 0 10px 26px rgba(182,255,46,.18); transition: transform .15s, box-shadow .2s, filter .2s; }
+.btn-amarelo:hover { transform: translateY(-1px); box-shadow: 0 0 0 7px rgba(182,255,46,.2), 0 14px 32px rgba(182,255,46,.24); filter: brightness(1.04); }
+.btn-amarelo:active { transform: scale(.97); box-shadow: 0 0 0 4px rgba(182,255,46,.16); }
+:root:not([data-theme="dark"]) :is(header.topo, .hero) .btn-amarelo { background: #6C1BFF; color: #fff !important; box-shadow: 0 0 0 5px rgba(108,27,255,.14), 0 10px 26px rgba(108,27,255,.22); }
+.btn-contorno { color: var(--ink); border: 1.5px solid color-mix(in srgb, var(--ink) 28%, transparent); background: var(--vidro); }
+/* hero: fundo da marca com brilho roxo (nada de roxo chapado nem círculo lima) */
+.hero { background: radial-gradient(640px 520px at 6% 14%, rgba(108,27,255,.42), transparent 70%), radial-gradient(600px 560px at 96% 52%, rgba(108,27,255,.34), transparent 70%), radial-gradient(520px 300px at 55% 104%, rgba(182,255,46,.10), transparent 70%), var(--bg);
+  color: var(--ink); border-radius: 0; padding: 132px 0 84px; }
+:root:not([data-theme="dark"]) .hero { background: radial-gradient(640px 520px at 6% 14%, rgba(108,27,255,.18), transparent 70%), radial-gradient(600px 560px at 96% 52%, rgba(108,27,255,.16), transparent 70%), var(--bg); }
+.hero::before { display: none; }
+.hero .lide { color: var(--sub); } .hero .lide b { color: var(--ink); }
+.hero .nota { color: var(--sub); }
+.hero h1 em { color: var(--ink); }
+.novidades { background: var(--vidro); border-color: var(--vidro-borda); box-shadow: var(--vidro-sombra); color: var(--ink); }
+.novidades b { background: var(--amarelo); color: #0B0B10; }
+.lojas-nota span { background: var(--vidro); box-shadow: var(--vidro-sombra); color: var(--ink); }
+.palco::before { background: radial-gradient(circle, rgba(108,27,255,.62) 0%, rgba(108,27,255,.18) 45%, rgba(108,27,255,0) 68%); opacity: 1; width: min(560px, 120%); top: 0; }
+.fone { border-color: #0B0B10; box-shadow: 0 40px 90px rgba(0,0,0,.55), 0 0 0 1.5px rgba(255,255,255,.14), 0 0 60px rgba(108,27,255,.25); }
+.abas { background: var(--vidro); box-shadow: var(--vidro-sombra); }
+.abas button { color: var(--ink); }
+.abas button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+.abas button .barra { background: var(--amarelo); }
+.palco .ex { color: var(--sub); background: var(--vidro); box-shadow: var(--vidro-sombra); }
+.chip { background: var(--vidro); color: var(--ink); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: var(--vidro-sombra); }
+:root[data-theme="dark"] .chip { background: rgba(22,22,31,.82); }
+.voz { background: rgba(255,255,255,.96); }
+:root[data-theme="dark"] .voz { background: rgba(22,22,31,.92); color: #F7F7F2; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 18px 40px rgba(0,0,0,.45); }
+:root[data-theme="dark"] .voz small { color: #D6D5E2; }
+
+/* cartões de vidro em todas as seções */
+:is(.sim, .recurso, .plano, .como-assinar, .ajuda, details, .passo, .pre) { background: var(--vidro); box-shadow: var(--vidro-sombra); border-color: var(--vidro-borda); }
+:root[data-theme="dark"] :is(.sim, .recurso, .plano, .como-assinar, .ajuda, details, .passo, .pre) { -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
+.confianca { background: radial-gradient(520px 360px at 0% 0%, rgba(160,68,240,.55), transparent 70%), linear-gradient(150deg, #6C1BFF, #3A0CA3 70%, #1A0650); box-shadow: 0 30px 70px rgba(58,12,163,.35); }
+:root[data-theme="dark"] .confianca { background: linear-gradient(150deg, #2B0F6B, #16161F 75%); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 20px 50px rgba(0,0,0,.4); }
+@media (prefers-reduced-motion: reduce) { .hero h1 em { color: #0B0B10; } }
+/* cartão dentro do celular: o mesmo do app novo (sem o espaço do mascote) */
+.bz-faixa { padding: 0 14px; } .bz-faixa img { display: none; }
+.bz-diz { background: #F5F4F0; } .bz-sub, .bz-nums span, .bz-rot, .bz-hoje span { color: #3B3A46; }
+.bz-barra .comb { background: #7C3AFF; } .bz-barra .fixo { background: #CDBEFF; } .bz-barra .ult.BOA { background: #7BC400; }
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Bizu: Calculadora de Corrida","operatingSystem":"iOS, Android","applicationCategory":"BusinessApplication","description":"Calculadora de corrida para motorista de aplicativo: lucro, R$/km e R$/hora de cada oferta antes de aceitar.","url":"https://bizu.site","downloadUrl":"https://apps.apple.com/br/app/id6844227717","offers":{"@type":"AggregateOffer","lowPrice":"19.90","highPrice":"129.90","offerCount":"3","priceCurrency":"BRL"}}</script>
 </head>
@@ -992,5 +1042,7 @@ fetch("https://qetlpvcwwfqggprvrizb.supabase.co/rest/v1/rpc/config_publica", { m
     if (!c.indicacao_ativa || !(+c.indicacao_valor > 0)) document.querySelectorAll("#indique, .faq-ind").forEach(e => e.hidden = true);
   }).catch(() => {});
 </script>
+<script>(function(){var h=document.querySelector("header.topo");if(!h)return;function f(){h.classList.toggle("rolou",scrollY>8)}addEventListener("scroll",f,{passive:true});f()})();</script>
+<script src="/js/tema.js" defer></script>
 </body>
 </html>

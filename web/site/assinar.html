@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("bizuTema")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Assinar com Pix · Bizu</title>
 <meta name="description" content="Assine o Bizu com Pix: mensal, semestral ou anual.">
@@ -12,7 +12,7 @@
 @font-face { font-family:"Plus Jakarta Sans"; font-weight:800; font-display:swap; src:url(/fontes/plus-jakarta-sans-latin-800-normal.woff2) format("woff2"); }
 
   :root { --roxo:#6C1BFF; --roxo2:#E9E4FF; --amarelo: #B6FF2E; --txt:#0B0B10; --sub:#3B3A46; --fundo:#F5F4F0; --card:#fff; --linha:#E4E2DB; --erro:#C4162A; --ok:#B6FF2E; }
-  @media (prefers-color-scheme: dark) { :root { --txt:#F5F4F0; --sub:#D6D5E2; --fundo:#0B0B10; --card:#16161F; --linha:#2A2A38; --roxo2:#1F1F2B; } }
+  :root[data-theme="dark"] { --txt:#F5F4F0; --sub:#D6D5E2; --fundo:#0B0B10; --card:#16161F; --linha:#2A2A38; --roxo2:#1F1F2B; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--fundo); color:var(--txt); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { max-width:520px; margin:0 auto; padding:24px 16px 64px; }
@@ -40,7 +40,7 @@
   ol { padding-left:20px; color:var(--sub); } li { margin:6px 0; }
   [hidden] { display:none !important; }
   header a { display:inline-flex; align-items:center; gap:8px; }
-  @media (prefers-color-scheme: dark) { a, .link { color:#B9A2FF; } header a, header a.marca { color:#F7F7F2; } }
+  :root[data-theme="dark"] a, :root[data-theme="dark"] .link { color:#B9A2FF; } :root[data-theme="dark"] header a, :root[data-theme="dark"] header a.marca { color:#F7F7F2; }
 </style>
 </head>
 <body>
@@ -190,5 +190,6 @@ $("btnCopiar").onclick = async () => {
 $("btnVoltar").onclick = () => tela("telaPlano");
 inicio();
 </script>
+<script src="/js/tema.js" defer></script>
 </body>
 </html>
