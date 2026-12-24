@@ -73,21 +73,21 @@ class OverlayManager(private val ctx: Context, private val tipoJanela: Int) {
             "claro" -> false
             else -> (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         }
-        val corFundo = if (escuro) Color.parseColor("#1E1535") else Color.WHITE
-        val corTexto = if (escuro) Color.parseColor("#F5F2FC") else CHUMBO
-        val corSub = if (escuro) Color.parseColor("#B3AAC9") else CINZA
-        val corBorda = if (escuro) Color.parseColor("#3A2D5E") else LINHA
-        val corCaixa = if (escuro) Color.parseColor("#2E2150") else Color.parseColor("#F1ECFB")
-        val corRoxoTxt = if (escuro) Color.parseColor("#CDB8F7") else ROXO
+        val corFundo = if (escuro) Color.parseColor("#16161F") else Color.WHITE
+        val corTexto = if (escuro) Color.parseColor("#F7F7F2") else CHUMBO
+        val corSub = if (escuro) Color.parseColor("#D6D5E2") else CINZA
+        val corBorda = if (escuro) Color.parseColor("#2A2A38") else LINHA
+        val corCaixa = if (escuro) Color.parseColor("#1F1F2B") else Color.parseColor("#F5F4F0")
+        val corRoxoTxt = if (escuro) Color.parseColor("#B9A2FF") else ROXO
         fun corNum(v: Veredito) = when (v) {   // texto colorido legível no fundo do cartão
-            Veredito.BOA -> if (escuro) Color.parseColor("#4ADE80") else Color.parseColor("#0E7C3F")
-            Veredito.MEDIA -> if (escuro) Color.parseColor("#FFD666") else Color.parseColor("#8A5A00")
-            Veredito.RUIM -> if (escuro) Color.parseColor("#FF8A8E") else Color.parseColor("#C62828")
+            Veredito.BOA -> if (escuro) Color.parseColor("#B6FF2E") else Color.parseColor("#3D6B00")
+            Veredito.MEDIA -> if (escuro) Color.parseColor("#FFAE00") else Color.parseColor("#8A5A00")
+            Veredito.RUIM -> if (escuro) Color.parseColor("#FF8C96") else Color.parseColor("#C4162A")
         }
         fun corPilula(v: Veredito) = when (v) {
-            Veredito.BOA -> if (escuro) Color.parseColor("#163D2A") else Color.parseColor("#E3F5EA")
-            Veredito.MEDIA -> if (escuro) Color.parseColor("#3D3214") else Color.parseColor("#FFF4D1")
-            Veredito.RUIM -> if (escuro) Color.parseColor("#4A1C24") else Color.parseColor("#FDE4E5")
+            Veredito.BOA -> if (escuro) Color.parseColor("#243310") else Color.parseColor("#EEFAD6")
+            Veredito.MEDIA -> if (escuro) Color.parseColor("#3A2A00") else Color.parseColor("#FFF1D6")
+            Veredito.RUIM -> if (escuro) Color.parseColor("#4A1A20") else Color.parseColor("#FFE3E6")
         }
 
         fun texto(t: CharSequence, tam: Float, cor: Int = corTexto, negrito: Boolean = false) = TextView(ctx).apply {
@@ -120,7 +120,7 @@ class OverlayManager(private val ctx: Context, private val tipoJanela: Int) {
         raiz.addView(cartao, FrameLayout.LayoutParams(-1, -2).apply { topMargin = sobra })
 
         // ===== Faixa do veredito =====
-        val textoFaixa = if (a.veredito == Veredito.MEDIA) Color.parseColor("#2B2000") else Color.WHITE
+        val textoFaixa = when (a.veredito) { Veredito.BOA -> Color.parseColor("#0B0B10"); Veredito.MEDIA -> Color.parseColor("#2B2000"); else -> Color.WHITE }
         val faixa = linha().apply {
             setBackgroundColor(corFaixa(a.veredito))
             setPadding(dp(16), 0, dp(16), 0)
@@ -467,24 +467,24 @@ class OverlayManager(private val ctx: Context, private val tipoJanela: Int) {
     }
 
     companion object {
-        val VERDE = Color.parseColor("#12A150")
-        val AMARELO = Color.parseColor("#FFC21A")
-        val VERMELHO = Color.parseColor("#E5484D")
+        val VERDE = Color.parseColor("#7BC400")
+        val AMARELO = Color.parseColor("#FFAE00")
+        val VERMELHO = Color.parseColor("#F03E4E")
         // Aviso de região: cores fora do semáforo (não se confunde com boa/média/ruim)
         val AZUL_REGIAO = Color.parseColor("#1D4ED8")
         val TURQUESA_REGIAO = Color.parseColor("#0E7490")
-        val ROXO = Color.parseColor("#6F2DCD")
-        val ROXO_BARRA = Color.parseColor("#8B5CF6")
-        val LILAS = Color.parseColor("#C4AEF0")
-        val CHUMBO = Color.parseColor("#1F1833")
-        val CINZA = Color.parseColor("#655F78")
-        val LINHA = Color.parseColor("#E6E0F3")
+        val ROXO = Color.parseColor("#6C1BFF")
+        val ROXO_BARRA = Color.parseColor("#7C3AFF")
+        val LILAS = Color.parseColor("#CDBEFF")
+        val CHUMBO = Color.parseColor("#0B0B10")
+        val CINZA = Color.parseColor("#3B3A46")
+        val LINHA = Color.parseColor("#E4E2DB")
         val ROTULO = mapOf(Veredito.BOA to "BOA", Veredito.MEDIA to "MÉDIA", Veredito.RUIM to "RUIM")
         val SUBTITULO = mapOf(Veredito.BOA to "Pode aceitar", Veredito.MEDIA to "Pense antes", Veredito.RUIM to "Melhor passar")
         fun cor(v: Veredito) = when (v) { Veredito.BOA -> VERDE; Veredito.MEDIA -> AMARELO; Veredito.RUIM -> VERMELHO }
-        /** Fundo da faixa: verde e vermelho mais escuros para o texto branco ter contraste. */
+        /** Fundo da faixa: lima (texto escuro), âmbar (texto escuro), vermelho (texto branco). */
         fun corFaixa(v: Veredito) = when (v) {
-            Veredito.BOA -> Color.parseColor("#0E7C3F"); Veredito.MEDIA -> AMARELO; Veredito.RUIM -> Color.parseColor("#D92D33")
+            Veredito.BOA -> Color.parseColor("#B6FF2E"); Veredito.MEDIA -> AMARELO; Veredito.RUIM -> VERMELHO
         }
     }
 }

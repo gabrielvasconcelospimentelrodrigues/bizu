@@ -66,7 +66,7 @@ class BarraViagem(private val ctx: Context, private val tipoJanela: Int) {
     @SuppressLint("ClickableViewAccessibility")
     private fun desenhar(o: RideOffer, a: Avaliacao, app: String, custoKm: Double) {
         val branco = Color.WHITE
-        val sub = Color.parseColor("#C9BEEA")
+        val sub = Color.parseColor("#D6D5E2")
         fun dec(v: Double) = "%.1f".format(v).replace('.', ',')
         fun reais(v: Double) = "R$ " + "%.2f".format(kotlin.math.abs(v)).replace('.', ',').let { if (v < 0) "−$it" else it }
         fun texto(t: CharSequence, tam: Float, cor: Int = branco, negrito: Boolean = false) = TextView(ctx).apply {
@@ -78,7 +78,7 @@ class BarraViagem(private val ctx: Context, private val tipoJanela: Int) {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(9), dp(10), dp(9))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#1E1535")); cornerRadius = dp(18).toFloat()
+                setColor(Color.parseColor("#16161F")); cornerRadius = dp(18).toFloat()
                 setStroke(dp(2), OverlayManager.cor(a.veredito))
             }
             elevation = dp(8).toFloat()
@@ -103,7 +103,7 @@ class BarraViagem(private val ctx: Context, private val tipoJanela: Int) {
         topo.addView(meio, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
         // lucro na cor do veredito
         val corLucro = when (a.veredito) {
-            Veredito.BOA -> Color.parseColor("#5EE08F"); Veredito.MEDIA -> Color.parseColor("#FFD25E"); Veredito.RUIM -> Color.parseColor("#FF8A8E")
+            Veredito.BOA -> Color.parseColor("#B6FF2E"); Veredito.MEDIA -> Color.parseColor("#FFAE00"); Veredito.RUIM -> Color.parseColor("#FF8A8E")
         }
         val caixaLucro = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
         caixaLucro.addView(texto("lucro", 11f, sub, true).apply { gravity = Gravity.END })
@@ -126,7 +126,7 @@ class BarraViagem(private val ctx: Context, private val tipoJanela: Int) {
             l.addView(texto(end, 13f), LinearLayout.LayoutParams(0, -2, 1f))
             enderecos.addView(l, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
         }
-        endereco("↑", "De", o.embarque, Color.parseColor("#7DD3A8"))
+        endereco("↑", "De", o.embarque, Color.parseColor("#B6FF2E"))
         endereco("↓", "Para", o.destino, Color.parseColor("#FFB4B6"))
         raiz.addView(enderecos)
 

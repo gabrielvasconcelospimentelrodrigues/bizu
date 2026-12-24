@@ -119,10 +119,10 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
     private static func hex(_ h: UInt32) -> UIColor {
         UIColor(red: CGFloat((h >> 16) & 255) / 255, green: CGFloat((h >> 8) & 255) / 255, blue: CGFloat(h & 255) / 255, alpha: 1)
     }
-    private static let roxo = hex(0x6F2DCD), chumbo = hex(0x1F1833), cinza = hex(0x655F78), caixa = hex(0xF1ECFB)
-    private static func faixa(_ v: String) -> UIColor { v == "BOA" ? hex(0x0E7C3F) : v == "MEDIA" ? hex(0xFFC21A) : hex(0xD92D33) }
-    private static func corNum(_ v: String) -> UIColor { v == "BOA" ? hex(0x0E7C3F) : v == "MEDIA" ? hex(0x8A5A00) : hex(0xC62828) }
-    private static func ponto(_ v: String) -> UIColor { v == "BOA" ? hex(0x12A150) : v == "MEDIA" ? hex(0xFFC21A) : hex(0xE5484D) }
+    private static let roxo = hex(0x6C1BFF), chumbo = hex(0x0B0B10), cinza = hex(0x3B3A46), caixa = hex(0xF5F4F0)
+    private static func faixa(_ v: String) -> UIColor { v == "BOA" ? hex(0xB6FF2E) : v == "MEDIA" ? hex(0xFFAE00) : hex(0xF03E4E) }
+    private static func corNum(_ v: String) -> UIColor { v == "BOA" ? hex(0x3D6B00) : v == "MEDIA" ? hex(0x8A5A00) : hex(0xC4162A) }
+    private static func ponto(_ v: String) -> UIColor { v == "BOA" ? hex(0x7BC400) : v == "MEDIA" ? hex(0xFFAE00) : hex(0xF03E4E) }
 
     private static var mascotes: [String: UIImage] = [:]
     /// Mascote da pasta da interface (img/<nome>.webp), o mesmo do Android.
@@ -193,7 +193,7 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
     private func simples(_ a: Armazem.Aviso) {
         let W = tamanho.width, H = tamanho.height
         Self.faixa(a.veredito).setFill(); UIRectFill(CGRect(x: 0, y: 0, width: W, height: H))
-        let cor: UIColor = a.veredito == "MEDIA" ? Self.hex(0x2B2000) : .white
+        let cor: UIColor = a.veredito == "BOA" ? Self.hex(0x0B0B10) : a.veredito == "MEDIA" ? Self.hex(0x2B2000) : .white
         Self.caber(String(a.titulo.drop(while: { !$0.isNumber && $0 != "R" })), CGRect(x: 24, y: 60, width: W - 48, height: 130), max: 96, cor, alinhar: .center)
         Self.caber(a.corpo.components(separatedBy: "\n").first ?? "", CGRect(x: 24, y: 210, width: W - 48, height: 90), max: 52, cor, peso: .semibold, alinhar: .center)
     }
@@ -209,7 +209,7 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
         func b(_ k: String) -> Bool { (d[k] as? Bool) ?? true }
         func t(_ k: String) -> String { d[k] as? String ?? "" }
         Self.faixa(a.veredito).setFill(); UIRectFill(CGRect(x: 0, y: 0, width: W, height: H))
-        let cor: UIColor = a.veredito == "MEDIA" ? Self.hex(0x2B2000) : .white
+        let cor: UIColor = a.veredito == "BOA" ? Self.hex(0x0B0B10) : a.veredito == "MEDIA" ? Self.hex(0x2B2000) : .white
         let corFraca = cor.withAlphaComponent(0.85)
 
         let regiao = d["regiao"] as? [String: Any]

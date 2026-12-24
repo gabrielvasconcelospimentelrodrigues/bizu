@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:J;src:url(../../web/site/fontes/plus-jakarta-sans-latin-500-normal.woff2);font-weight:500}
+@font-face{font-family:J;src:url(../../web/site/fontes/plus-jakarta-sans-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:J;src:url(../../web/site/fontes/plus-jakarta-sans-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:J;src:url(../../web/site/fontes/plus-jakarta-sans-latin-800-normal.woff2);font-weight:800}
+*{box-sizing:border-box;margin:0}
+body{background:transparent;font-family:J,sans-serif;color:#0B0B10;width:300px;padding:40px 20px 24px}
+.c{background:#fff;border:1px solid #E4E2DB;border-radius:24px;overflow:hidden;box-shadow:0 10px 30px rgba(11,11,16,.12)}
+.f{height:54px;display:flex;align-items:center;gap:10px;padding:0 14px}
+.f b{display:block;font-size:22px;font-weight:800;line-height:1}.f small{font-size:11px;font-weight:700}
+.BOA .f{background:#B6FF2E;color:#0B0B10}.MEDIA .f{background:#FFAE00;color:#2B2000}.RUIM .f{background:#F03E4E;color:#fff}
+.selo{height:22px;padding:0 9px;border-radius:11px;font-size:11px;font-weight:800;display:grid;place-items:center}
+.s99{background:#FFD400;color:#000}.sub{background:#000;color:#fff}
+.p{padding:10px 13px 13px}
+.v{display:flex;align-items:flex-end;justify-content:space-between;gap:6px}
+.v>b{white-space:nowrap;font-size:28px;font-weight:800;letter-spacing:-.5px;line-height:1}
+.v span{white-space:nowrap;font-size:10.5px;font-weight:800;padding-bottom:3px}
+.m{font-size:11px;color:#3B3A46;margin-top:5px;font-weight:600}
+.diz{background:#F5F4F0;border-radius:12px;padding:8px 10px;font-size:11px;margin-top:9px;font-weight:600;line-height:1.35}
+.diz b{color:#6C1BFF}
+.n{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px}
+.n span{font-size:10px;color:#3B3A46;font-weight:600}.n b{display:flex;align-items:center;gap:5px;font-size:18px;font-weight:800}
+.n i{width:3px;height:16px;border-radius:2px;display:block}
+.t{font-size:10.5px;color:#3B3A46;font-weight:700;margin-top:10px}
+.bar{display:flex;gap:2px;height:7px;margin-top:6px}.bar i{border-radius:4px;display:block}
+.lg{white-space:nowrap;display:grid;grid-template-columns:1fr 1.05fr .9fr;margin-top:6px;font-size:10px;font-weight:600;color:#3B3A46}
+.lg b{display:block;color:#0B0B10;font-size:12px;font-weight:800}
+.lg i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
+.h{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:11px;color:#3B3A46;font-weight:600}
+.h b{color:#0B0B10;font-weight:800}.h em{font-style:normal;font-size:10px;font-weight:800;border-radius:10px;padding:2px 7px;margin-left:4px}
+.e{display:flex;justify-content:space-between;font-size:11px;margin-top:7px;font-weight:600;color:#3B3A46}.e b{color:#0B0B10;font-weight:800}
+.e span i{color:#6C1BFF;font-style:normal;font-weight:800;margin-right:6px}
+.bt{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.bt div{border:1.5px solid #E4E2DB;border-radius:12px;text-align:center;padding:8px;font-size:12px;font-weight:800;color:#6C1BFF}
+</style></head><body><div id="r"></div>
+<script>
+const D={
+ BOA:{rot:"BOA",sub:"Pode aceitar",app:"99",val:"R$ 22,40",luc:"Lucro +R$ 9,17 · 41%",meta:"10,1 km · 23 min no total · ★ 4,92",diz:"Pagou bem por km e por hora, e o passageiro está pertinho. Pode ir.",n:["2,22","58","41%"],cn:["#7BC400","#7BC400","#7BC400"],seg:[4.29,8.94,9.17],lg:["R$ 4,29","R$ 8,94","R$ 9,17"],h:["R$ 61","R$ 70","+R$ 9,17"],de:"Av. Paulista, 1578",a:"R. Augusta, 320",d1:"1,2 km · 4 min",d2:"8,9 km · 19 min"},
+ MEDIA:{rot:"MÉDIA",sub:"Pense antes",app:"uber",val:"R$ 15,00",luc:"Lucro +R$ 3,20 · 21%",meta:"10,6 km · 28 min no total · ★ 4,85",diz:"Paga pouco por hora e a busca é longa. Só vale se o destino te ajudar.",n:["1,42","32","21%"],cn:["#FFAE00","#F03E4E","#FFAE00"],seg:[4.5,7.3,3.2],lg:["R$ 4,50","R$ 7,30","R$ 3,20"],h:["R$ 61","R$ 64","+R$ 3,20"],de:"R. da Consolação, 900",a:"Av. Rebouças, 2100",d1:"2,4 km · 7 min",d2:"8,2 km · 21 min"},
+ RUIM:{rot:"RUIM",sub:"Melhor passar",app:"99",val:"R$ 8,90",luc:"Prejuízo −R$ 0,93",meta:"7,6 km · 22 min no total · ★ 4,70",diz:"Você gastaria R$ 9,83 para ganhar R$ 8,90, e ainda buscaria o passageiro a 3,4 km.",n:["1,19","24","−10%"],cn:["#F03E4E","#F03E4E","#F03E4E"],seg:[3.6,5.3,0.93],lg:["R$ 3,60","R$ 6,23","−R$ 0,93"],h:["R$ 61","R$ 60","−R$ 0,93"],de:"Av. Ipiranga, 200",a:"R. Vergueiro, 1500",d1:"3,4 km · 10 min",d2:"4,2 km · 12 min"}};
+const v=new URLSearchParams(location.search).get("v")||"BOA", x=D[v];
+const cl=v=="BOA"?"#3D6B00":v=="MEDIA"?"#8A5A00":"#C4162A", pil=v=="BOA"?"#EEFAD6":v=="MEDIA"?"#FFF1D6":"#FFE3E6";
+const tot=x.seg.reduce((a,b)=>a+b), lucCor=v=="RUIM"?"repeating-linear-gradient(135deg,#F03E4E 0 4px,#FFC2C8 4px 7px)":(v=="BOA"?"#7BC400":"#FFAE00");
+r.innerHTML=`<div class="c ${v}"><div class="f"><div class="selo ${x.app=="99"?"s99":"sub"}">${x.app=="99"?"99":"Uber"}</div><div><b>${x.rot}</b><small>${x.sub}</small></div></div>
+<div class="p"><div class="v"><b>${x.val}</b><span style="color:${cl}">${x.luc}</span></div><div class="m">${x.meta}</div>
+<div class="diz"><b>Bizu diz:</b> ${x.diz}</div>
+<div class="n">${["R$ por km","R$ por hora","Lucro"].map((t,i)=>`<div><span>${t}</span><b><i style="background:${x.cn[i]}"></i>${x.n[i]}</b></div>`).join("")}</div>
+<div class="t">Para onde vai o dinheiro</div>
+<div class="bar"><i style="flex:${x.seg[0]/tot};background:#7C3AFF"></i><i style="flex:${x.seg[1]/tot};background:#CDBEFF"></i><i style="flex:${x.seg[2]/tot};background:${lucCor}"></i></div>
+<div class="lg"><div><i style="background:#7C3AFF"></i>Combustível<b>${x.lg[0]}</b></div><div><i style="background:#CDBEFF"></i>Manut.+fixos<b>${x.lg[1]}</b></div><div><i style="background:${v=="RUIM"?"#F03E4E":lucCor}"></i>${v=="RUIM"?"Prejuízo":"Lucro"}<b style="color:${cl}">${x.lg[2]}</b></div></div>
+<div class="h">Seu lucro hoje<span><b>${x.h[0]} → ${x.h[1]}</b><em style="background:${pil};color:${cl}">${x.h[2]}</em></span></div>
+<div class="e"><span><i>↑</i>${x.de}</span><b>${x.d1}</b></div><div class="e"><span><i>↓</i>${x.a}</span><b>${x.d2}</b></div>
+<div class="bt"><div>Google Maps</div><div>Waze</div></div></div></div>`;
+</script></body></html>
