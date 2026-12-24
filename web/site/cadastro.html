@@ -5,33 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Criar conta · Bizu</title>
 <meta name="description" content="Crie sua conta do Bizu e comece o teste grátis. Depois é só entrar no app com o mesmo e-mail.">
-<meta name="theme-color" content="#6F2DCD">
+<meta name="theme-color" content="#6C1BFF">
 <link rel="icon" href="img/logo.webp">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root { --bg:#F6F3FC; --card:#fff; --ink:#1E1633; --sub:#5E5775; --line:#E1DAF1; --campo:#F8F6FD; --roxo:#6F2DCD; --roxo-claro:#EFE8FB; --amarelo:#FFC21A; --erro:#B4232A; --ok:#178A4C;
-  --f-display:"Bricolage Grotesque","Plus Jakarta Sans",system-ui,sans-serif; --f-corpo:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-@media (prefers-color-scheme: dark) { :root { --bg:#140D26; --card:#1E1535; --ink:#F3EEFF; --sub:#B9AFD3; --line:#342A52; --campo:#261A42; --roxo-claro:#2C1F52; --erro:#FF8A8E; --ok:#3DD68C; color-scheme:dark; } }
+@font-face { font-family:"Plus Jakarta Sans"; font-weight:500; font-display:swap; src:url(/fontes/plus-jakarta-sans-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family:"Plus Jakarta Sans"; font-weight:600; font-display:swap; src:url(/fontes/plus-jakarta-sans-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family:"Plus Jakarta Sans"; font-weight:700; font-display:swap; src:url(/fontes/plus-jakarta-sans-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family:"Plus Jakarta Sans"; font-weight:800; font-display:swap; src:url(/fontes/plus-jakarta-sans-latin-800-normal.woff2) format("woff2"); }
+
+:root { --bg:#F4F3EF; --card:#fff; --ink:#0B0B10; --sub:#3B3A46; --line:#E4E2DB; --campo:#F5F4F0; --roxo:#6C1BFF; --roxo-claro:#E9E4FF; --amarelo: #B6FF2E; --erro:#C4162A; --ok:#3D6B00;
+  --f-display:"Plus Jakarta Sans",system-ui,sans-serif; --f-corpo:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0B0B10; --card:#16161F; --ink:#F7F7F2; --sub:#D6D5E2; --line:#2A2A38; --campo:#1F1F2B; --roxo-claro:#221C38; --erro:#FF8C96; --ok:#B6FF2E; color-scheme:dark; } }
 * { box-sizing:border-box; }
 body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font:16px/1.5 var(--f-corpo); -webkit-font-smoothing:antialiased; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
 h1, h2 { font-family:var(--f-display); letter-spacing:-.02em; line-height:1.05; margin:0; }
 a { color:var(--roxo); }
-@media (prefers-color-scheme: dark) { a, .link { color:#CDB8F7 !important; } }
+@media (prefers-color-scheme: dark) { a, .link { color:#B9A2FF !important; } }
 /* lado roxo */
-.lado { position:relative; overflow:hidden; background:radial-gradient(700px 600px at 90% 0%, #8E4BEA 0%, transparent 60%), linear-gradient(165deg,#6F2DCD,#4B1F9A); color:#fff; padding:40px clamp(24px,5vw,64px); display:flex; flex-direction:column; }
+.lado { position:relative; overflow:hidden; background:radial-gradient(700px 600px at 90% 0%, #7C3BFF 0%, transparent 60%), linear-gradient(165deg,#6C1BFF,#3A0CA3); color:#fff; padding:40px clamp(24px,5vw,64px); display:flex; flex-direction:column; }
 .marca { display:flex; align-items:center; gap:12px; color:#fff; text-decoration:none; font:800 24px var(--f-display); }
-.marca img { width:42px; height:42px; }
+.marca img { width:auto; height:36px; border-radius:0; }
 .lado h1 { font-size:clamp(36px,4.4vw,56px); margin-top:auto; }
-.lado h1 em { font-style:normal; color:#2B2000; background:var(--amarelo); padding:0 .12em; border-radius:.14em; }
+.lado h1 em { font-style:normal; color:#0B0B10; background:var(--amarelo); padding:0 .12em; border-radius:.14em; }
 .lado ul { list-style:none; padding:0; margin:26px 0 0; display:grid; gap:12px; font-weight:600; font-size:17px; }
 .lado li { display:flex; gap:12px; align-items:center; opacity:0; animation:entra .6s forwards; }
 .lado li:nth-child(2) { animation-delay:.1s; } .lado li:nth-child(3) { animation-delay:.2s; } .lado li:nth-child(4) { animation-delay:.3s; }
-.lado li i { flex:none; width:26px; height:26px; border-radius:50%; background:var(--amarelo); color:#2B2000; font:800 14px var(--f-corpo); font-style:normal; display:grid; place-items:center; }
+.lado li i { flex:none; width:26px; height:26px; border-radius:50%; background:var(--amarelo); color:#0B0B10; font:800 14px var(--f-corpo); font-style:normal; display:grid; place-items:center; }
 .lado .masc { width:min(260px,50%); margin:34px 0 auto; align-self:flex-end; animation:flutua 5s ease-in-out infinite; }
 .lojas { display:flex; gap:10px; flex-wrap:wrap; margin-top:28px; font-size:14px; font-weight:700; }
 .lojas span { display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; background:rgba(255,255,255,.14); }
-.lojas small { background:var(--amarelo); color:#2B2000; border-radius:8px; padding:1px 7px; font-size:11.5px; font-weight:800; }
+.lojas small { background:var(--amarelo); color:#0B0B10; border-radius:8px; padding:1px 7px; font-size:11.5px; font-weight:800; }
 @keyframes entra { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
 @keyframes flutua { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-10px); } }
 /* formulário */
@@ -42,13 +45,13 @@ main { padding:40px clamp(20px,5vw,64px); display:flex; flex-direction:column; j
 label { display:block; font-weight:700; font-size:14px; margin:14px 0 6px; }
 .campo { position:relative; }
 input[type=text], input[type=email], input[type=tel], input[type=password] { width:100%; height:52px; border:2px solid var(--line); border-radius:14px; padding:0 14px; font:500 16px var(--f-corpo); background:var(--campo); color:var(--ink); transition:border-color .15s, box-shadow .15s; }
-input:focus { outline:0; border-color:var(--roxo); box-shadow:0 0 0 4px rgba(111,45,205,.16); }
+input:focus { outline:0; border-color:var(--roxo); box-shadow:0 0 0 4px rgba(108,27,255,.16); }
 .olho { position:absolute; right:8px; top:8px; height:36px; padding:0 10px; border:0; border-radius:10px; background:none; color:var(--sub); font:700 13px var(--f-corpo); cursor:pointer; }
 .dica { font-size:12.5px; color:var(--sub); margin-top:5px; }
 .aceite { display:flex; gap:10px; align-items:flex-start; margin-top:16px; font-size:14px; color:var(--sub); font-weight:500; }
 .aceite input { width:20px; height:20px; margin:2px 0 0; accent-color:var(--roxo); flex:none; }
-.btn { display:inline-flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:56px; margin-top:20px; border:0; border-radius:28px; background:var(--amarelo); color:#2B2000; font:800 17px var(--f-corpo); text-decoration:none; cursor:pointer; box-shadow:0 6px 0 #C99400; transition:transform .12s, box-shadow .12s; }
-.btn:hover { transform:translateY(2px); box-shadow:0 4px 0 #C99400; } .btn:active { transform:translateY(6px); box-shadow:none; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:56px; margin-top:20px; border:0; border-radius:28px; background:var(--amarelo); color:#0B0B10; font:800 17px var(--f-corpo); text-decoration:none; cursor:pointer; box-shadow:0 6px 0 #7FB81F; transition:transform .12s, box-shadow .12s; }
+.btn:hover { transform:translateY(2px); box-shadow:0 4px 0 #7FB81F; } .btn:active { transform:translateY(6px); box-shadow:none; }
 .btn:disabled { opacity:.6; cursor:wait; }
 .btn.sec { background:var(--roxo-claro); color:var(--roxo); box-shadow:none; }
 .btn.off { background:var(--line); color:var(--sub); box-shadow:none; cursor:default; transform:none; }
@@ -73,12 +76,12 @@ input:focus { outline:0; border-color:var(--roxo); box-shadow:0 0 0 4px rgba(111
 [hidden] { display:none !important; }
 @media (max-width: 860px) { body { grid-template-columns:1fr; } .lado { padding-bottom:28px; } .lado h1 { margin-top:28px; } .lado .masc { display:none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation:none !important; } .lado li { opacity:1; } }
-.indic { background:#EFE7FB; color:#4B1F9A; border-radius:12px; padding:10px 14px; font-size:14px; font-weight:600; margin:10px 0 0; }
+.indic { background:#E9E4FF; color:#3A0CA3; border-radius:12px; padding:10px 14px; font-size:14px; font-weight:600; margin:10px 0 0; }
 </style>
 </head>
 <body>
 <aside class="lado">
-  <a class="marca" href="./"><img src="img/logo_branco.webp" alt="" width="42" height="42">Bizu</a>
+  <a class="marca" href="./"><img src="img/logo.webp" alt="" width="42" height="42">bizu</a>
   <h1>Crie sua conta e teste <em><span class="diasT">7</span> dias grátis</em>.</h1>
   <ul>
     <li><i>✓</i>Sem cartão para começar</li>
@@ -86,7 +89,7 @@ input:focus { outline:0; border-color:var(--roxo); box-shadow:0 0 0 4px rgba(111
     <li><i>✓</i>Depois, Google Play, App Store ou Pix</li>
     <li><i>✓</i>Cancele quando quiser</li>
   </ul>
-  <img class="masc" src="img/festa.webp" alt="" width="260" height="289">
+  <img class="masc" src="img/icone.svg" alt="" width="220" height="220">
   <div class="lojas"><span>Android</span><span>iPhone</span></div>
 </aside>
 
@@ -106,10 +109,10 @@ input:focus { outline:0; border-color:var(--roxo); box-shadow:0 0 0 4px rgba(111
     <label for="senha">Crie uma senha</label>
     <div class="campo"><input id="senha" type="password" autocomplete="new-password" minlength="6" required><button class="olho" type="button" id="olho">Mostrar</button></div>
     <p class="dica">Pelo menos 6 letras ou números. É com ela que você entra no app.</p>
-    <label for="cupom">Cupom de parceiro <small style="font-weight:500;color:#6b6480">(se tiver)</small></label>
+    <label for="cupom">Cupom de parceiro <small style="font-weight:500;color:#3B3A46">(se tiver)</small></label>
     <input id="cupom" type="text" autocomplete="off" maxlength="20" placeholder="Ex.: RATOS" style="text-transform:uppercase;letter-spacing:2px">
     <p class="dica" id="cupInfo" aria-live="polite"></p>
-    <label for="codInd">Código de quem te indicou <small style="font-weight:500;color:#6b6480">(se tiver)</small></label>
+    <label for="codInd">Código de quem te indicou <small style="font-weight:500;color:#3B3A46">(se tiver)</small></label>
     <input id="codInd" type="text" autocomplete="off" maxlength="6" placeholder="Ex.: K7M2QP" style="text-transform:uppercase;letter-spacing:2px">
     <label class="aceite"><input type="checkbox" id="aceito" required><span>Li e aceito os <a href="termos" target="_blank">termos de uso</a> e a <a href="privacidade" target="_blank">política de privacidade</a>.</span></label>
     <p class="erro" id="erro" role="alert"></p>
@@ -177,7 +180,7 @@ async function conferirCupom(v) {
 function mostrarCupom(r) {
   const i = $("cupInfo"); cupomOk = r && r.ok ? r : null;
   if (!r) { i.textContent = ""; return; }
-  i.style.color = r.ok ? "#15803D" : "#B4232A";
+  i.style.color = r.ok ? "#3D6B00" : "#C4162A";
   i.textContent = r.ok ? `✓ ${r.parceiro && r.parceiro.nome ? "Benefício " + r.parceiro.nome + ": " : ""}${r.dias} dias grátis${r.precos ? ` e preço exclusivo no Pix (${reais(r.precos.mensal)}/mês ou ${reais(r.precos.anual)}/ano)` : ""}.` : r.erro;
 }
 let tCupom = 0;
@@ -252,7 +255,7 @@ $("telaCriar").onsubmit = async ev => {
 
 function festa() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const cores = ["#FFC21A", "#12A150", "#8B5CF6", "#FF7AB6", "#6FA8FF"];
+  const cores = ["#FFAE00", "#B6FF2E", "#7C3BFF", "#FF7AB6", "#6FA8FF"];
   for (let i = 0; i < 70; i++) {
     const d = document.createElement("i"); d.style.background = cores[i % cores.length]; $("conf").appendChild(d);
     const a = -Math.PI / 2 + (Math.random() - .5) * 2.8, v = 300 + Math.random() * 500, r = (Math.random() - .5) * 900, k = [];

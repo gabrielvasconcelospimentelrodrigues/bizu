@@ -6,17 +6,24 @@
 <title>Termos de uso · Bizu</title>
 <meta name="description" content="Termos de uso do app Bizu.">
 <style>
-  :root { --roxo:#6F2DCD; --txt:#1E1633; --sub:#5B5470; --fundo:#F5F2FB; }
-  @media (prefers-color-scheme: dark) { :root { --txt:#F1EEF8; --sub:#B9B2CC; --fundo:#141021; } }
+@font-face { font-family:"Plus Jakarta Sans"; font-weight:500; font-display:swap; src:url(/fontes/plus-jakarta-sans-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family:"Plus Jakarta Sans"; font-weight:600; font-display:swap; src:url(/fontes/plus-jakarta-sans-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family:"Plus Jakarta Sans"; font-weight:700; font-display:swap; src:url(/fontes/plus-jakarta-sans-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family:"Plus Jakarta Sans"; font-weight:800; font-display:swap; src:url(/fontes/plus-jakarta-sans-latin-800-normal.woff2) format("woff2"); }
+
+  :root { --roxo:#6C1BFF; --txt:#0B0B10; --sub:#3B3A46; --fundo:#F5F4F0; }
+  @media (prefers-color-scheme: dark) { :root { --txt:#F5F4F0; --sub:#D6D5E2; --fundo:#0B0B10; } }
   body { margin:0; background:var(--fundo); color:var(--txt); font:16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { max-width:760px; margin:0 auto; padding:32px 16px 64px; }
   a { color:var(--roxo); } header a { text-decoration:none; font-weight:800; font-size:20px; }
   h1 { font-size:30px; margin:24px 0 4px; } h2 { font-size:20px; margin:28px 0 8px; } .sub { color:var(--sub); }
+  header a { display:inline-flex; align-items:center; gap:8px; }
+  @media (prefers-color-scheme: dark) { a, .link { color:#B9A2FF; } header a, header a.marca { color:#F7F7F2; } }
 </style>
 </head>
 <body>
 <main>
-  <header><a href="./">Bizu</a></header>
+  <header><a class="marca" href="./"><img src="img/logo.webp" alt="" style="height:30px;width:auto">bizu</a></header>
   <h1>Termos de uso</h1>
   <p class="sub">Atualizados em 23 de dezembro de 2026. App <b>Bizu - vale a corrida?</b>, de Gabriel Vasconcelos Pimentel Rodrigues. Contato: <a href="mailto:contato@bizu.site">contato@bizu.site</a>.</p>
 

@@ -7,14 +7,19 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="img/logo.webp">
 <style>
-  :root { --roxo:#6F2DCD; --roxo2:#EFE7FB; --roxo3:#4B1F9A; --amarelo:#FFC21A; --txt:#1E1633; --sub:#5B5470; --fundo:#F5F2FB; --card:#fff; --linha:#E6E0F2; --erro:#B4232A; --ok:#12A150; }
-  @media (prefers-color-scheme: dark) { :root { --txt:#F1EEF8; --sub:#B9B2CC; --fundo:#141021; --card:#1D182C; --linha:#2E2742; --roxo2:#2A2140; --roxo3:#CDB8F5; } }
+@font-face { font-family:"Plus Jakarta Sans"; font-weight:500; font-display:swap; src:url(/fontes/plus-jakarta-sans-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family:"Plus Jakarta Sans"; font-weight:600; font-display:swap; src:url(/fontes/plus-jakarta-sans-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family:"Plus Jakarta Sans"; font-weight:700; font-display:swap; src:url(/fontes/plus-jakarta-sans-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family:"Plus Jakarta Sans"; font-weight:800; font-display:swap; src:url(/fontes/plus-jakarta-sans-latin-800-normal.woff2) format("woff2"); }
+
+  :root { --roxo:#6C1BFF; --roxo2:#E9E4FF; --roxo3:#3A0CA3; --amarelo: #B6FF2E; --txt:#0B0B10; --sub:#3B3A46; --fundo:#F5F4F0; --card:#fff; --linha:#E4E2DB; --erro:#C4162A; --ok:#B6FF2E; }
+  @media (prefers-color-scheme: dark) { :root { --txt:#F5F4F0; --sub:#D6D5E2; --fundo:#0B0B10; --card:#16161F; --linha:#2A2A38; --roxo2:#1F1F2B; --roxo3:#B9A2FF; } }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--fundo); color:var(--txt); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { max-width:1040px; margin:0 auto; padding:22px 16px 64px; }
   header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
   header a.marca { display:flex; align-items:center; gap:8px; color:var(--roxo); text-decoration:none; font-weight:800; font-size:22px; }
-  header a.marca img { width:34px; height:34px; border-radius:10px; }
+  header a.marca img { width:auto; height:30px; border-radius:0; }
   h1 { font-size:28px; line-height:1.2; margin:18px 0 6px; } h2 { font-size:19px; margin:0 0 12px; }
   .sub { color:var(--sub); margin:0 0 16px; }
   .card { background:var(--card); border:1px solid var(--linha); border-radius:20px; padding:20px; margin:16px 0; }
@@ -22,7 +27,7 @@
   label { display:block; font-weight:700; font-size:14px; margin:12px 0 6px; }
   input, select { width:100%; height:48px; border:1px solid var(--linha); border-radius:12px; padding:0 14px; font-size:16px; background:var(--fundo); color:var(--txt); }
   button { font:inherit; cursor:pointer; }
-  .btn { height:50px; border:0; border-radius:25px; background:var(--amarelo); color:#2B2000; font-weight:800; font-size:16px; padding:0 22px; }
+  .btn { height:50px; border:0; border-radius:25px; background:var(--amarelo); color:#0B0B10; font-weight:800; font-size:16px; padding:0 22px; }
   .btn.largo { width:100%; margin-top:16px; } .btn.sec { background:var(--roxo2); color:var(--roxo3); } .btn.mini { height:38px; font-size:14px; padding:0 14px; }
   .btn:disabled { opacity:.6; cursor:wait; }
   .link { background:none; border:0; color:var(--roxo); font-weight:700; padding:8px 0; }
@@ -33,11 +38,11 @@
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; } .grid2 .card { margin:0; }
   table { width:100%; border-collapse:collapse; font-size:14.5px; } th { text-align:left; color:var(--sub); font-size:12px; text-transform:uppercase; letter-spacing:.4px; padding:8px; } td { padding:11px 8px; border-top:1px solid var(--linha); vertical-align:top; }
   .tag { display:inline-block; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:800; background:var(--roxo2); color:var(--roxo3); }
-  .tag.paga { background:#DDF3E7; color:#0B5F2F; } .tag.estornada { background:#EEE; color:#666; } .tag.pendente { background:#FFF1C7; color:#6A4D00; }
+  .tag.paga { background:#EEFAD6; color:#2F5200; } .tag.estornada { background:#EEE; color:#666; } .tag.pendente { background:#FFF1D6; color:#7A4E00; }
   .l { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--linha); } .l:first-child { border-top:0; } .l span { color:var(--sub); }
   .barra { height:10px; border-radius:6px; background:var(--roxo2); margin:2px 0 6px; } .barra i { display:block; height:10px; border-radius:6px; background:var(--roxo); }
   .grafico { display:flex; align-items:flex-end; gap:3px; height:140px; } .grafico div { flex:1; display:flex; flex-direction:column-reverse; height:100%; }
-  .grafico i { display:block; } .grafico .cad { background:var(--roxo); } .grafico .cli { background:#CDB8F5; }
+  .grafico i { display:block; } .grafico .cad { background:var(--roxo); } .grafico .cli { background:#B9A2FF; }
   .seg { display:inline-flex; background:var(--roxo2); border-radius:20px; padding:3px; gap:2px; } .seg button { border:0; background:none; padding:6px 12px; border-radius:16px; font-weight:700; color:var(--roxo3); font-size:14px; }
   .seg button[aria-pressed="true"] { background:var(--card); }
   .cupom { display:grid; grid-template-columns:auto 1fr; gap:16px; align-items:center; border-top:1px solid var(--linha); padding:14px 0; } .cupom:first-of-type { border-top:0; }
@@ -50,11 +55,13 @@
   .kit img { width:100%; aspect-ratio:4/5; object-fit:cover; display:block; } .kit span { display:block; padding:8px 10px; }
   [hidden] { display:none !important; }
   @media (max-width:820px) { .kpis { grid-template-columns:1fr 1fr; } .grid2 { grid-template-columns:1fr; } table { display:block; overflow-x:auto; } }
+  header a { display:inline-flex; align-items:center; gap:8px; }
+  @media (prefers-color-scheme: dark) { a, .link { color:#B9A2FF; } header a, header a.marca { color:#F7F7F2; } }
 </style>
 </head>
 <body>
 <main>
-<header><a class="marca" href="/"><img src="img/logo.webp" alt="">Bizu <small style="color:var(--sub);font-size:14px">parceiros</small></a><button class="link" id="sair" hidden>Sair</button></header>
+<header><a class="marca" href="/"><img src="img/logo.webp" alt="">bizu <small style="color:var(--sub);font-size:14px">parceiros</small></a><button class="link" id="sair" hidden>Sair</button></header>
 
 <!-- 1. Entrar com código por e-mail -->
 <section id="tEntrar" class="estreito" hidden>
@@ -91,7 +98,7 @@
   <div class="grid2" style="margin-top:16px">
     <div class="card"><h2>Funil</h2><div id="funil"></div><p class="sub" style="font-size:13px;margin:8px 0 0">Ativação = o motorista liberou a leitura e o Bizu já leu a primeira oferta.</p></div>
     <div class="card"><h2>Dia a dia <span class="seg" id="agrupar" style="float:right"><button data-g="dia" aria-pressed="true">Dia</button><button data-g="semana">Semana</button><button data-g="mes">Mês</button></span></h2><div class="grafico" id="grafico"></div>
-      <p class="sub" style="font-size:13px;margin:8px 0 0"><b style="color:var(--roxo)">■</b> cadastros <b style="color:#CDB8F5">■</b> cliques</p></div>
+      <p class="sub" style="font-size:13px;margin:8px 0 0"><b style="color:var(--roxo)">■</b> cadastros <b style="color:#B9A2FF">■</b> cliques</p></div>
   </div>
   <div class="card"><h2>Seus cupons, links e QR codes</h2><div id="cupons"></div></div>
   <div class="card"><h2>Material de divulgação</h2><p class="sub">Toque para abrir e salve no celular. Use o seu link ou o QR junto.</p><div class="kit" id="kit"></div></div>
@@ -214,7 +221,7 @@ function baixar(nome, conteudo, tipo) { const a = document.createElement("a"); a
 function qrPng(texto, nome) {   // PNG grande para impressão (adesivo, cartaz)
   const q = qrcode(0, "M"); q.addData(texto); q.make(); const n = q.getModuleCount(), px = 24, m = 4, lado = (n + m * 2) * px;
   const c = document.createElement("canvas"); c.width = c.height = lado; const g = c.getContext("2d");
-  g.fillStyle = "#fff"; g.fillRect(0, 0, lado, lado); g.fillStyle = "#1E1633";
+  g.fillStyle = "#fff"; g.fillRect(0, 0, lado, lado); g.fillStyle = "#0B0B10";
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + m) * px, (y + m) * px, px, px);
   c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nome; a.click(); }, "image/png");
 }
@@ -223,9 +230,9 @@ function cartaz(link, cupom) {
   const img = new Image(); img.onload = () => {
     const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0);
     const q = qrcode(0, "M"); q.addData(link); q.make(); const n = q.getModuleCount(), px = Math.floor(500 / n), lado = n * px, x0 = 72 + (560 - lado) / 2, y0 = 712 + (560 - lado) / 2;
-    g.fillStyle = "#1E1633"; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x0 + x * px, y0 + y * px, px, px);
-    g.fillStyle = "#FFE9A8"; g.textAlign = "center"; g.textBaseline = "middle"; let t = 52;
-    do { g.font = `800 ${t}px "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif`; t -= 2; } while (g.measureText(cupom).width > 380 && t > 20);
+    g.fillStyle = "#0B0B10"; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x0 + x * px, y0 + y * px, px, px);
+    g.fillStyle = "#FFF1D6"; g.textAlign = "center"; g.textBaseline = "middle"; let t = 52;
+    do { g.font = `800 ${t}px "Plus Jakarta Sans", sans-serif`; t -= 2; } while (g.measureText(cupom).width > 380 && t > 20);
     g.fillText(cupom, 682 + 210, 1119 + 47);
     c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `cartaz-bizu-${cupom}.png`; a.click(); }, "image/png");
   }; img.src = "img/kit/kit-cartaz-base.png";

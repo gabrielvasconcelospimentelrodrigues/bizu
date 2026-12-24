@@ -64,6 +64,10 @@ header .marca h1 { font-size:24px; font-weight:800; letter-spacing:-1px; }
 .sw input:checked { background:var(--roxo); }
 button.link { color:var(--roxo3); }
 
+#visor .btn { background:var(--acao); color:var(--acao-txt); }
+.passo-h.prox { background:var(--roxo2); outline:2px solid var(--roxo); } .passo-h.prox .ic { background:var(--roxo); color:#fff; }
+.passo-h.ok { background:#EEFAD6; } .passo-h.ok .ic { background:var(--limao); color:#0B0B10; }
+
 /* Veredito: sempre com a palavra escrita */
 .pilula { padding:4px 12px; border-radius:10px; font-size:13.5px; font-weight:800; }
 .pilula.BOA { background:var(--limao); color:#0B0B10; }
@@ -224,6 +228,7 @@ nav a.ativo svg { width:20px; height:20px; padding:0; border-radius:0; backgroun
   #bannerAss.alerta { background:#3A1519; color:#FF8C96; }
   .barra-status .pulso { background:var(--limao); box-shadow:0 0 0 5px rgba(182,255,46,.18); }
   .dica { background:#33270A; color:#FFD27A; }
+  .passo-h.ok { background:#243310; }
   .fala { background:#243310; } .fala p { color:#DDFFA6; }
   .fala.alerta { background:#33270A; } .fala.alerta p { color:#FFD27A; }
   .alerta-km { background:#33270A; color:#FFD27A; } .alerta-km b { color:#F7F7F2; }
