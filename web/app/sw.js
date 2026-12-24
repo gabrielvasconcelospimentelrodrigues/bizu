@@ -1,7 +1,10 @@
-const CACHE = "bizu-v37";
+const CACHE = "bizu-v38";
 const ARQUIVOS = ["./", "./index.html", "./app.js", "./intro.js", "./assinatura.js", "./intro.css", "./bizu.css", "./telas.css", "./assinatura.css", "./conta.js", "./conta.css", "./desktop.css", "./design.css", "./config.js", "./carro.js", "./relatorio.js", "./rapido.js",
   "./manifest.json", "./icon.svg", "./icon-192.png",
   "./img/logo.webp",
+  "./img/simbolo.svg",
+  "./img/teste-motorista.webp",
+  "./img/teste-cupom.webp",
   ...["500", "600", "700", "800"].map(p => `./fontes/plus-jakarta-sans-latin-${p}-normal.woff2`)];
 
 // Versão nova entra na hora (sem esperar fechar todas as abas)

@@ -96,6 +96,18 @@
     }).join("")}</div>${porDia() ? `<p class="valor-dia">${brl(porDia())} por dia no mensal. Uma corrida no prejuízo evitada no mês já paga o Bizu.</p>` : ""}`;
   };
 
+  // Oferta (pacote do design): três cartões lado a lado, selo de economia em cima
+  const planosCol = () => {
+    const v = visiveis();
+    if (!v.length) return B && B.pedirPrecos ? `<p class="sub">Carregando os preços da ${LOJA}…</p>` : "";
+    return `<div class="planos col" role="radiogroup" aria-label="Plano">${v.map(p => {
+      const eco = economia(p);
+      const sub = p === "mensal" ? "por mês" : `${p === "anual" ? "por ano" : "a cada 6 meses"} · ${brl(porMes(p))}/mês`;
+      return `<button class="plano" role="radio" aria-checked="${ctx.plano === p}" data-a="plano:${p}">${eco ? `<span class="eco">−${eco}%</span>` : ""}<span class="nome">${NOME[p]}</span><b>${valorTxt(p)}</b><small>${sub}</small></button>`;
+    }).join("")}</div>`;
+  };
+  const diaMes = ts => { const d = new Date(ts); return d.getDate() + " " + d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""); };
+
   // Quem chegou por um parceiro (cupom/link) vê o benefício. Nome só se o parceiro autorizou; preço exclusivo só no Pix do site.
   function beneficioHTML() {
     const p = window.Bizu && Bizu.parceiro ? Bizu.parceiro() : null;
@@ -107,22 +119,24 @@
   const T = {
     oferta() {
       const d = ctx.dias, fim = Date.now() + d * DIA, aviso = fim - 2 * DIA;
-      const cobra = `Começa a cobrança de ${precoTxt(ctx.plano)}. Se cancelar antes, não paga nada.`;
-      return `<div class="tela">${topo("festa", `${d} DIAS GRÁTIS`)}<div class="corpo">
+      const pl = ctx.plano, vTxt = PRECO[pl] ? valorTxt(pl) : "";
+      const cobra = (!vTxt || pl === "mensal" ? `Começa a cobrança de ${precoTxt(pl)}.` : `Cobramos ${vTxt} ${pl === "anual" ? "pelo ano inteiro" : "pelos 6 meses"}.`) + " Se cancelar antes, não paga nada.";
+      const podeFechar = !(ENFORCAR || OBRIGATORIO);
+      return `<div class="tela oferta-n"><div class="foto${ctx.cupom ? " cupom" : ""}">${podeFechar ? '<button class="voltar-c" data-a="fechar" aria-label="Agora não">‹</button>' : ""}<img class="simb" src="img/simbolo.svg" alt="" width="40" height="40"><span class="etq">${d} DIAS GRÁTIS</span></div><div class="corpo">
         <h1>Teste o Bizu por ${d} dias, sem pagar nada</h1>
         ${ctx.cupom ? `<div class="ok-as">${CHECK}Cupom ${ctx.cupom} aplicado: ${d} dias grátis</div>` : beneficioHTML()}
-        ${planosHTML()}
+        ${planosCol()}
         <div class="linha-tempo">
-          <div class="passo-t"><i style="background:#B6FF2E"></i><div><b>Hoje</b><span>Você libera o Bizu completo: cartão, lucro, histórico e backup.</span></div></div>
-          <div class="passo-t"><i style="background:#FFAE00"></i><div><b>${fmt(aviso)}</b><span>Eu te aviso antes do teste acabar.</span></div></div>
-          <div class="passo-t"><i style="background:#6C1BFF"></i><div><b>${fmt(fim)}</b><span>${cobra}</span></div></div></div>
+          <div class="passo-t"><i class="lima"></i><div><b>Hoje</b><span>Você libera o Bizu completo: cartão, lucro, histórico e backup.</span></div></div>
+          <div class="passo-t"><i class="lima"></i><div><b>Dia ${Math.max(1, d - 2)}, ${diaMes(aviso)}</b><span>Eu te aviso antes do teste acabar.</span></div></div>
+          <div class="passo-t"><i class="roxa"></i><div><b>Dia ${d}, ${diaMes(fim)}</b><span>${cobra}</span></div></div></div>
         ${ctx.cupomAberto ? `<div class="campo-as"><input id="inCupom" aria-label="Código do cupom" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off"><button class="sec" style="padding:0 18px" data-a="cupom-ok">Aplicar</button></div><p class="mini" id="cupomInfo" aria-live="polite" style="text-align:left;margin-top:6px"></p>${ctx.erro ? `<p class="erro-as" role="alert">${String(ctx.erro).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";")}</p>` : ""}` : ""}
         <button class="cta" data-a="pagar">Começar ${d} dias grátis</button>
-        <p class="mini">Cobrança pela ${LOJA}. ${IOS ? `A assinatura renova sozinha (${visiveis().map(precoTxt).join(", ") || `preço da ${LOJA}`}) até você cancelar, pelo menos 24 h antes do fim do período, em Ajustes → Apple ID → Assinaturas.` : "Cancele quando quiser em Assinaturas."}</p>
+        <p class="mini">${IOS ? `Cobrança pela ${LOJA}.` : pl === "mensal" || !vTxt ? `Cobrança mensal pelo ${LOJA}.` : `Cobrança ${pl === "anual" ? "anual" : "semestral"} de ${vTxt} pelo ${LOJA}.`} ${IOS ? `A assinatura renova sozinha (${visiveis().map(precoTxt).join(", ") || `preço da ${LOJA}`}) até você cancelar, pelo menos 24 h antes do fim do período, em Ajustes → Apple ID → Assinaturas.` : "Cancele quando quiser em Assinaturas."}</p>
         ${IOS ? '<p class="mini"><a href="https://bizu.site/termos" target="_blank" rel="noopener">Termos de uso</a> · <a href="https://bizu.site/privacidade" target="_blank" rel="noopener">Política de privacidade</a></p>' : ""}
         <div class="linhas">${IOS ? "" : `<button class="link" data-a="cupom">${ctx.cupom ? "Trocar cupom" : "Tem um cupom?"}</button>`}<button class="link" data-a="restaurar">Restaurar compra</button>
         ${window.Bizu && Bizu.logado && !Bizu.logado() ? '<button class="link" data-a="jaTenho">Já tenho conta</button>' : ""}
-        ${ENFORCAR || OBRIGATORIO ? "" : '<button class="link" data-a="fechar">Agora não</button>'}</div></div></div>`;
+        </div></div></div>`;
     },
     pagamento() {
       const op = (id, t, s, off) => `<button class="opcao" role="radio" aria-checked="${ctx.forma === id}" ${off ? "disabled" : `data-a="forma:${id}"`}><span><b>${t}</b><small>${s}</small></span>${off ? '<span class="breve-as">Em breve</span>' : '<span class="r"></span>'}</button>`;
@@ -294,7 +308,7 @@
   function atualizarBanner() {
     const s = ler(), ini = document.getElementById("inicio"); if (!ini) return;
     let b = document.getElementById("bannerAss");
-    const texto = s.estado === "teste" ? `Teste grátis: <b>faltam ${plural(dias(s.fim))}</b>` : s.estado === "falha" ? "<b>Cobrança recusada.</b> Atualize o pagamento" : s.estado === "nenhuma" ? "<b>Teste o Bizu por 7 dias grátis</b>" : "";
+    const texto = s.estado === "teste" ? `<b>Teste grátis · faltam ${plural(dias(s.fim))}</b>` : s.estado === "falha" ? "<b>Cobrança recusada.</b> Atualize o pagamento" : s.estado === "nenhuma" ? "<b>Teste o Bizu por 7 dias grátis</b>" : "";
     if (!texto) { b && b.remove(); return; }
     if (!b) { b = document.createElement("button"); b.id = "bannerAss"; b.onclick = () => abrir("minha"); ini.prepend(b); }
     b.className = s.estado === "falha" ? "alerta" : ""; b.innerHTML = `<span>${texto}</span><span class="ver">${s.estado === "nenhuma" ? "Começar" : "Ver plano"}</span>`;

@@ -73,3 +73,13 @@ article h2 { font-size: 24px; margin-top: 30px; } article li { margin: 6px 0; }
 .heroi p.lead { color: var(--sub); }
 .eyebrow { background: var(--roxo-claro); color: var(--roxo); } :root[data-theme="dark"] .eyebrow { background: rgba(182,255,46,.12); color: #B6FF2E; }
 :root:not([data-theme="dark"]) .topo .btn-amarelo, :root:not([data-theme="dark"]) .heroi .btn-amarelo { background: #6C1BFF; color: #fff !important; }
+/* Pacote bizu-design: topo em pílula de vidro, botões com degrau */
+.topo { position: sticky; top: 14px; margin: 14px auto 0; width: min(1120px, 100% - 24px); border-radius: 999px; background: rgba(255,255,255,.84); border: 1px solid rgba(11,11,16,.08); box-shadow: 0 10px 30px rgba(11,11,16,.08); }
+:root[data-theme="dark"] .topo { background: linear-gradient(155deg, rgba(38,36,49,.9), rgba(22,21,30,.88)); border-color: rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 12px 34px rgba(0,0,0,.35); }
+.topo .wrap { width: 100%; min-height: 62px; padding: 0 8px 0 12px; }
+.topo .btn { min-height: 46px; }
+.btn-amarelo { box-shadow: 0 5px 0 #7BBA09; transition: transform .12s, box-shadow .12s; } .btn-amarelo:hover { transform: translateY(2px); box-shadow: 0 3px 0 #7BBA09; }
+.btn-roxo { box-shadow: 0 5px 0 #3A0CA3; transition: transform .12s, box-shadow .12s; } .btn-roxo:hover { transform: translateY(2px); box-shadow: 0 3px 0 #3A0CA3; }
+.topo .btn { box-shadow: none !important; transform: none !important; }
+:root:not([data-theme="dark"]) .heroi .btn-amarelo { box-shadow: 0 5px 0 #3A0CA3; }
+.topo .marca, .topo nav a:not(.btn) { color: var(--ink) !important; opacity: .92; }
