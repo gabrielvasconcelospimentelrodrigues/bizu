@@ -128,7 +128,7 @@ sincronização automática com o Google Drive · iCloud.
 ## Redesign e assinatura
 
 - **Splash e onboarding:** `intro.js` / `intro.css` (só na primeira abertura; `localStorage.bizuIntro`).
-- **Tema:** `bizu.css` por cima do estilo base (roxo `#6F2DCD`, amarelo `#FFC21A`), mascote no Início, cartão da Uber/99 e ícone com as mesmas cores.
+- **Tema:** `bizu.css` por cima do estilo base e `design.css` por último com o design novo (roxo `#6C1BFF`, lima `#B6FF2E`, fundo `#F4F3EF`/`#0B0B10`), sem mascote; logo e ícones em `design/marca/`.
 - **Assinatura:** `assinatura.js` / `assinatura.css` — 7 dias grátis, mensal/semestral/anual com o preço que a loja devolve (tabela de referência: public.planos), cupom (BIZU30 = 30 dias), cancelar, recibos.
   **Google Play Billing:** `Assinaturas.kt` + ponte em `MainActivity.kt` (`iniciarAssinatura`, `restaurarCompra`, `abrirAssinaturasPlay`; retorno em `window.bizuAssinaturaResultado`). Já compila e trata erro (fora da Play Store o Google responde com erro e o app avisa). Falta criar o produto `bizu_assinatura` no Play Console (planos base `mensal` e `anual`, ofertas com as tags `teste7` e `teste30`), **testar a compra com uma conta de teste**, subir o `servidor/` e preencher `servidor` em `www/config.js`. No navegador a compra continua simulada. `ENFORCAR = false`: o app não bloqueia ninguém por enquanto.
 - **Servidor:** `servidor/` (Node, sem dependências, 21 testes) — contas e login (Google e e-mail com código), cadastro com nome e celular, validação da compra no Google Play, cupons, LGPD e API do admin. Ver `servidor/README.md`.
@@ -140,4 +140,4 @@ sincronização automática com o Google Drive · iCloud.
   4. Para mandar muitos e-mails, ligue um SMTP próprio (ex.: Resend) em Authentication → SMTP; o envio padrão do Supabase é limitado.
   Os cadastros aparecem em Table Editor → `perfis`. Enquanto a cobrança estiver desligada (`ENFORCAR = false`), cadastrar já libera os 7 dias grátis.
 - **Painéis:** `painel/admin.html` (conecta ao servidor pelo botão no topo; sem servidor mostra dados de exemplo) e `painel/usuario.html` (ainda só protótipo).
-- **Modo escuro** (segue o do celular, inclusive as barras do sistema), estado vazio do histórico, visualizador de print e ícone adaptativo com o mascote (`design/` tem o PNG de 512 px da Play Store).
+- **Modo escuro** (segue o do celular, inclusive as barras do sistema), estado vazio do histórico, visualizador de print e ícone adaptativo com a logo (`design/marca/play-512.png` é o PNG de 512 px da Play Store).

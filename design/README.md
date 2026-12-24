@@ -2,7 +2,7 @@
 
 Imagens de cada tela do canvas "Bizu: novo design do app" (Claude Design), na ordem em que aparecem lá. Telas de celular em 780 px de largura (2x de 390 px); painéis web em 1280 px.
 
-**Identidade:** roxo `#6F2DCD` (escuro `#4B1F9A`), amarelo `#FFC21A`, fundo `#F5F2FB`, texto `#1E1633`, cartões brancos com raio 20–24 px, botão principal amarelo com texto `#2B2000`, fonte Plus Jakarta Sans (500 a 800). Mascote: o Jack Russell com boné roxo (`web/app/img/`).
+**Identidade (design novo, dez/2026):** roxo `#6C1BFF` (escuro `#3A0CA3`), lima `#B6FF2E` (ação e dinheiro no escuro), fundo claro `#F4F3EF` / escuro `#0B0B10`, texto `#0B0B10` / `#F7F7F2`, cartões de vidro com raio 20–24 px, veredito BOA lima, MÉDIA `#FFAE00`, RUIM `#F03E4E`, fonte Plus Jakarta Sans (500 a 800) hospedada no próprio site. Sem mascote: a marca é a logo vetorial (`design/marca/`). As imagens da tabela abaixo são do design anterior.
 
 O código que já implementa essas telas está em `web/app/` (app) e `painel/` (painéis web). Quando a imagem e o código divergirem, a imagem é a referência de design.
 

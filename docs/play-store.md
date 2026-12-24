@@ -36,7 +36,7 @@ Tudo pronto para copiar e colar no Play Console. Siga na ordem em que o Console 
 >
 > O Bizu não tem ligação com a Uber nem com a 99.
 
-- **Ícone:** 512×512 (o mascote, mesmo do app)
+- **Ícone:** 512×512 (a logo nova, mesmo do app: `design/marca/play-512.png`)
 - **Imagem de destaque:** 1024×500
 - **Capturas do celular:** de 2 a 8 (Início, cartão verde/amarelo/vermelho, Histórico, Ajustes). Use as ofertas de exemplo: nada de endereço real de passageiro.
 - **Categoria:** Mapas e navegação · **E-mail de contato:** contato@bizu.site
