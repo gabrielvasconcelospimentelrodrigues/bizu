@@ -146,6 +146,8 @@ section { padding:4px 16px 12px; }
 .card.melhor .eyebrow { color:var(--roxo); font-size:12px; }
 .card.melhor .meio b { display:flex; align-items:center; gap:8px; font-size:24px; margin:2px 0; }
 .card.melhor .meio b .selo { height:26px; font-size:12px; }
+.card.melhor .meio small b { display:inline; font-size:inherit; margin:0; color:var(--txt); }
+.card.medidor .meio > b { font-size:20px; line-height:1.25; }
 .card.melhor small { font-size:13px; color:var(--sub); }
 
 .card.check .passo-h { display:flex; align-items:center; gap:12px; width:100%; text-align:left; border:0; border-radius:18px; padding:14px; margin-top:10px; background:var(--lilas); color:var(--txt); font:inherit; }

@@ -218,6 +218,18 @@ function qrPng(texto, nome) {   // PNG grande para impressão (adesivo, cartaz)
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + m) * px, (y + m) * px, px, px);
   c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nome; a.click(); }, "image/png");
 }
+// Cartaz A4 (1240x1754, 150 dpi): a base tem o quadro do QR em (72,712, 560x560) e o do cupom em (682,1119, 420x90)
+function cartaz(link, cupom) {
+  const img = new Image(); img.onload = () => {
+    const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+    const q = qrcode(0, "M"); q.addData(link); q.make(); const n = q.getModuleCount(), px = Math.floor(500 / n), lado = n * px, x0 = 72 + (560 - lado) / 2, y0 = 712 + (560 - lado) / 2;
+    g.fillStyle = "#1E1633"; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x0 + x * px, y0 + y * px, px, px);
+    g.fillStyle = "#FFE9A8"; g.textAlign = "center"; g.textBaseline = "middle"; let t = 52;
+    do { g.font = `800 ${t}px "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif`; t -= 2; } while (g.measureText(cupom).width > 380 && t > 20);
+    g.fillText(cupom, 682 + 210, 1119 + 47);
+    c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `cartaz-bizu-${cupom}.png`; a.click(); }, "image/png");
+  }; img.src = "img/kit/kit-cartaz-base.png";
+}
 function desenhar() {
   const p = D.parceiro, n = D.numeros;
   $("resumoP").innerHTML = `Seu link: <a href="${esc(SITE + "/" + p.slug)}" target="_blank" rel="noopener"><b>${esc(SITE.replace("https://", "") + "/" + p.slug)}</b></a> · ${esc(p.comissao_pct)}% de comissão · sua base ganha ${esc(p.dias_teste)} dias grátis e paga ${esc(cR(p.mensal))}/mês ou ${esc(cR(p.anual))}/ano`;
@@ -236,8 +248,11 @@ function desenhar() {
       <div class="acoes"><button class="btn mini" data-copiar="${esc(link)}">Copiar link</button><a class="btn mini sec" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">Mandar no WhatsApp</a>
       <button class="btn mini sec" data-png="${esc(linkQr)}" data-nome="${esc(c.codigo)}">Baixar QR (PNG)</button></div></div></div>`;
   }).join("") || '<p class="sub">Nenhum cupom ativo. Fale com o Bizu para criar o seu.</p>';
-  const KIT = [["kit-post-planos.png", "Post: planos"], ["kit-story-planos.png", "Story: planos"], ["kit-post-parceiro.png", "Post: benefício"], ["kit-story-parceiro.png", "Story: benefício"], ["kit-cartaz.png", "Cartaz A4 com QR"]];
-  $("kit").innerHTML = KIT.map(([a, t]) => `<a href="img/kit/${a}" target="_blank" rel="noopener" download><img src="img/kit/${a}" alt="${esc(t)}" loading="lazy" onerror="this.closest('a').hidden=true"><span>${esc(t)}</span></a>`).join("");
+  const KIT = [["kit-post-planos.png", "Post: planos"], ["kit-story-planos.png", "Story: planos"], ["kit-post-parceiro.png", "Post: benefício"], ["kit-story-parceiro.png", "Story: benefício"]];
+  const cp = p.cupom_padrao || ((n.cupons || []).find(c => c.ativo) || {}).codigo;
+  $("kit").innerHTML = KIT.map(([a, t]) => `<a href="img/kit/${a}" target="_blank" rel="noopener" download><img src="img/kit/${a}" alt="${esc(t)}" loading="lazy" onerror="this.closest('a').hidden=true"><span>${esc(t)}</span></a>`).join("")
+    + (cp ? `<a href="#" id="cartazP"><img src="img/kit/kit-cartaz-base.png" alt="Cartaz A4" loading="lazy"><span>Cartaz A4 com o seu QR</span></a>` : "");
+  if (cp) $("cartazP").onclick = e => { e.preventDefault(); cartaz(`${SITE}/${p.slug}?c=${encodeURIComponent(cp)}&o=qr`, cp); };
   $("regrasTxt").textContent = `Cada pagamento fica pendente por ${D.regras.janela} dias (prazo de reembolso) e depois é liberado. O repasse é mensal, por Pix, a partir de ${cR(D.regras.minimo)}; abaixo disso acumula para o mês seguinte.`;
   $("extrato").innerHTML = (n.extrato || []).map(c => `<tr><td>${esc(dm(c.data))}</td><td>${esc(c.assinante)}</td><td>${esc(c.tipo === "estorno" ? "Estorno" : ({ anual: "Anual", semestral: "Semestral" })[c.plano] || "Mensal")}</td><td>${esc(cR(c.bruto))}</td><td>${esc(cR(c.taxa))}</td><td><b>${esc(cR(c.comissao))}</b></td>
     <td><span class="tag ${esc(c.status)}">${esc(STATUS[c.status] || c.status)}</span>${c.status === "pendente" ? `<br><small style="color:var(--sub)">libera ${esc(dm(c.libera_em))}</small>` : ""}</td></tr>`).join("") || '<tr><td colspan="7" style="color:var(--sub)">Ainda não teve pagamento de assinante seu.</td></tr>';

@@ -50,3 +50,7 @@ Carrega o `schema.sql` inteiro num Postgres em memória (PGlite) e confere preç
 
 - Parar um parceiro: status "pausado" (quem já entrou continua ligado; cupom deixa de valer para novos).
 - Desligar tudo: desative os cupons de parceiro no admin. As tabelas novas não mexem nas antigas; o bloco "Parceiros" do `schema.sql` pode ser removido com `drop` das tabelas `parceiros`, `atribuicoes`, `parceiro_cliques`, `comissoes`, `repasses`, `pedidos_parceria`.
+
+## Material de divulgação
+
+`web/site/img/kit/`: posts (1080×1350) e stories (1080×1920) dos planos e do benefício de parceiro, com espaço livre no alto à direita para o logo do parceiro, e `kit-cartaz-base.png` (A4 a 150 dpi). Na área do parceiro, "Cartaz A4 com o seu QR" desenha o QR do link dele e o cupom por cima da base. As imagens usam os valores padrão (30 dias, R$ 14,90 e R$ 109,90): para um parceiro com outros valores, gere novas a partir do modelo. Os vídeos e roteiros ficam em `design/reels/v2027/` (fora do repositório) e os textos em `LEGENDAS.md`.

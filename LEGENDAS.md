@@ -31,7 +31,7 @@ Aceita ou recusa? Em 3 segundos, o Bizu lê a oferta, faz a conta e mostra o ver
 
 Deslize para ver como a decisão fica mais simples, sem tirar o olho da rua.
 
-Teste grátis. Depois, R$ 10,90 por mês. Link na bio.
+Teste grátis. Depois, a partir de R$ 19,90 por mês (R$ 0,67 por dia). Link na bio.
 
 #decisaointeligente #dicasparamotoristas #motoristadeaplicativo #corridas #bizu #motoristadeapp #motoristaprofissional #uber #99
 
@@ -41,7 +41,7 @@ Da oferta à decisão em 3 segundos. O Bizu lê a corrida que aparece na tela, c
 
 A decisão de aceitar ou recusar continua sendo sua.
 
-Teste grátis. Depois, R$ 10,90 por mês. Link na bio.
+Teste grátis. Depois, a partir de R$ 19,90 por mês (R$ 0,67 por dia). Link na bio.
 
 #comofunciona #appparamotorista #tecnologia #produtividade #bizu #motoristadeapp #motoristaprofissional #uber #99
 
@@ -83,7 +83,7 @@ Comece em 3 passos: instale o Bizu, ative a leitura de tela e receba o veredito 
 
 Você pode testar antes de pagar.
 
-Teste grátis. Depois, R$ 10,90 por mês. Link na bio.
+Teste grátis. Depois, a partir de R$ 19,90 por mês (R$ 0,67 por dia). Link na bio.
 
 #passoapasso #appparamotorista #tecnologia #produtividade #bizu #motoristadeapp #motoristaprofissional #uber #99
 
@@ -148,7 +148,7 @@ Teste grátis. Link na bio.
 
 ### Post 5 · Teste grátis
 
-7 dias por R$ 0. Teste o Bizu por uma semana inteira. Cancele antes do fim do teste e não paga nada. Depois, R$ 10,90 por mês.
+7 dias por R$ 0. Teste o Bizu por uma semana inteira. Cancele antes do fim do teste e não paga nada. Depois, a partir de R$ 19,90 por mês (R$ 0,67 por dia).
 
 Link na bio.
 
@@ -270,7 +270,7 @@ Mais respostas no perfil.
 
 ### Post 18 · Teste 7 dias
 
-Teste o Bizu por 7 dias. Grátis nos 7 primeiros dias, cancele quando quiser, e depois R$ 10,90 por mês.
+Teste o Bizu por 7 dias. Grátis nos 7 primeiros dias, cancele quando quiser, e depois a partir de R$ 19,90 por mês.
 
 Link na bio.
 
@@ -424,6 +424,48 @@ Teste grátis. Link na bio.
 
 Comece em 3 passos: instale, ative a leitura de tela e receba o veredito.
 
-Teste grátis. Depois, R$ 10,90 por mês. Link na bio.
+Teste grátis. Depois, a partir de R$ 19,90 por mês (R$ 0,67 por dia). Link na bio.
 
 #passoapasso #appparamotorista #tecnologia #produtividade #bizu #motoristadeapp #motoristaprofissional #uber #99
+
+## Planos 2027 e parceiros
+
+Preços: R$ 19,90 por mês, R$ 79,90 a cada 6 meses ou R$ 129,90 por ano (R$ 0,67 por dia no mensal). Quem entra pelo cupom de um parceiro ganha 30 dias grátis e paga R$ 14,90 por mês ou R$ 109,90 por ano no Pix pelo site. Imagens prontas em `web/site/img/kit/` (posts 1080×1350, stories 1080×1920, cartaz A4 que o parceiro baixa com o próprio QR na área dele).
+
+### Reel · Planos (voz própria clonada, ~23 s)
+
+Roteiro: "Você aceita corrida sem saber se dá lucro? / O Bizu lê a oferta da Uber e da 99, e desconta o seu custo. / Em segundos: verde, amarelo ou vermelho. / E custa menos que um cafezinho. Sessenta e sete centavos por dia. / Bizu. Teste sete dias grátis. Link na bio."
+
+Legenda:
+```
+Corrida boa ou prejuízo? O Bizu responde antes de você aceitar 🚦
+Lê a oferta, desconta combustível e desgaste e mostra verde, amarelo ou vermelho.
+R$ 0,67 por dia no mensal. Teste 7 dias grátis. Link na bio.
+O Bizu é independente e não tem ligação com a Uber ou o 99.
+#motoristadeaplicativo #motoristauber #motorista99 #uberbrasil #corridas #lucro #bizu #app
+```
+
+### Reel · Medidor (voz própria clonada, ~22 s)
+
+Roteiro: "Quanto você perdeu esse mês em corrida no prejuízo? / O Bizu conta pra você. / Cada corrida ruim que você deixou passar é dinheiro que ficou no seu bolso. / Esse mês, o Bizu me livrou de cento e oitenta reais em corrida no prejuízo. / Bizu. Teste sete dias grátis. Link na bio."
+
+Legenda:
+```
+Corrida ruim recusada é dinheiro que fica no bolso 🛡️
+O medidor do Bizu mostra quanto prejuízo você deixou de pegar no mês, com o seu custo por km.
+Teste 7 dias grátis. Link na bio.
+Valores ilustrativos. O Bizu é independente e não tem ligação com a Uber ou o 99.
+#motoristadeaplicativo #motoristauber #motorista99 #prejuizo #lucro #bizu
+```
+
+### Reel · Parceiro (voz própria clonada, ~20 s, para os parceiros postarem)
+
+Roteiro: "Motorista do grupo, presta atenção. / Com o cupom do grupo, você ganha trinta dias grátis no Bizu. / Ele mostra o lucro de cada corrida antes de você aceitar. / E depois do teste, paga menos: catorze e noventa por mês, no Pix. / Pega o link com o seu grupo e ativa hoje."
+
+Legenda (o parceiro troca LINK e CUPOM pelos dele):
+```
+Motorista do grupo: 30 dias grátis no Bizu com o nosso cupom CUPOM 🎁
+O app mostra o lucro de cada corrida antes de aceitar. Depois do teste, R$ 14,90 por mês no Pix.
+Ative: LINK
+O Bizu é independente e não tem ligação com a Uber ou o 99.
+```
