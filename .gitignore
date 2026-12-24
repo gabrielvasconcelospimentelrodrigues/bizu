@@ -37,3 +37,5 @@ package-lock.json
 # Saídas do navegador de testes
 .playwright-mcp/
 .revisor-senha.txt
+
+node_modules/

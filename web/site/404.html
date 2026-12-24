@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bizu · 30 dias grátis para motoristas de aplicativo</title>
+<meta name="description" content="Teste o Bizu 30 dias grátis: o app que mostra o lucro de cada corrida antes de você aceitar.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#4B1F9A">
+<link rel="icon" href="/img/logo.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/paginas.css">
+<style>
+.logo-parceiro { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; } .logo-parceiro img { width: 56px; height: 56px; border-radius: 14px; background: #fff; object-fit: contain; }
+.cupom { display: inline-flex; align-items: center; gap: 10px; background: rgba(255,255,255,.12); border: 2px dashed #FFE9A8; border-radius: 16px; padding: 10px 16px; font: 800 22px var(--f-display); letter-spacing: 1px; color: #FFE9A8; }
+.cupom button { background: var(--amarelo); color: var(--sobre-amarelo); border: 0; border-radius: 12px; padding: 6px 12px; font: 800 14px var(--f-corpo); cursor: pointer; }
+.celular-img { width: 100%; max-width: 340px; height: auto; filter: drop-shadow(0 24px 40px rgba(0,0,0,.35)); display: block; margin: 0 auto; }
+.so-pc { display: none; } @media (min-width: 861px) { .so-pc { display: block; } }
+</style>
+</head>
+<body>
+<header class="topo"><div class="wrap"><a class="marca" href="/"><img src="/img/logo_branco.webp" alt="" width="40" height="40">Bizu</a><nav><a href="/#como">Como funciona</a><a class="btn btn-amarelo" id="topoCta" href="/cadastro">Criar conta grátis</a></nav></div></header>
+
+<div id="landing" hidden>
+<section class="heroi"><div class="wrap">
+  <div>
+    <div class="logo-parceiro" id="parc" hidden><img id="parcLogo" alt="" hidden><span class="eyebrow" id="parcNome"></span></div>
+    <span class="eyebrow" id="semNome">Convite de parceiro</span>
+    <h1><span id="dias">30</span> dias grátis para saber se a corrida vale a pena.</h1>
+    <p class="lead">O Bizu lê a oferta da Uber e do 99, desconta o seu custo e mostra em segundos se a corrida dá lucro. Ele só lê e avisa: quem decide é você.</p>
+    <p style="margin:0 0 10px;font-weight:700">Seu cupom já vai aplicado:</p>
+    <div class="cupom" id="cupomBox"><span id="cupom"></span><button type="button" id="copiar">Copiar</button></div>
+    <p id="precos" style="margin:16px 0 22px;color:#EDE4FF"></p>
+    <div class="acoes">
+      <a class="btn btn-amarelo" id="cta" href="/cadastro">Ativar meus <span class="diasT">30</span> dias grátis</a>
+    </div>
+    <div class="acoes" style="margin-top:12px">
+      <a class="btn btn-claro" id="play" href="https://play.google.com/store/apps/details?id=com.leitorcorridas" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.6v16.8c0 .5.5.8.9.5l14-8.4a.6.6 0 0 0 0-1L5.9 3.1c-.4-.3-.9 0-.9.5z"/></svg><span>Baixar no Google Play<small>Android</small></span></a>
+      <a class="btn btn-claro" href="https://apps.apple.com/br/app/id6844227717" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg><span>Baixar na App Store<small>iPhone</small></span></a>
+    </div>
+    <p style="font-size:14px;color:#D9CCF5;margin:14px 0 0">No iPhone, crie a conta aqui pelo site com o cupom e depois entre no app.</p>
+  </div>
+  <div>
+    <img class="celular-img" src="/img/cartao-verde.webp" alt="Cartão do Bizu: corrida boa, R$ 22,40, lucro de R$ 9,17" width="300" height="445">
+    <div class="so-pc" style="text-align:center;margin-top:22px"><div class="qr" id="qr" style="margin:0 auto"></div><p style="font-size:14px;color:#EDE4FF;margin:8px 0 0">Aponte a câmera do celular</p></div>
+  </div>
+</div></section>
+<section class="secao"><div class="wrap">
+  <h2>Como funciona</h2>
+  <ol class="passos">
+    <li><div><h3>Crie a conta com o cupom</h3><p class="sub" style="margin:0">Leva um minuto. Os dias grátis entram na hora, sem cartão.</p></div></li>
+    <li><div><h3>Instale o app e ligue a leitura</h3><p class="sub" style="margin:0">Coloque o seu custo por km (combustível, manutenção, aluguel) uma vez só.</p></div></li>
+    <li><div><h3>Veja o semáforo em cada oferta</h3><p class="sub" style="margin:0">Verde, amarelo ou vermelho, com R$/km, R$/hora e lucro. Você decide se aceita.</p></div></li>
+  </ol>
+  <p class="legal" style="margin-top:26px">O Bizu é um app independente e não tem ligação com a Uber nem com o 99. Uber e 99 são marcas dos seus respectivos donos.</p>
+</div></section>
+</div>
+
+<main id="naoAchei" class="secao" hidden><div class="wrap" style="text-align:center;max-width:640px">
+  <img src="/img/logo.webp" alt="" width="96" height="96">
+  <h1 style="font-size:40px">Página não encontrada</h1>
+  <p class="sub">O endereço pode estar errado ou o convite já terminou. Você ainda pode testar o Bizu grátis.</p>
+  <div class="acoes" style="justify-content:center"><a class="btn btn-amarelo" href="/cadastro">Criar conta grátis</a><a class="btn btn-claro" href="/">Ir para o início</a></div>
+</div></main>
+
+<footer><div class="wrap"><span>© Bizu · <a href="/">bizu.site</a> · <a href="/termos">Termos</a> · <a href="/privacidade">Privacidade</a> · <a href="/parceiros">Seja parceiro</a></span></div></footer>
+
+<script src="/js/qrcode.js"></script>
+<script>
+"use strict";
+(async () => {
+  const SB = "https://qetlpvcwwfqggprvrizb.supabase.co";
+  const CHAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFldGxwdmN3d2ZxZ2dwcnZyaXpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNTAxNDEsImV4cCI6MjExMTcyNjE0MX0.ggWt6sgarkW1Y95Bptr-3Kf4vCW7FZeN15ja3EPaqZc";
+  const $ = id => document.getElementById(id);
+  const rpc = (f, corpo) => fetch(SB + "/rest/v1/rpc/" + f, { method: "POST", headers: { apikey: CHAVE, authorization: "Bearer " + CHAVE, "content-type": "application/json" }, body: JSON.stringify(corpo) });
+  const naoAchei = () => { $("naoAchei").hidden = false; document.title = "Página não encontrada · Bizu"; };
+  const reais = c => "R$ " + (c / 100).toFixed(2).replace(".", ",");
+  const slug = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, "")).toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(slug)) return naoAchei();
+  const origem = new URLSearchParams(location.search).get("o") === "qr" ? "qr" : "link";
+  let p = null;
+  try { const r = await rpc("parceiro_publico", { p_slug: slug }); if (r.ok) p = await r.json(); } catch {}
+  if (!p || !p.cupom) return naoAchei();
+  rpc("registrar_clique", { p_slug: slug, p_origem: origem }).catch(() => {});
+  try { localStorage.setItem("bizuParceiro", JSON.stringify({ cupom: p.cupom, origem, slug, em: Date.now() })); } catch {}
+  document.title = (p.nome ? p.nome + " e Bizu" : "Bizu") + " · " + p.dias + " dias grátis";
+  $("dias").textContent = p.dias; document.querySelectorAll(".diasT").forEach(e => e.textContent = p.dias);
+  $("cupom").textContent = p.cupom;
+  if (p.nome) { $("parc").hidden = false; $("semNome").hidden = true; $("parcNome").textContent = "Parceria " + p.nome;
+    if (p.logo && /^https:\/\//.test(p.logo)) { $("parcLogo").src = p.logo; $("parcLogo").alt = p.nome; $("parcLogo").hidden = false; } }
+  const pr = p.precos || {};
+  if (pr.mensal || pr.anual) $("precos").innerHTML = "Depois do teste, preço exclusivo na assinatura com Pix pelo site: " +
+    [pr.mensal && "<b style=\"white-space:nowrap\">" + reais(pr.mensal) + "/mês</b>", pr.anual && "<b style=\"white-space:nowrap\">" + reais(pr.anual) + "/ano</b>"].filter(Boolean).join(" ou ") + ".";
+  const cad = "/cadastro?c=" + encodeURIComponent(p.cupom) + "&o=" + origem;
+  $("cta").href = cad; $("topoCta").href = cad;
+  $("play").href = "https://play.google.com/store/apps/details?id=com.leitorcorridas&referrer=" +
+    encodeURIComponent("utm_source=parceiro&utm_medium=" + origem + "&utm_campaign=" + slug + "&cupom=" + p.cupom);
+  $("copiar").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(p.cupom).then(() => { $("copiar").textContent = "Copiado ✓"; }); };
+  try { const q = qrcode(0, "M"); q.addData("https://bizu.site/" + slug + "?o=qr"); q.make(); $("qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch {}
+  $("landing").hidden = false;
+})();
+</script>
+</body>
+</html>

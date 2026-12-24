@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Área do parceiro · Bizu</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="img/logo.webp">
+<style>
+  :root { --roxo:#6F2DCD; --roxo2:#EFE7FB; --roxo3:#4B1F9A; --amarelo:#FFC21A; --txt:#1E1633; --sub:#5B5470; --fundo:#F5F2FB; --card:#fff; --linha:#E6E0F2; --erro:#B4232A; --ok:#12A150; }
+  @media (prefers-color-scheme: dark) { :root { --txt:#F1EEF8; --sub:#B9B2CC; --fundo:#141021; --card:#1D182C; --linha:#2E2742; --roxo2:#2A2140; --roxo3:#CDB8F5; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fundo); color:var(--txt); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:1040px; margin:0 auto; padding:22px 16px 64px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  header a.marca { display:flex; align-items:center; gap:8px; color:var(--roxo); text-decoration:none; font-weight:800; font-size:22px; }
+  header a.marca img { width:34px; height:34px; border-radius:10px; }
+  h1 { font-size:28px; line-height:1.2; margin:18px 0 6px; } h2 { font-size:19px; margin:0 0 12px; }
+  .sub { color:var(--sub); margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--linha); border-radius:20px; padding:20px; margin:16px 0; }
+  .estreito { max-width:460px; margin:0 auto; }
+  label { display:block; font-weight:700; font-size:14px; margin:12px 0 6px; }
+  input, select { width:100%; height:48px; border:1px solid var(--linha); border-radius:12px; padding:0 14px; font-size:16px; background:var(--fundo); color:var(--txt); }
+  button { font:inherit; cursor:pointer; }
+  .btn { height:50px; border:0; border-radius:25px; background:var(--amarelo); color:#2B2000; font-weight:800; font-size:16px; padding:0 22px; }
+  .btn.largo { width:100%; margin-top:16px; } .btn.sec { background:var(--roxo2); color:var(--roxo3); } .btn.mini { height:38px; font-size:14px; padding:0 14px; }
+  .btn:disabled { opacity:.6; cursor:wait; }
+  .link { background:none; border:0; color:var(--roxo); font-weight:700; padding:8px 0; }
+  .erro { color:var(--erro); font-weight:600; min-height:1.5em; margin:10px 0 0; }
+  .kpis { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; }
+  .kpi { background:var(--card); border:1px solid var(--linha); border-radius:18px; padding:16px; }
+  .kpi span { color:var(--sub); font-size:13px; font-weight:700; } .kpi b { display:block; font-size:26px; margin:2px 0; white-space:nowrap; } .kpi small { color:var(--sub); font-size:13px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; } .grid2 .card { margin:0; }
+  table { width:100%; border-collapse:collapse; font-size:14.5px; } th { text-align:left; color:var(--sub); font-size:12px; text-transform:uppercase; letter-spacing:.4px; padding:8px; } td { padding:11px 8px; border-top:1px solid var(--linha); vertical-align:top; }
+  .tag { display:inline-block; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:800; background:var(--roxo2); color:var(--roxo3); }
+  .tag.paga { background:#DDF3E7; color:#0B5F2F; } .tag.estornada { background:#EEE; color:#666; } .tag.pendente { background:#FFF1C7; color:#6A4D00; }
+  .l { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--linha); } .l:first-child { border-top:0; } .l span { color:var(--sub); }
+  .barra { height:10px; border-radius:6px; background:var(--roxo2); margin:2px 0 6px; } .barra i { display:block; height:10px; border-radius:6px; background:var(--roxo); }
+  .grafico { display:flex; align-items:flex-end; gap:3px; height:140px; } .grafico div { flex:1; display:flex; flex-direction:column-reverse; height:100%; }
+  .grafico i { display:block; } .grafico .cad { background:var(--roxo); } .grafico .cli { background:#CDB8F5; }
+  .seg { display:inline-flex; background:var(--roxo2); border-radius:20px; padding:3px; gap:2px; } .seg button { border:0; background:none; padding:6px 12px; border-radius:16px; font-weight:700; color:var(--roxo3); font-size:14px; }
+  .seg button[aria-pressed="true"] { background:var(--card); }
+  .cupom { display:grid; grid-template-columns:auto 1fr; gap:16px; align-items:center; border-top:1px solid var(--linha); padding:14px 0; } .cupom:first-of-type { border-top:0; }
+  .qr { background:#fff; border-radius:12px; padding:8px; width:132px; height:132px; } .qr svg { width:100%; height:100%; }
+  .mono { font-family:ui-monospace, monospace; font-weight:800; letter-spacing:1px; }
+  .acoes { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .termos { max-height:320px; overflow:auto; border:1px solid var(--linha); border-radius:12px; padding:12px 16px; background:var(--fundo); font-size:14.5px; }
+  .chk { display:flex; gap:10px; align-items:flex-start; font-weight:600; } .chk input { width:20px; height:20px; flex:none; margin-top:2px; }
+  .kit { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; } .kit a { display:block; border:1px solid var(--linha); border-radius:14px; overflow:hidden; color:var(--txt); text-decoration:none; font-size:13px; font-weight:700; background:var(--fundo); }
+  .kit img { width:100%; aspect-ratio:4/5; object-fit:cover; display:block; } .kit span { display:block; padding:8px 10px; }
+  [hidden] { display:none !important; }
+  @media (max-width:820px) { .kpis { grid-template-columns:1fr 1fr; } .grid2 { grid-template-columns:1fr; } table { display:block; overflow-x:auto; } }
+</style>
+</head>
+<body>
+<main>
+<header><a class="marca" href="/"><img src="img/logo.webp" alt="">Bizu <small style="color:var(--sub);font-size:14px">parceiros</small></a><button class="link" id="sair" hidden>Sair</button></header>
+
+<!-- 1. Entrar com código por e-mail -->
+<section id="tEntrar" class="estreito" hidden>
+  <h1>Área do parceiro</h1>
+  <p class="sub">Seus cliques, cadastros, assinantes e comissões, em tempo real.</p>
+  <div class="card">
+    <p><span class="seg" id="modo"><button type="button" data-m="entrar" aria-pressed="true">Já tenho acesso</button><button type="button" data-m="primeiro">Primeiro acesso</button></span></p>
+    <form id="fEntrar"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required>
+      <label for="senha" id="lSenha">Senha</label><input id="senha" type="password" autocomplete="current-password" minlength="6" required>
+      <div id="blocoConvite" hidden><label for="convite">Código de acesso <small style="font-weight:500;color:var(--sub)">(o Bizu te mandou pelo WhatsApp)</small></label>
+        <input id="convite" autocomplete="off" maxlength="8" style="text-transform:uppercase;letter-spacing:3px" placeholder="Ex.: K7M2QPXA"></div>
+      <button class="btn largo" id="bEntrar">Entrar</button></form>
+    <p class="erro" id="erroE" role="alert"></p>
+    <p class="sub" style="font-size:13px;margin:6px 0 0" id="dicaModo">Esqueceu a senha? Peça um novo código de acesso ao Bizu.</p>
+  </div>
+  <p class="sub" style="font-size:14px">Ainda não é parceiro? <a href="parceiros">Conheça o programa</a>.</p>
+</section>
+
+<!-- 2. Termos no primeiro acesso -->
+<section id="tTermos" class="estreito" hidden>
+  <h1>Bem-vindo, <span class="pNome"></span>!</h1>
+  <p class="sub">Antes de ver seus números, leia e aceite os termos do programa de parceiros.</p>
+  <div class="card"><div class="termos" id="textoTermos">Carregando…</div>
+    <label class="chk" style="margin-top:14px"><input type="checkbox" id="aceito"><span>Li e aceito os termos do programa de parceiros do Bizu (versão <span id="versaoT"></span>).</span></label>
+    <button class="btn largo" id="bAceitar">Aceitar e entrar</button><p class="erro" id="erroT" role="alert"></p></div>
+</section>
+
+<!-- 3. Painel -->
+<section id="tPainel" hidden>
+  <h1><span class="pNome"></span></h1>
+  <p class="sub" id="resumoP"></p>
+  <p><span class="seg" id="periodo"><button data-d="7">7 dias</button><button data-d="30" aria-pressed="true">30 dias</button><button data-d="90">90 dias</button><button data-d="365">1 ano</button></span></p>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card"><h2>Funil</h2><div id="funil"></div><p class="sub" style="font-size:13px;margin:8px 0 0">Ativação = o motorista liberou a leitura e o Bizu já leu a primeira oferta.</p></div>
+    <div class="card"><h2>Dia a dia <span class="seg" id="agrupar" style="float:right"><button data-g="dia" aria-pressed="true">Dia</button><button data-g="semana">Semana</button><button data-g="mes">Mês</button></span></h2><div class="grafico" id="grafico"></div>
+      <p class="sub" style="font-size:13px;margin:8px 0 0"><b style="color:var(--roxo)">■</b> cadastros <b style="color:#CDB8F5">■</b> cliques</p></div>
+  </div>
+  <div class="card"><h2>Seus cupons, links e QR codes</h2><div id="cupons"></div></div>
+  <div class="card"><h2>Material de divulgação</h2><p class="sub">Toque para abrir e salve no celular. Use o seu link ou o QR junto.</p><div class="kit" id="kit"></div></div>
+  <div class="card"><h2>Extrato da comissão</h2><p class="sub" id="regrasTxt"></p>
+    <table><thead><tr><th>Data</th><th>Assinante</th><th>Plano</th><th>Valor</th><th>Taxa</th><th>Comissão</th><th>Situação</th></tr></thead><tbody id="extrato"></tbody></table>
+    <p class="sub" style="font-size:13px;margin:10px 0 0">Para proteger os motoristas (LGPD), você vê só um código de cada assinante, nunca nome, e-mail ou telefone.</p></div>
+  <div class="card"><h2>Repasses recebidos</h2><table><thead><tr><th>Mês</th><th>Valor</th><th>Situação</th><th>Pago em</th><th>Comprovante</th></tr></thead><tbody id="repasses"></tbody></table></div>
+  <div class="card estreito" style="margin-left:0"><h2>Seus dados</h2>
+    <form id="fDados"><label for="dNome">Nome do contato</label><input id="dNome" maxlength="80">
+      <label for="dTel">WhatsApp</label><input id="dTel" maxlength="30" inputmode="tel">
+      <label for="dPix">Chave Pix para receber os repasses</label><input id="dPix" maxlength="120" required>
+      <button class="btn largo" id="bDados">Salvar dados</button><p class="erro" id="erroD" role="alert"></p></form>
+    <p class="sub" style="font-size:13px;margin:6px 0 0">Toda mudança fica registrada. Para trocar o e-mail de acesso, fale com o Bizu.</p></div>
+</section>
+</main>
+<script src="js/qrcode.js"></script>
+<script>
+"use strict";
+const SB = "https://qetlpvcwwfqggprvrizb.supabase.co";
+const CHAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFldGxwdmN3d2ZxZ2dwcnZyaXpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNTAxNDEsImV4cCI6MjExMTcyNjE0MX0.ggWt6sgarkW1Y95Bptr-3Kf4vCW7FZeN15ja3EPaqZc";
+const SITE = "https://bizu.site", SES = "bizuParceiroSessao";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const cR = c => (Number(c || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const dm = t => t ? new Date(t).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" }).replace(/\./g, "") : "—";
+const STATUS = { pendente: "Pendente", liberada: "Liberada", paga: "Paga", estornada: "Estornada" };
+const STATUS_R = { aguardando: "Em conferência", aprovado: "Aprovado", pago: "Pago", cancelado: "Cancelado" };
+function mostrar(id) { ["tEntrar", "tTermos", "tPainel"].forEach(t => $(t).hidden = t !== id); $("sair").hidden = id === "tEntrar"; }
+
+// Sessão (some ao fechar a aba)
+const ler = () => { try { return JSON.parse(sessionStorage.getItem(SES)); } catch { return null; } };
+const gravar = j => sessionStorage.setItem(SES, JSON.stringify({ a: j.access_token, r: j.refresh_token, e: Date.now() + (j.expires_in || 3600) * 1000 }));
+async function req(caminho, corpo, tok) {
+  const r = await fetch(SB + caminho, { method: "POST", headers: { apikey: CHAVE, authorization: "Bearer " + (tok || CHAVE), "content-type": "application/json" }, body: JSON.stringify(corpo || {}) });
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch { j = t; }
+  return { s: r.status, j };
+}
+async function token() {
+  const s = ler(); if (!s) throw new Error("login");
+  if (Date.now() < s.e - 60000) return s.a;
+  const r = await req("/auth/v1/token?grant_type=refresh_token", { refresh_token: s.r });
+  if (r.s !== 200) { sessionStorage.removeItem(SES); throw new Error("login"); }
+  gravar(r.j); return r.j.access_token;
+}
+async function rpc(nome, corpo) {
+  const r = await req("/rest/v1/rpc/" + nome, corpo, await token());
+  if (r.s === 401) { sessionStorage.removeItem(SES); throw new Error("login"); }
+  if (r.s >= 300) throw new Error((r.j && r.j.message) || "Erro " + r.s);
+  return r.j;
+}
+
+// Entrar: e-mail e senha. No 1º acesso, cria a senha e digita o código de acesso gerado pelo Bizu.
+let modo = "entrar";
+document.querySelectorAll("#modo button").forEach(b => b.onclick = () => {
+  modo = b.dataset.m; document.querySelectorAll("#modo button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  $("blocoConvite").hidden = modo !== "primeiro"; $("convite").required = modo === "primeiro";
+  $("lSenha").textContent = modo === "primeiro" ? "Crie uma senha (6 letras ou números)" : "Senha";
+  $("senha").autocomplete = modo === "primeiro" ? "new-password" : "current-password";
+  $("bEntrar").textContent = modo === "primeiro" ? "Criar acesso" : "Entrar";
+  $("dicaModo").textContent = modo === "primeiro" ? "Use o mesmo e-mail que você passou para o Bizu." : "Esqueceu a senha? Peça um novo código de acesso ao Bizu.";
+  $("erroE").textContent = "";
+});
+$("fEntrar").onsubmit = async e => {
+  e.preventDefault(); $("erroE").textContent = "";
+  const email = $("email").value.trim().toLowerCase(), senha = $("senha").value, conv = $("convite").value.replace(/[^a-z0-9]/gi, "").toUpperCase();
+  if (senha.length < 6) return $("erroE").textContent = "A senha precisa ter pelo menos 6 letras ou números.";
+  if (modo === "primeiro" && conv.length !== 8) return $("erroE").textContent = "O código de acesso tem 8 letras e números.";
+  $("bEntrar").disabled = true;
+  try {
+    let r = null;
+    if (modo === "primeiro") {
+      r = await req("/auth/v1/signup", { email, password: senha });
+      if (!(r.s === 200 && r.j && r.j.access_token)) {
+        if (/already|registered|exists/i.test(JSON.stringify(r.j || ""))) r = null;   // já tem conta com esse e-mail: tenta entrar com a senha
+        else return $("erroE").textContent = r.s === 429 ? "Muitas tentativas. Espere 1 minuto." : "Não consegui criar o acesso agora.";
+      }
+    }
+    if (!r) r = await req("/auth/v1/token?grant_type=password", { email, password: senha });
+    if (!(r.s === 200 && r.j && r.j.access_token)) return $("erroE").textContent = r.s === 400 ? (modo === "primeiro" ? "Esse e-mail já tem conta com outra senha. Use a senha dele ou fale com o Bizu." : "E-mail ou senha errados.") : "Não consegui entrar agora.";
+    gravar(r.j);
+    if (modo === "primeiro") {
+      try { await rpc("parceiro_entrar", { p_codigo: conv }); }
+      catch (err) { $("erroE").textContent = err.message; return; }
+    }
+    iniciar();
+  } catch { $("erroE").textContent = "Sem internet. Tente de novo."; }
+  finally { $("bEntrar").disabled = false; }
+};
+$("sair").onclick = () => { const s = ler(); sessionStorage.removeItem(SES); if (s) fetch(SB + "/auth/v1/logout", { method: "POST", headers: { apikey: CHAVE, authorization: "Bearer " + s.a } }).catch(() => {}); location.reload(); };
+
+// Painel
+let dias = 30, agrupar = "dia", D = null;
+async function iniciar() {
+  if (!ler()) return mostrar("tEntrar");
+  try { D = await rpc("parceiro_painel", { p_dias: dias }); }
+  catch (e) {
+    if (e.message === "login") return mostrar("tEntrar");
+    mostrar("tEntrar"); $("erroE").textContent = e.message; sessionStorage.removeItem(SES); return;
+  }
+  document.querySelectorAll(".pNome").forEach(x => x.textContent = D.parceiro.nome);
+  if (!D.parceiro.termos_ok) {
+    $("versaoT").textContent = D.parceiro.termos_versao;
+    fetch("termos-parceiros").then(r => r.text()).then(t => { const m = t.match(/<article[^>]*>([\s\S]*?)<\/article>/); $("textoTermos").innerHTML = m ? m[1] : "Leia em bizu.site/termos-parceiros."; }).catch(() => {});
+    return mostrar("tTermos");
+  }
+  mostrar("tPainel"); desenhar();
+}
+$("bAceitar").onclick = async () => {
+  if (!$("aceito").checked) return $("erroT").textContent = "Marque que leu e aceita os termos.";
+  try { await rpc("parceiro_aceitar_termos", { p_versao: D.parceiro.termos_versao }); iniciar(); } catch (e) { $("erroT").textContent = e.message; }
+};
+document.querySelectorAll("#periodo button").forEach(b => b.onclick = async () => {
+  document.querySelectorAll("#periodo button").forEach(x => x.setAttribute("aria-pressed", x === b)); dias = +b.dataset.d; await iniciar();
+});
+document.querySelectorAll("#agrupar button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#agrupar button").forEach(x => x.setAttribute("aria-pressed", x === b)); agrupar = b.dataset.g; grafico();
+});
+function qrSvg(texto) { const q = qrcode(0, "M"); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
+function baixar(nome, conteudo, tipo) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([conteudo], { type: tipo })); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function qrPng(texto, nome) {   // PNG grande para impressão (adesivo, cartaz)
+  const q = qrcode(0, "M"); q.addData(texto); q.make(); const n = q.getModuleCount(), px = 24, m = 4, lado = (n + m * 2) * px;
+  const c = document.createElement("canvas"); c.width = c.height = lado; const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, lado, lado); g.fillStyle = "#1E1633";
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + m) * px, (y + m) * px, px, px);
+  c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nome; a.click(); }, "image/png");
+}
+function desenhar() {
+  const p = D.parceiro, n = D.numeros;
+  $("resumoP").innerHTML = `Seu link: <a href="${esc(SITE + "/" + p.slug)}" target="_blank" rel="noopener"><b>${esc(SITE.replace("https://", "") + "/" + p.slug)}</b></a> · ${esc(p.comissao_pct)}% de comissão · sua base ganha ${esc(p.dias_teste)} dias grátis e paga ${esc(cR(p.mensal))}/mês ou ${esc(cR(p.anual))}/ano`;
+  const k = (r, v, s) => `<div class="kpi"><span>${r}</span><b>${v}</b><small>${s}</small></div>`;
+  $("kpis").innerHTML = k("Cliques", esc(n.cliques), `${esc(n.cadastros)} cadastros · ${esc(n.testes)} testes`) + k("Assinantes ativos", esc(n.ativos), `${esc(n.pagantes)} pagaram no período`)
+    + k("Comissão do mês", esc(cR(n.comissao_mes)), `acumulada ${esc(cR(n.comissao_total))}`) + k("A receber", esc(cR(n.pendente + n.liberada + n.a_repassar)), `já recebido ${esc(cR(n.paga))}`);
+  const f = [["Clique", n.cliques], ["Cadastro", n.cadastros], ["Teste", n.testes], ["Ativação", n.ativacoes], ["Pago", n.pagantes]], mx = Math.max(1, ...f.map(x => x[1]));
+  $("funil").innerHTML = f.map(([r, v], i) => `<div class="l"><span>${r}</span><b>${esc(v)}${i ? ` <small style="color:var(--sub);font-weight:600">${f[i - 1][1] ? Math.round(v / f[i - 1][1] * 100) : 0}%</small>` : ""}</b></div><div class="barra"><i style="width:${(v / mx * 100).toFixed(1)}%"></i></div>`).join("");
+  grafico();
+  $("cupons").innerHTML = (n.cupons || []).filter(c => c.ativo).map(c => {
+    const link = `${SITE}/${p.slug}?c=${encodeURIComponent(c.codigo)}`, linkQr = link + "&o=qr";
+    const txt = `Motorista de app: use o Bizu e veja o lucro de cada corrida antes de aceitar. Com o meu cupom ${c.codigo} você ganha ${p.dias_teste} dias grátis: ${link}`;
+    return `<div class="cupom"><div class="qr">${qrSvg(linkQr)}</div><div><span class="mono" style="font-size:20px">${esc(c.codigo)}</span>
+      <div class="sub" style="margin:2px 0">${esc(c.usos)} usos · ${esc(c.pagos)} pagantes${c.valido_ate ? " · vale até " + esc(dm(c.valido_ate)) : ""}</div>
+      <div style="word-break:break-all;font-size:14px"><a href="${esc(link)}" target="_blank" rel="noopener">${esc(link.replace("https://", ""))}</a></div>
+      <div class="acoes"><button class="btn mini" data-copiar="${esc(link)}">Copiar link</button><a class="btn mini sec" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">Mandar no WhatsApp</a>
+      <button class="btn mini sec" data-png="${esc(linkQr)}" data-nome="${esc(c.codigo)}">Baixar QR (PNG)</button></div></div></div>`;
+  }).join("") || '<p class="sub">Nenhum cupom ativo. Fale com o Bizu para criar o seu.</p>';
+  const KIT = [["kit-post-planos.png", "Post: planos"], ["kit-story-planos.png", "Story: planos"], ["kit-post-parceiro.png", "Post: benefício"], ["kit-story-parceiro.png", "Story: benefício"], ["kit-cartaz.png", "Cartaz A4 com QR"]];
+  $("kit").innerHTML = KIT.map(([a, t]) => `<a href="img/kit/${a}" target="_blank" rel="noopener" download><img src="img/kit/${a}" alt="${esc(t)}" loading="lazy" onerror="this.closest('a').hidden=true"><span>${esc(t)}</span></a>`).join("");
+  $("regrasTxt").textContent = `Cada pagamento fica pendente por ${D.regras.janela} dias (prazo de reembolso) e depois é liberado. O repasse é mensal, por Pix, a partir de ${cR(D.regras.minimo)}; abaixo disso acumula para o mês seguinte.`;
+  $("extrato").innerHTML = (n.extrato || []).map(c => `<tr><td>${esc(dm(c.data))}</td><td>${esc(c.assinante)}</td><td>${esc(c.tipo === "estorno" ? "Estorno" : ({ anual: "Anual", semestral: "Semestral" })[c.plano] || "Mensal")}</td><td>${esc(cR(c.bruto))}</td><td>${esc(cR(c.taxa))}</td><td><b>${esc(cR(c.comissao))}</b></td>
+    <td><span class="tag ${esc(c.status)}">${esc(STATUS[c.status] || c.status)}</span>${c.status === "pendente" ? `<br><small style="color:var(--sub)">libera ${esc(dm(c.libera_em))}</small>` : ""}</td></tr>`).join("") || '<tr><td colspan="7" style="color:var(--sub)">Ainda não teve pagamento de assinante seu.</td></tr>';
+  $("repasses").innerHTML = (n.repasses || []).map(r => `<tr><td>${esc(r.referencia)}</td><td><b>${esc(cR(r.valor))}</b></td><td>${esc(STATUS_R[r.status] || r.status)}</td><td>${esc(dm(r.pago_em))}</td><td>${esc(r.comprovante || "—")}</td></tr>`).join("") || '<tr><td colspan="5" style="color:var(--sub)">Nenhum repasse ainda.</td></tr>';
+  $("dNome").value = p.contato_nome || ""; $("dTel").value = p.contato_telefone || ""; $("dPix").value = p.pix || "";
+}
+function grafico() {
+  const S = D.numeros.serie || [], grupos = new Map();
+  S.forEach(x => { const d = new Date(x.dia + "T12:00:00"); let k = x.dia;
+    if (agrupar === "semana") { const s = new Date(d); s.setDate(d.getDate() - d.getDay()); k = s.toISOString().slice(0, 10); }
+    if (agrupar === "mes") k = x.dia.slice(0, 7);
+    const g = grupos.get(k) || { k, cliques: 0, cadastros: 0, pagos: 0 }; g.cliques += x.cliques; g.cadastros += x.cadastros; g.pagos += x.pagos; grupos.set(k, g); });
+  const L = [...grupos.values()], mx = Math.max(1, ...L.map(g => g.cliques + g.cadastros));
+  $("grafico").innerHTML = L.map(g => `<div title="${esc(g.k)}: ${g.cliques} cliques, ${g.cadastros} cadastros, ${g.pagos} pagos"><i class="cad" style="height:${(g.cadastros / mx * 100).toFixed(1)}%"></i><i class="cli" style="height:${(g.cliques / mx * 100).toFixed(1)}%"></i></div>`).join("");
+}
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-copiar]"); if (c) { navigator.clipboard.writeText(c.dataset.copiar).then(() => { c.textContent = "Copiado ✓"; setTimeout(() => c.textContent = "Copiar link", 1500); }); return; }
+  const p = e.target.closest("[data-png]"); if (p) qrPng(p.dataset.png, `qr-bizu-${p.dataset.nome}.png`);
+});
+$("fDados").onsubmit = async e => {
+  e.preventDefault(); $("erroD").textContent = "";
+  if (!confirm(`Confirmar a chave Pix "${$("dPix").value.trim()}"? Os próximos repasses vão para ela.`)) return;
+  $("bDados").disabled = true;
+  try { await rpc("parceiro_salvar_dados", { p_contato_nome: $("dNome").value, p_telefone: $("dTel").value, p_pix: $("dPix").value }); $("erroD").style.color = "var(--ok)"; $("erroD").textContent = "Dados salvos ✓"; }
+  catch (err) { $("erroD").style.color = ""; $("erroD").textContent = err.message === "login" ? "Sua sessão acabou. Entre de novo." : err.message; }
+  finally { $("bDados").disabled = false; }
+};
+iniciar();
+</script>
+</body>
+</html>

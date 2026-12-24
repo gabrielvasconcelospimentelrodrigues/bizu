@@ -95,19 +95,27 @@
     }).join("")}</div>${porDia() ? `<p class="valor-dia">${brl(porDia())} por dia no mensal. Uma corrida no prejuízo evitada no mês já paga o Bizu.</p>` : ""}`;
   };
 
+  // Quem chegou por um parceiro (cupom/link) vê o benefício. Nome só se o parceiro autorizou; preço exclusivo só no Pix do site.
+  function beneficioHTML() {
+    const p = window.Bizu && Bizu.parceiro ? Bizu.parceiro() : null;
+    if (!p) return "";
+    const nome = p.nome ? String(p.nome).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";") : "de parceiro";
+    return `<div class="ok-as">${CHECK}Benefício ${nome} ativo${p.dias > 7 ? `: ${p.dias} dias grátis` : ""}</div>`;
+  }
+
   const T = {
     oferta() {
       const d = ctx.dias, fim = Date.now() + d * DIA, aviso = fim - 2 * DIA;
       const cobra = `Começa a cobrança de ${precoTxt(ctx.plano)}. Se cancelar antes, não paga nada.`;
       return `<div class="tela">${topo("festa", `${d} DIAS GRÁTIS`)}<div class="corpo">
         <h1>Teste o Bizu por ${d} dias, sem pagar nada</h1>
-        ${ctx.cupom ? `<div class="ok-as">${CHECK}Cupom ${ctx.cupom} aplicado: ${d} dias grátis</div>` : ""}
+        ${ctx.cupom ? `<div class="ok-as">${CHECK}Cupom ${ctx.cupom} aplicado: ${d} dias grátis</div>` : beneficioHTML()}
         ${planosHTML()}
         <div class="linha-tempo">
           <div class="passo-t"><i style="background:#12A150"></i><div><b>Hoje</b><span>Você libera o Bizu completo: cartão, lucro, histórico e backup.</span></div></div>
           <div class="passo-t"><i style="background:#F5B100"></i><div><b>${fmt(aviso)}</b><span>Eu te aviso antes do teste acabar.</span></div></div>
           <div class="passo-t"><i style="background:#6F2DCD"></i><div><b>${fmt(fim)}</b><span>${cobra}</span></div></div></div>
-        ${ctx.cupomAberto ? `<div class="campo-as"><input id="inCupom" aria-label="Código do cupom" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off"><button class="sec" style="padding:0 18px" data-a="cupom-ok">Aplicar</button></div>${ctx.erro ? `<p class="erro-as" role="alert">${String(ctx.erro).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";")}</p>` : ""}` : ""}
+        ${ctx.cupomAberto ? `<div class="campo-as"><input id="inCupom" aria-label="Código do cupom" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off"><button class="sec" style="padding:0 18px" data-a="cupom-ok">Aplicar</button></div><p class="mini" id="cupomInfo" aria-live="polite" style="text-align:left;margin-top:6px"></p>${ctx.erro ? `<p class="erro-as" role="alert">${String(ctx.erro).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";")}</p>` : ""}` : ""}
         <button class="cta" data-a="pagar">Começar ${d} dias grátis</button>
         <p class="mini">Cobrança pela ${LOJA}. ${IOS ? `A assinatura renova sozinha (${visiveis().map(precoTxt).join(", ") || `preço da ${LOJA}`}) até você cancelar, pelo menos 24 h antes do fim do período, em Ajustes → Apple ID → Assinaturas.` : "Cancele quando quiser em Assinaturas."}</p>
         ${IOS ? '<p class="mini"><a href="https://bizu.site/termos" target="_blank" rel="noopener">Termos de uso</a> · <a href="https://bizu.site/privacidade" target="_blank" rel="noopener">Política de privacidade</a></p>' : ""}
@@ -259,6 +267,20 @@
   };
   const $i = () => document.getElementById("inCupom");
   const aviso = t => (window.aviso ? window.aviso(t) : 0);
+  // Cupom conferido enquanto a pessoa digita (inválido, expirado, já usado, limite)
+  let tCupom = 0;
+  el.addEventListener("input", e => {
+    if (e.target.id !== "inCupom" || !(window.Bizu && Bizu.validarCupom)) return;
+    const v = e.target.value.replace(/[^a-z0-9]/gi, "").toUpperCase(), info = document.getElementById("cupomInfo");
+    clearTimeout(tCupom); if (info) { info.textContent = ""; info.style.color = ""; }
+    if (v.length < 3) return;
+    tCupom = setTimeout(async () => {
+      const r = await Bizu.validarCupom(v).catch(() => null), i = document.getElementById("cupomInfo"), inp = $i();
+      if (!i || !r || !inp || inp.value.replace(/[^a-z0-9]/gi, "").toUpperCase() !== v) return;
+      i.textContent = r.ok ? `✓ Vale ${r.dias} dias grátis${r.parceiro && r.parceiro.nome ? " · benefício " + r.parceiro.nome : ""}. Toque em Aplicar.` : r.erro;
+      i.style.color = r.ok ? "#15803D" : "#B4232A";
+    }, 450);
+  });
   el.addEventListener("click", e => {
     const b = e.target.closest("[data-a]"); if (!b) return;
     const [a, v] = b.dataset.a.split(":");

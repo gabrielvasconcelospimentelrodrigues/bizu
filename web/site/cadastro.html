@@ -87,7 +87,7 @@ input:focus { outline:0; border-color:var(--roxo); box-shadow:0 0 0 4px rgba(111
     <li><i>✓</i>Cancele quando quiser</li>
   </ul>
   <img class="masc" src="img/festa.webp" alt="" width="260" height="289">
-  <div class="lojas"><span>Android</span><span>iPhone <small>em breve</small></span></div>
+  <div class="lojas"><span>Android</span><span>iPhone</span></div>
 </aside>
 
 <main>
@@ -106,6 +106,9 @@ input:focus { outline:0; border-color:var(--roxo); box-shadow:0 0 0 4px rgba(111
     <label for="senha">Crie uma senha</label>
     <div class="campo"><input id="senha" type="password" autocomplete="new-password" minlength="6" required><button class="olho" type="button" id="olho">Mostrar</button></div>
     <p class="dica">Pelo menos 6 letras ou números. É com ela que você entra no app.</p>
+    <label for="cupom">Cupom de parceiro <small style="font-weight:500;color:#6b6480">(se tiver)</small></label>
+    <input id="cupom" type="text" autocomplete="off" maxlength="20" placeholder="Ex.: RATOS" style="text-transform:uppercase;letter-spacing:2px">
+    <p class="dica" id="cupInfo" aria-live="polite"></p>
     <label for="codInd">Código de quem te indicou <small style="font-weight:500;color:#6b6480">(se tiver)</small></label>
     <input id="codInd" type="text" autocomplete="off" maxlength="6" placeholder="Ex.: K7M2QP" style="text-transform:uppercase;letter-spacing:2px">
     <label class="aceite"><input type="checkbox" id="aceito" required><span>Li e aceito os <a href="termos" target="_blank">termos de uso</a> e a <a href="privacidade" target="_blank">política de privacidade</a>.</span></label>
@@ -121,15 +124,16 @@ input:focus { outline:0; border-color:var(--roxo); box-shadow:0 0 0 4px rgba(111
     <p class="sub">Seus <span class="diasT">7</span> dias grátis já estão valendo.</p>
     <p class="indic" id="indOk" hidden></p>
     <ol class="passos">
-      <li><span>Baixe o Bizu no seu celular<small>Android 8 ou mais novo. No iPhone, em breve.</small></span></li>
+      <li><span>Baixe o Bizu no seu celular<small>Android 8 ou mais novo, ou iPhone com iOS 16 ou mais novo.</small></span></li>
       <li><span>Toque em <b>Já tenho conta</b><small>Entre com <b id="emailOk"></b> e a senha que você criou.</small></span></li>
       <li><span>Libere as permissões e ligue a leitura<small>O app explica cada passo.</small></span></li>
     </ol>
     <div class="duas">
       <a class="btn" href="https://play.google.com/store/apps/details?id=com.leitorcorridas" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.6v16.8c0 .5.5.8.9.5l14-8.4a.6.6 0 0 0 0-1L5.9 3.1c-.4-.3-.9 0-.9.5z"/></svg><span>Google Play<small>Android</small></span></a>
-      <span class="btn off" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg><span>App Store<small>em breve</small></span></span>
+      <a class="btn" href="https://apps.apple.com/br/app/id6844227717" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg><span>App Store<small>iPhone</small></span></a>
     </div>
-    <div class="pix">Quer garantir já? Você pode <a href="assinar"><b>assinar com Pix</b></a> com essa mesma conta: os dias pagos somam aos dias grátis.</div>
+    <div class="pix" id="pixParceiro" hidden></div>
+    <div class="pix" id="pixNormal">Quer garantir já? Você pode <a href="assinar"><b>assinar com Pix</b></a> com essa mesma conta: os dias pagos somam aos dias grátis.</div>
   </div>
 </main>
 <div class="conf" id="conf" aria-hidden="true"></div>
@@ -162,6 +166,40 @@ sb("/rest/v1/rpc/config_publica").then(r => { if (r.s === 200 && r.j && r.j.dias
 })();
 $("codInd").addEventListener("input", e => { e.target.value = e.target.value.replace(/[^a-z0-9]/gi, "").toUpperCase().slice(0, 6); });
 
+// Cupom de parceiro: vem do link/QR do parceiro (bizu.site/slug → cadastro?c=CUPOM&o=qr) ou é digitado. Conferido enquanto digita.
+const reais = c => "R$ " + (c / 100).toFixed(2).replace(".", ",");
+let origemCupom = "cupom", cupomOk = null;
+async function conferirCupom(v) {
+  const r = await sb("/rest/v1/rpc/validar_cupom", { p_codigo: v }).catch(() => null);
+  if (!r || r.s !== 200 || !r.j) return { ok: false, erro: (r && r.j && r.j.message) || "Não consegui conferir o cupom agora." };
+  return r.j;
+}
+function mostrarCupom(r) {
+  const i = $("cupInfo"); cupomOk = r && r.ok ? r : null;
+  if (!r) { i.textContent = ""; return; }
+  i.style.color = r.ok ? "#15803D" : "#B4232A";
+  i.textContent = r.ok ? `✓ ${r.parceiro && r.parceiro.nome ? "Benefício " + r.parceiro.nome + ": " : ""}${r.dias} dias grátis${r.precos ? ` e preço exclusivo no Pix (${reais(r.precos.mensal)}/mês ou ${reais(r.precos.anual)}/ano)` : ""}.` : r.erro;
+}
+let tCupom = 0;
+$("cupom").addEventListener("input", e => {
+  e.target.value = e.target.value.replace(/[^a-z0-9]/gi, "").toUpperCase().slice(0, 20);
+  origemCupom = "cupom"; clearTimeout(tCupom); mostrarCupom(null);
+  const v = e.target.value; if (v.length < 3) return;
+  tCupom = setTimeout(async () => { const r = await conferirCupom(v); if ($("cupom").value === v) mostrarCupom(r); }, 450);
+});
+(async () => {
+  const q = new URLSearchParams(location.search);
+  let c = (q.get("c") || "").replace(/[^a-z0-9]/gi, "").toUpperCase(), o = q.get("o");
+  if (!c) { try { const g = JSON.parse(localStorage.getItem("bizuParceiro") || "null"); if (g && g.cupom && Date.now() - g.em < 30 * 864e5) { c = g.cupom; o = g.origem; } } catch {} }
+  if (!c) return;
+  $("cupom").value = c; origemCupom = ["link", "qr"].includes(o) ? o : "link";
+  const r = await conferirCupom(c); mostrarCupom(r);
+  if (r.ok) {
+    $("indic").textContent = `Você veio ${r.parceiro && r.parceiro.nome ? "pelo " + r.parceiro.nome : "por um parceiro do Bizu"}: ${r.dias} dias grátis${r.precos ? " e preço exclusivo" : ""}. O cupom já está preenchido.`;
+    $("indic").hidden = false; document.querySelectorAll(".diasT").forEach(e => e.textContent = r.dias);
+  }
+})();
+
 function erro(msg, campo) { $("erro").textContent = msg; if (campo) $(campo).focus(); }
 
 $("telaCriar").onsubmit = async ev => {
@@ -175,6 +213,8 @@ $("telaCriar").onsubmit = async ev => {
   const codInd = $("codInd").value.trim();
   if (codInd && codInd.length !== 6) return erro("O código de indicação tem 6 letras e números.", "codInd");
   if (!$("aceito").checked) return erro("Para criar a conta, aceite os termos e a política de privacidade.", "aceito");
+  const cupom = $("cupom").value.trim();
+  if (cupom) { const v = await conferirCupom(cupom); mostrarCupom(v); if (!v.ok) return erro(v.erro || "Esse cupom não vale.", "cupom"); }
   $("btnCriar").disabled = true; $("btnCriar").textContent = "Criando…";
   try {
     let r = await sb("/auth/v1/signup", { email, password: senha });
@@ -189,8 +229,21 @@ $("telaCriar").onsubmit = async ev => {
     const p = await sb("/rest/v1/perfis", { id: r.j.user.id, email, nome, telefone: "+55" + tel }, r.j.access_token, { prefer: "resolution=merge-duplicates,return=minimal" });
     if (p.s === 409) return erro("Esse celular já está em outra conta. Use outro ou fale com contato@bizu.site.", "tel");
     if (p.s >= 300) return erro("A conta foi criada, mas não consegui salvar nome e celular. Termine o cadastro no app.");
+    // Cupom primeiro: cupom de parceiro vence a indicação
+    if (cupom) {
+      const rc = await sb("/rest/v1/rpc/usar_cupom", { p_codigo: cupom, p_origem: origemCupom }, r.j.access_token).catch(() => null);
+      if (rc && rc.s === 200) {
+        document.querySelectorAll(".diasT").forEach(e => e.textContent = rc.j);
+        $("indOk").textContent = `Cupom ${cupom} aplicado: ${rc.j} dias grátis.`; $("indOk").hidden = false;
+        try { localStorage.removeItem("bizuParceiro"); } catch {}
+        if (cupomOk && cupomOk.precos) {
+          $("pixParceiro").innerHTML = `<b>Preço exclusivo de parceiro:</b> ${reais(cupomOk.precos.mensal)}/mês ou ${reais(cupomOk.precos.anual)}/ano, só pelo <a href="assinar"><b>Pix aqui no site</b></a>. Os dias pagos somam aos dias grátis.`;
+          $("pixParceiro").hidden = false; $("pixNormal").hidden = true;
+        }
+      } else if (rc) { $("indOk").textContent = (rc.j && rc.j.message) || "Não consegui aplicar o cupom. Tente no app."; $("indOk").hidden = false; }
+    }
     if (codInd) { const ri = await sb("/rest/v1/rpc/usar_indicacao", { p_codigo: codInd }, r.j.access_token).catch(() => null);
-      if (ri && ri.s === 200) { $("indOk").textContent = `Indicação de ${ri.j || "um amigo"} registrada.`; $("indOk").hidden = false; } }
+      if (ri && ri.s === 200) { $("indOk").textContent += ` Indicação de ${ri.j || "um amigo"} registrada.`; $("indOk").hidden = false; } }
     $("primeiro").textContent = nome.split(" ")[0]; $("emailOk").textContent = email;
     $("telaCriar").hidden = true; $("telaPronto").hidden = false; scrollTo({ top: 0, behavior: "smooth" }); festa();
   } catch { erro("Sem internet. Confira a conexão e tente de novo."); }

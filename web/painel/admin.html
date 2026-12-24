@@ -15,7 +15,7 @@
  <div class="card"><h1>Esta conta não é admin</h1><p class="sub" id="naEmail"></p><button class="btn" data-sair>Sair</button></div>
 </div>
 <div class="shell" id="telaPainel" hidden>
-<aside><div class="marca"><img src="img/logo.webp" alt="">Bizu <em>ADMIN</em></div><a href="#geral" data-p="geral">Visão geral</a><a href="#pix" data-p="pix">Pix <span class="badge" id="nPix" hidden></span></a><a href="#online" data-p="online">Online agora <span class="badge" id="nOn" hidden></span></a><a href="#usuarios" data-p="usuarios">Usuários</a><a href="#indicacoes" data-p="indicacoes">Indicações <span class="badge" id="nInd" hidden></span></a><a href="#avisos" data-p="avisos">Avisos aos clientes</a><a href="#config" data-p="config">Configurações</a><a href="#planos" data-p="planos">Planos e cupons</a><a href="#suporte" data-p="suporte">Suporte</a><a href="#falhas" data-p="falhas">Cobranças com falha</a><a href="#" data-sair class="sair">Sair</a></aside>
+<aside><div class="marca"><img src="img/logo.webp" alt="">Bizu <em>ADMIN</em></div><a href="#geral" data-p="geral">Visão geral</a><a href="#pix" data-p="pix">Pix <span class="badge" id="nPix" hidden></span></a><a href="#online" data-p="online">Online agora <span class="badge" id="nOn" hidden></span></a><a href="#usuarios" data-p="usuarios">Usuários</a><a href="#indicacoes" data-p="indicacoes">Indicações <span class="badge" id="nInd" hidden></span></a><a href="#avisos" data-p="avisos">Avisos aos clientes</a><a href="#config" data-p="config">Configurações</a><a href="#planos" data-p="planos">Planos e cupons</a><a href="#parceiros" data-p="parceiros">Parceiros <span class="badge" id="nParc" hidden></span></a><a href="#suporte" data-p="suporte">Suporte</a><a href="#falhas" data-p="falhas">Cobranças com falha</a><a href="#" data-sair class="sair">Sair</a></aside>
 <main>
 <div class="aviso" id="aviso" hidden></div>
 <section id="geral"><h1>Visão geral</h1><p class="sub">Como está o Bizu hoje. <button class="btn mini" data-recarregar>Atualizar</button></p>
@@ -91,7 +91,68 @@
   <label class="largo">Descrição<input id="cDesc" maxlength="200" placeholder="30 dias de teste, em vez de 7"></label>
   <button class="btn p" type="submit">Criar cupom</button>
  </form><p class="sub" style="margin:10px 0 0">Se o código já existir, os dados dele são atualizados.</p></div></section>
+<section id="parceiros" hidden><h1>Parceiros</h1><p class="sub">Grupos e criadores que divulgam o Bizu. A base deles ganha o teste e o preço exclusivo do parceiro, e o parceiro ganha a comissão de cada Pix. Venda de parceiro é só pelo Pix do site.</p>
+ <div class="kpis">
+  <div class="kpi"><span>Parceiros ativos</span><b id="kpAtivos">…</b><small id="kpTotal">—</small></div>
+  <div class="kpi"><span>Cadastros por parceiro</span><b id="kpCad">…</b><small id="kpCliques">—</small></div>
+  <div class="kpi"><span>Assinantes ativos</span><b id="kpAss">…</b><small>vindos de parceiros</small></div>
+  <div class="kpi"><span>Comissão a pagar</span><b id="kpPagar">…</b><small id="kpRep">—</small></div>
+ </div>
+ <div class="card" id="cardPedidosP" hidden><h2>Pedidos de parceria <small class="nota">do formulário bizu.site/parceiros</small></h2><table><thead><tr><th>Quem</th><th>Contato</th><th>Canal e mensagem</th><th></th></tr></thead><tbody id="tabPedP"></tbody></table></div>
+ <div class="card"><h2>Todos os parceiros</h2><table><thead><tr><th>Parceiro</th><th>Link</th><th>Cadastros</th><th>Ativos</th><th>Comissão</th><th>A pagar</th><th></th></tr></thead><tbody id="tabParc"><tr><td colspan="7">Carregando…</td></tr></tbody></table></div>
+ <div class="card" id="cardFormP"><h2 id="tituloFormP">Novo parceiro</h2><form id="fParc" class="form-cupom">
+  <input type="hidden" id="pId">
+  <label>Nome<input id="pNome" required minlength="2" maxlength="60" placeholder="Ex.: Grupo dos Motoristas"></label>
+  <label>Endereço (bizu.site/…)<input id="pSlug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" minlength="3" maxlength="40" placeholder="grupo-dos-motoristas"></label>
+  <label>Situação<select id="pStatus"><option value="ativo">Ativo</option><option value="pausado">Pausado (não aceita cadastro novo)</option></select></label>
+  <label>Comissão (%)<input id="pPct" type="number" min="0" max="90" step="0.5" value="30"></label>
+  <label>Dias de teste<input id="pDias" type="number" min="7" max="90" value="30"></label>
+  <label>Mensal do parceiro (R$)<input id="pMensal" type="number" min="1" step="0.01" value="14.90"></label>
+  <label>Anual do parceiro (R$)<input id="pAnual" type="number" min="1" step="0.01" value="109.90"></label>
+  <label>Início<input id="pIni" type="date"></label>
+  <label>Fim<input id="pFim" type="date"></label>
+  <label>Contato<input id="pCNome" maxlength="80" placeholder="Nome de quem cuida"></label>
+  <label>E-mail do login do parceiro<input id="pEmail" type="email" maxlength="120" placeholder="parceiro@email.com"></label>
+  <label>WhatsApp<input id="pTel" maxlength="30"></label>
+  <label>Chave Pix do repasse<input id="pPix" maxlength="120"></label>
+  <label class="largo">Logo (endereço https da imagem)<input id="pLogo" maxlength="300" placeholder="https://…/logo.png"></label>
+  <label class="chk largo"><input type="checkbox" id="pAut"> O parceiro autorizou mostrar o nome e o logo dele no site e no app</label>
+  <label class="largo">Observações do acordo<input id="pObs" maxlength="500"></label>
+  <button class="btn p" type="submit" id="pSalvar">Salvar parceiro</button> <button class="btn" type="button" id="pLimpar">Limpar</button>
+ </form><p class="sub" style="margin:10px 0 0">Sem a autorização marcada, o site e o app mostram só "parceiro do Bizu". O parceiro entra na área dele em <b>bizu.site/parceiro</b> com o e-mail acima (cria a senha no primeiro acesso).</p></div>
+ <div class="card"><h2>Repasses <button class="btn mini p" id="btnFechar" style="margin-left:8px">Fechar o mês</button> <button class="btn mini" id="btnCsvRep">Baixar CSV</button></h2>
+  <p class="sub" style="margin:0 0 10px">Fechar o mês junta as comissões liberadas (depois da janela de reembolso) de cada parceiro. Abaixo do mínimo, acumula. Confira, aprove e só marque como pago depois de mandar o Pix.</p>
+  <table><thead><tr><th>Parceiro</th><th>Mês</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody id="tabRep"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div>
+ <div class="grid2">
+  <div class="card"><h2>Regras do programa</h2><form id="fRegras" class="form-cupom">
+   <label>Repasse mínimo (R$)<input id="rMin" type="number" min="0" step="1" value="50"></label>
+   <label>Janela de reembolso (dias)<input id="rJan" type="number" min="0" max="120" value="30"></label>
+   <label>Taxa descontada do Pix (%)<input id="rTaxa" type="number" min="0" max="20" step="0.01" value="0"></label>
+   <label>Quem cancela e volta sozinho<select id="rVolta"><option value="perde">Perde o parceiro</option><option value="mantem">Continua do parceiro</option></select></label>
+   <button class="btn p" type="submit">Salvar regras</button></form></div>
+  <div class="card"><h2>Antifraude</h2><div id="suspeitas"><p class="sub">Carregando…</p></div>
+   <p class="sub" style="margin:10px 0 0">Já barrado sozinho: um cupom por conta, parceiro usando o próprio cupom, autoindicação, teste repetido com o mesmo e-mail ou celular, e tentativa de cupom em massa.</p></div>
+ </div>
+ <div class="card"><h2>Auditoria <small class="nota">toda mudança de parceiro, cupom, comissão e repasse</small></h2><table><thead><tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Detalhe</th></tr></thead><tbody id="tabAud"><tr><td colspan="4">Carregando…</td></tr></tbody></table></div>
+</section>
+<section id="parceiro" hidden><button class="btn" onclick="location.hash='#parceiros'">‹ Voltar aos parceiros</button><h1 id="dpNome" style="margin-top:16px"></h1><p class="sub" id="dpSub"></p>
+ <p class="sub"><label class="chk" style="display:inline-flex">Período: <select id="dpDias" style="margin-left:8px"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option><option value="365">1 ano</option></select></label> <button class="btn mini" id="dpEditar">Editar parceiro</button> <button class="btn mini p" id="dpConvite">Gerar código de acesso</button></p>
+ <div class="card" id="dpConviteBox" hidden><h2>Código de acesso</h2><p class="sub" style="margin:0" id="dpConviteTxt"></p></div>
+ <div class="kpis" id="dpKpis"></div>
+ <div class="grid2"><div class="card"><h2>Funil</h2><div id="dpFunil"></div></div><div class="card"><h2>Dia a dia</h2><div id="dpSerie"></div></div></div>
+ <div class="card"><h2>Cupons e links</h2><table><thead><tr><th>Cupom</th><th>Tipo</th><th>Usos</th><th>Pagantes</th><th>Validade</th><th>Link e QR</th></tr></thead><tbody id="dpCupons"></tbody></table>
+  <form id="fCupomP" class="form-cupom" style="margin-top:14px">
+   <label>Novo cupom<input id="cpCodigo" required pattern="[A-Za-z0-9]{3,20}" maxlength="20" placeholder="EX.: GRUPO30" style="text-transform:uppercase"></label>
+   <label>Tipo<select id="cpTipo"><option value="ambos">Teste + preço exclusivo</option><option value="teste">Só teste estendido</option><option value="preco">Só preço exclusivo</option></select></label>
+   <label>Limite de usos<input id="cpLimite" type="number" min="1" value="1000"></label>
+   <label>Válido até<input id="cpAte" type="date"></label>
+   <label class="chk"><input type="checkbox" id="cpAtivo" checked> Ativo</label>
+   <button class="btn p" type="submit">Salvar cupom</button></form>
+  <p class="sub" style="margin:10px 0 0">Se o código já existir, ele é atualizado (dá para pausar ou mudar o limite).</p></div>
+ <div class="card"><h2>Extrato de comissões <button class="btn mini" id="btnCsvExt" style="margin-left:8px">Baixar CSV</button></h2><table><thead><tr><th>Data</th><th>Assinante</th><th>Plano</th><th>Valor</th><th>Taxa</th><th>Comissão</th><th>Situação</th></tr></thead><tbody id="dpExtrato"></tbody></table></div>
+</section>
 </main></div>
+<script src="qrcode.js"></script>
 <script>
 "use strict";
 /* Supabase do Bizu (mesmos valores de web/app/config.js). A chave anon é pública por design: quem protege os dados é o RLS + eh_admin(). */
@@ -194,6 +255,7 @@ async function carregar() {
   await carregarIndicacoes();
   await carregarConfig();
   await carregarPlanos();
+  try { const d = await rpc("admin_parceiros"); dados.parc = d; const n = (d.pedidos || []).length + (d.repasses || []).filter(r => r.status === "aguardando").length; $("nParc").textContent = n; $("nParc").hidden = !n; } catch (_) {}
 }
 
 /* ===== Planos e virada de preços ===== */
@@ -271,7 +333,8 @@ function pix() {
     const quem = `<b>${esc(x.nome || x.email)}</b><br><small style="color:var(--sub)">${esc([x.email, fonePt(x.telefone)].filter(Boolean).join(" · "))}</small>`;
     const acao = x.status === "pendente"
       ? `<button class="btn mini p" data-pix-ok="${esc(x.id)}">Confirmar</button> <button class="btn mini" data-pix-nao="${esc(x.id)}">Cancelar</button>`
-      : `<span class="tag ${x.status === "confirmado" ? "Ativo" : "Cancelado"}">${x.status === "confirmado" ? "Confirmado" : "Cancelado"}</span>`;
+      : x.status === "confirmado" ? `<span class="tag Ativo">Confirmado</span> <button class="btn mini" data-pix-estornar="${esc(x.id)}" title="Reembolso ou contestação">Estornar</button>`
+      : `<span class="tag Cancelado">${x.status === "estornado" ? "Estornado" : "Cancelado"}</span>`;
     return `<tr><td>${quem}</td><td>${esc(({anual:"Anual",semestral:"Semestral"})[x.plano] || "Mensal")}<br><b>${esc(reais(x.valor))}</b></td><td><b style="font-family:monospace;font-size:15px">${esc(x.codigo)}</b></td><td>${esc(dmh(x.criado))}${x.pago_ate ? `<br><small style="color:var(--sub)">liberado até ${esc(dm(x.pago_ate))}</small>` : ""}</td><td>${acao}</td></tr>`;
   }).join("") || `<tr><td colspan="5" style="color:var(--sub)">${$("pixTodos").checked ? "Nenhum pedido ainda." : "Nenhum Pix esperando confirmação."}</td></tr>`;
 }
@@ -569,13 +632,172 @@ $("fAviso").onsubmit = async e => {
 
 /* ===== navegação ===== */
 const secs = [...document.querySelectorAll("main section")], abas = [...document.querySelectorAll("aside a[data-p]")];
+
+/* ===== Parceiros: cadastro, cupons, números, repasses, regras, antifraude e auditoria ===== */
+const SITE = "https://bizu.site";
+const cR = c => (Number(c || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const STATUS_CM = { pendente: ["Pendente", "Pendente"], liberada: ["Liberada", "Teste"], paga: ["Paga", "Ativo"], estornada: ["Estornada", "Cancelado"] };
+const STATUS_RP = { aguardando: ["Conferir", "Pendente"], aprovado: ["Aprovado", "Teste"], pago: ["Pago", "Ativo"], cancelado: ["Cancelado", "Cancelado"] };
+const ACOES_AUD = { criou_parceiro: "Criou parceiro", alterou_parceiro: "Alterou parceiro", criou_cupom: "Criou cupom", alterou_cupom: "Alterou cupom",
+  fechou_mes: "Fechou o mês", aprovar_repasse: "Aprovou repasse", pagar_repasse: "Pagou repasse", cancelar_repasse: "Cancelou repasse",
+  estornar_pix: "Estornou Pix", alterou_regras_parceria: "Mudou as regras", primeiro_acesso: "Parceiro entrou pela 1ª vez",
+  aceitou_termos: "Parceiro aceitou os termos", alterou_dados: "Parceiro mudou os dados" };
+dados.parc = null;
+function linkParceiro(slug, cupom, origem) { return `${SITE}/${slug}${origem === "qr" ? "?o=qr" : ""}`; }
+function qrSvg(texto, px = 4) {
+  if (typeof qrcode !== "function") return "";
+  const q = qrcode(0, "M"); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: px, margin: 2, scalable: true });
+}
+function baixar(nome, conteudo, tipo) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([conteudo], { type: tipo })); a.download = nome; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const csv = linhas => "\ufeff" + linhas.map(l => l.map(v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`).join(";")).join("\r\n");
+
+async function carregarParceiros() {
+  try { dados.parc = await rpc("admin_parceiros"); parceiros(); }
+  catch (e) { if (e instanceof ErroSessao) return tratarErro(e); $("tabParc").innerHTML = `<tr><td colspan="7">Não consegui carregar: ${esc(e.message)}</td></tr>`; return; }
+  try { const s = await rpc("admin_suspeitas_parceria"); $("suspeitas").innerHTML = (s || []).length
+      ? (s.map(x => `<div class="l"><span>Celular ${esc(x.telefone)} em ${esc(x.contas)} contas</span><b>${esc((x.parceiros || []).join(", "))}</b></div>`).join(""))
+      : '<p class="sub" style="margin:0">Nenhuma conta repetida entre as atribuídas a parceiros.</p>'; } catch (_) {}
+  try { const a = await rpc("admin_auditoria", { p_limite: 100 }); $("tabAud").innerHTML = (a || []).map(x => `<tr><td>${esc(dmh(x.criado))}</td><td>${esc(x.papel === "admin" ? x.quem : "parceiro")}</td><td>${esc(ACOES_AUD[x.acao] || x.acao)}</td><td><small style="color:var(--sub)">${esc(x.alvo || "")}</small></td></tr>`).join("") || '<tr><td colspan="4" style="color:var(--sub)">Nada registrado ainda.</td></tr>'; } catch (_) {}
+}
+function parceiros() {
+  const D = dados.parc, P = D.parceiros || [];
+  $("kpAtivos").textContent = P.filter(x => x.p.status === "ativo").length; $("kpTotal").textContent = `${P.length} no total`;
+  $("kpCad").textContent = P.reduce((s, x) => s + x.cadastros, 0); $("kpCliques").textContent = `${P.reduce((s, x) => s + x.cliques, 0)} cliques nos links`;
+  $("kpAss").textContent = P.reduce((s, x) => s + x.ativos, 0);
+  $("kpPagar").textContent = cR(P.reduce((s, x) => s + x.a_pagar, 0));
+  const rep = (D.repasses || []).filter(r => r.status === "aguardando" || r.status === "aprovado");
+  $("kpRep").textContent = rep.length ? `${rep.length} repasse(s) esperando você` : "pendente + liberada";
+  $("tabParc").innerHTML = P.map(x => `<tr><td><b>${esc(x.p.nome)}</b> ${x.p.status === "ativo" ? "" : '<span class="tag Cancelado">Pausado</span>'}<br><small style="color:var(--sub)">${esc(x.p.comissao_pct)}% · ${esc(x.p.dias_teste)} dias · ${esc(cR(x.p.mensal_centavos))}/${esc(cR(x.p.anual_centavos))}${x.tem_login ? " · entrou na área" : ""}</small></td>
+    <td><a href="${esc(SITE + "/" + x.p.slug)}" target="_blank" rel="noopener">/${esc(x.p.slug)}</a><br><small style="color:var(--sub)">cupom ${esc(x.p.cupom_padrao || "—")}</small></td>
+    <td>${esc(x.cadastros)}<br><small style="color:var(--sub)">${esc(x.cliques)} cliques</small></td><td>${esc(x.ativos)}</td><td>${esc(cR(x.comissao_total))}</td><td>${esc(cR(x.a_pagar))}</td>
+    <td><button class="btn mini p" data-parc-ver="${esc(x.p.id)}">Abrir</button></td></tr>`).join("") || '<tr><td colspan="7" style="color:var(--sub)">Nenhum parceiro ainda. Cadastre o primeiro abaixo.</td></tr>';
+  const R = D.repasses || [];
+  $("tabRep").innerHTML = R.map(r => { const [t, c] = STATUS_RP[r.status] || [r.status, ""];
+    const ac = r.status === "aguardando" ? `<button class="btn mini p" data-rep="aprovar:${esc(r.id)}">Aprovar</button> <button class="btn mini" data-rep="cancelar:${esc(r.id)}">Cancelar</button>`
+      : r.status === "aprovado" ? `<button class="btn mini p" data-rep="pagar:${esc(r.id)}">Marcar como pago</button> <button class="btn mini" data-rep="cancelar:${esc(r.id)}">Cancelar</button>`
+      : r.status === "pago" ? `<small style="color:var(--sub)">${esc(dm(r.pago_em))} · ${esc(r.comprovante || "")}</small>` : "";
+    return `<tr><td><b>${esc(r.parceiro)}</b><br><small style="color:var(--sub)">Pix: ${esc(r.pix || "sem chave")}</small></td><td>${esc(r.referencia)}</td><td><b>${esc(cR(r.valor))}</b></td><td><span class="tag ${c}">${esc(t)}</span></td><td>${ac}</td></tr>`; }).join("")
+    || '<tr><td colspan="5" style="color:var(--sub)">Nenhum repasse ainda.</td></tr>';
+  const G = D.regras || {}; $("rMin").value = (G.minimo || 0) / 100; $("rJan").value = G.janela; $("rTaxa").value = G.taxa_pix; $("rVolta").value = G.volta || "perde";
+  const Q = D.pedidos || []; $("cardPedidosP").hidden = !Q.length;
+  $("tabPedP").innerHTML = Q.map(x => `<tr><td><b>${esc(x.nome)}</b><br><small style="color:var(--sub)">${esc(dmh(x.criado))}</small></td><td>${esc(x.contato)}</td><td>${esc(x.canal || "")}<br><small style="color:var(--sub)">${esc(x.mensagem || "")}</small></td><td><button class="btn mini" data-ped="${esc(x.id)}">Respondido</button></td></tr>`).join("");
+}
+function preencherParceiro(p) {
+  $("tituloFormP").textContent = p ? "Editar parceiro" : "Novo parceiro";
+  $("pId").value = p ? p.id : ""; $("pNome").value = p ? p.nome : ""; $("pSlug").value = p ? p.slug : ""; $("pStatus").value = p ? p.status : "ativo";
+  $("pPct").value = p ? p.comissao_pct : 30; $("pDias").value = p ? p.dias_teste : 30;
+  $("pMensal").value = p ? (p.mensal_centavos / 100).toFixed(2) : "14.90"; $("pAnual").value = p ? (p.anual_centavos / 100).toFixed(2) : "109.90";
+  $("pIni").value = p && p.inicio || ""; $("pFim").value = p && p.fim || ""; $("pCNome").value = p && p.contato_nome || ""; $("pEmail").value = p && p.contato_email || "";
+  $("pTel").value = p && p.contato_telefone || ""; $("pPix").value = p && p.pix || ""; $("pLogo").value = p && p.logo_url || ""; $("pAut").checked = !!(p && p.logo_autorizado); $("pObs").value = p && p.obs || "";
+}
+$("pNome").addEventListener("input", () => { if (!$("pId").value) $("pSlug").value = $("pNome").value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40); });
+$("pLimpar").onclick = () => preencherParceiro(null);
+$("fParc").addEventListener("submit", async ev => {
+  ev.preventDefault(); const b = $("pSalvar"); b.disabled = true;
+  const p = { id: $("pId").value, nome: $("pNome").value.trim(), slug: $("pSlug").value.trim(), status: $("pStatus").value, comissao_pct: $("pPct").value, dias_teste: $("pDias").value,
+    mensal_centavos: Math.round(+$("pMensal").value * 100), anual_centavos: Math.round(+$("pAnual").value * 100), inicio: $("pIni").value, fim: $("pFim").value,
+    contato_nome: $("pCNome").value, contato_email: $("pEmail").value, contato_telefone: $("pTel").value, pix: $("pPix").value, logo_url: $("pLogo").value,
+    logo_autorizado: $("pAut").checked, obs: $("pObs").value };
+  try { const id = await rpc("admin_salvar_parceiro", { p }); preencherParceiro(null); await carregarParceiros(); location.hash = "#p" + id; }
+  catch (e) { tratarErro(e, "Não salvei"); } finally { b.disabled = false; }
+});
+$("fRegras").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  if (!confirm("Mudar as regras do programa de parceiros? Vale para as próximas comissões.")) return;
+  try { await rpc("admin_salvar_regras_parceria", { p_minimo: Math.round(+$("rMin").value * 100), p_janela: +$("rJan").value, p_taxa: +$("rTaxa").value, p_volta: $("rVolta").value }); await carregarParceiros(); alert("Regras salvas."); }
+  catch (e) { tratarErro(e, "Não salvei"); }
+});
+$("btnFechar").onclick = async () => {
+  if (!confirm("Fechar o mês agora? Junta as comissões liberadas de cada parceiro em um repasse (abaixo do mínimo, acumula).")) return;
+  try { const n = await rpc("admin_fechar_mes"); alert(n ? `${n} repasse(s) para conferir.` : "Nenhum parceiro chegou ao mínimo ainda."); await carregarParceiros(); }
+  catch (e) { tratarErro(e, "Não fechei"); }
+};
+$("btnCsvRep").onclick = () => baixar("repasses-bizu.csv", csv([["Parceiro", "Chave Pix", "Mês", "Valor (R$)", "Situação", "Aprovado em", "Pago em", "Comprovante"],
+  ...(dados.parc && dados.parc.repasses || []).map(r => [r.parceiro, r.pix, r.referencia, (r.valor / 100).toFixed(2).replace(".", ","), r.status, r.aprovado_em || "", r.pago_em || "", r.comprovante || ""])]), "text/csv");
+document.addEventListener("click", async e => {
+  const v = e.target.closest("[data-parc-ver]"); if (v) { location.hash = "#p" + v.dataset.parcVer; return; }
+  const r = e.target.closest("[data-rep]");
+  if (r) {
+    const [acao, id] = r.dataset.rep.split(":"); let comp = null;
+    if (acao === "pagar") { comp = prompt("Mandou o Pix? Cole o ID da transação ou uma anotação do comprovante:"); if (!comp) return; }
+    else if (acao === "cancelar") { comp = prompt("Por que cancelar? (as comissões voltam para o próximo fechamento)"); if (comp == null) return; }
+    else if (!confirm("Conferiu as comissões e o valor? Aprovar o repasse.")) return;
+    try { await rpc("admin_repasse", { p_id: +id, p_acao: acao, p_comprovante: comp }); await carregarParceiros(); } catch (err) { tratarErro(err, "Não deu"); }
+    return;
+  }
+  const pd = e.target.closest("[data-ped]");
+  if (pd) { try { await rpc("admin_pedido_parceria", { p_id: +pd.dataset.ped, p_status: "respondido" }); await carregarParceiros(); } catch (err) { tratarErro(err); } return; }
+  const es = e.target.closest("[data-pix-estornar]");
+  if (es) {
+    const motivo = prompt("Estornar este Pix (reembolso ou contestação)? Tira os dias pagos e estorna a comissão do parceiro. Escreva o motivo:");
+    if (!motivo) return;
+    try { await rpc("admin_estornar_pix", { p_id: +es.dataset.pixEstornar, p_motivo: motivo }); await carregarPix(); } catch (err) { tratarErro(err, "Não estornei"); }
+  }
+});
+
+let parcAtual = null;
+async function detalheParceiro(id) {
+  if (!dados.parc) await carregarParceiros();
+  const x = (dados.parc.parceiros || []).find(y => String(y.p.id) === String(id));
+  if (!x) { $("dpNome").textContent = "Parceiro não encontrado"; return; }
+  parcAtual = x.p; $("dpNome").textContent = x.p.nome;
+  $("dpSub").innerHTML = `<a href="${esc(SITE + "/" + x.p.slug)}" target="_blank" rel="noopener">${esc(SITE.replace("https://", "") + "/" + x.p.slug)}</a> · ${esc(x.p.comissao_pct)}% de comissão · ${esc(x.p.dias_teste)} dias grátis · ${esc(cR(x.p.mensal_centavos))}/mês ou ${esc(cR(x.p.anual_centavos))}/ano no Pix`;
+  let n; try { n = await rpc("admin_parceiro", { p_id: +id, p_dias: +$("dpDias").value }); } catch (e) { return tratarErro(e); }
+  dados.parcNum = n;
+  const k = (rot, v, sub) => `<div class="kpi"><span>${rot}</span><b>${v}</b><small>${sub}</small></div>`;
+  $("dpKpis").innerHTML = k("Cliques no link", esc(n.cliques), `${esc(n.cadastros)} cadastros`) + k("Assinantes ativos", esc(n.ativos), `${esc(n.pagantes)} pagaram no período · ${esc(n.cancelados)} cancelaram`)
+    + k("Receita líquida", esc(cR(n.liquido)), `bruto ${esc(cR(n.bruto))} · taxas ${esc(cR(n.taxas))}`) + k("Comissão do mês", esc(cR(n.comissao_mes)), `pendente ${esc(cR(n.pendente))} · liberada ${esc(cR(n.liberada))} · paga ${esc(cR(n.paga))}`);
+  const f = [["Clique", n.cliques], ["Cadastro", n.cadastros], ["Teste", n.testes], ["Ativação", n.ativacoes], ["Pago", n.pagantes]], mx = Math.max(1, ...f.map(y => y[1]));
+  $("dpFunil").innerHTML = f.map(([r, v]) => `<div class="l"><span>${r}</span><b>${esc(v)}</b></div><div style="height:8px;border-radius:6px;background:var(--roxo2)"><div style="height:8px;border-radius:6px;background:var(--roxo);width:${(v / mx * 100).toFixed(1)}%"></div></div>`).join("");
+  const S = n.serie || [], ms = Math.max(1, ...S.map(y => y.cadastros + y.cliques));
+  $("dpSerie").innerHTML = `<div style="display:flex;align-items:flex-end;gap:2px;height:120px">${S.map(y => `<div title="${esc(dm(y.dia))}: ${y.cliques} cliques, ${y.cadastros} cadastros, ${y.pagos} pagos" style="flex:1;display:flex;flex-direction:column-reverse;height:100%"><i style="display:block;background:var(--roxo);height:${(y.cadastros / ms * 100).toFixed(1)}%"></i><i style="display:block;background:var(--roxo2);height:${(y.cliques / ms * 100).toFixed(1)}%"></i></div>`).join("")}</div><p class="sub" style="margin:8px 0 0">Roxo escuro: cadastros. Claro: cliques.</p>`;
+  $("dpCupons").innerHTML = (n.cupons || []).map(c => { const link = `${SITE}/${x.p.slug}?c=${encodeURIComponent(c.codigo)}`;
+    return `<tr><td><b style="font-family:monospace">${esc(c.codigo)}</b> ${c.ativo ? "" : '<span class="tag Cancelado">Pausado</span>'}</td><td>${esc({ ambos: "Teste + preço", teste: "Só teste", preco: "Só preço" }[c.tipo] || c.tipo)}</td><td>${esc(c.usos)} / ${esc(c.limite)}</td><td>${esc(c.pagos)}</td><td>${esc(c.valido_ate ? dm(c.valido_ate) : "sem prazo")}</td>
+      <td><small><a href="${esc(link)}" target="_blank" rel="noopener">${esc(link.replace("https://", ""))}</a></small><br><button class="btn mini" data-qr="${esc(link + "&o=qr")}" data-nome="${esc(c.codigo)}">Baixar QR</button></td></tr>`; }).join("") || '<tr><td colspan="6" style="color:var(--sub)">Nenhum cupom ainda: crie o primeiro abaixo (ele vira o cupom do link).</td></tr>';
+  $("dpExtrato").innerHTML = (n.extrato || []).map(c => { const [t, cl] = STATUS_CM[c.status] || [c.status, ""];
+    return `<tr><td>${esc(dm(c.data))}</td><td>${esc(c.assinante)}</td><td>${esc(c.tipo === "estorno" ? "Estorno" : ({ anual: "Anual", semestral: "Semestral" })[c.plano] || "Mensal")}</td><td>${esc(cR(c.bruto))}</td><td>${esc(cR(c.taxa))}</td><td><b>${esc(cR(c.comissao))}</b></td><td><span class="tag ${cl}">${esc(t)}</span>${c.status === "pendente" ? `<br><small style="color:var(--sub)">libera ${esc(dm(c.libera_em))}</small>` : ""}</td></tr>`; }).join("")
+    || '<tr><td colspan="7" style="color:var(--sub)">Nenhuma comissão ainda.</td></tr>';
+}
+$("dpDias").onchange = () => parcAtual && detalheParceiro(parcAtual.id);
+$("dpConvite").onclick = async () => {
+  if (!parcAtual) return;
+  if (!confirm("Gerar um código de acesso para a área do parceiro? Se ele já tinha entrado, o acesso antigo é desligado até ele usar o código novo.")) return;
+  try {
+    const c = await rpc("admin_gerar_convite", { p_id: parcAtual.id });
+    const msg = `Oi! Seu acesso à área de parceiro do Bizu: entre em ${SITE}/parceiro, toque em "Primeiro acesso", use o e-mail ${parcAtual.contato_email} e o código ${c}. O código vale 7 dias.`;
+    $("dpConviteTxt").innerHTML = `<b class="mono" style="font-size:22px;letter-spacing:3px">${esc(c)}</b><br>Vale 7 dias, uma vez. Ele aparece só agora.<br><a class="btn mini p" style="margin-top:10px;display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${esc(String(parcAtual.contato_telefone || "").replace(/\D/g, "").replace(/^(?!55)(\d{10,11})$/, "55$1"))}?text=${encodeURIComponent(msg)}">Mandar pelo WhatsApp</a>`;
+    $("dpConviteBox").hidden = false;
+  } catch (e) { tratarErro(e, "Não gerei"); }
+};
+$("dpEditar").onclick = () => { preencherParceiro(parcAtual); location.hash = "#parceiros"; setTimeout(() => $("cardFormP").scrollIntoView({ behavior: "smooth" }), 50); };
+$("fCupomP").addEventListener("submit", async ev => {
+  ev.preventDefault(); if (!parcAtual) return;
+  const p = { codigo: $("cpCodigo").value.trim().toUpperCase(), parceiro_id: parcAtual.id, tipo: $("cpTipo").value, limite: $("cpLimite").value,
+    valido_ate: $("cpAte").value ? $("cpAte").value + "T23:59:59-03:00" : "", ativo: $("cpAtivo").checked };
+  try { await rpc("admin_salvar_cupom_parceiro", { p }); $("cpCodigo").value = ""; dados.parc = null; await detalheParceiro(parcAtual.id); }
+  catch (e) { tratarErro(e, "Não salvei o cupom"); }
+});
+$("btnCsvExt").onclick = () => { const n = dados.parcNum; if (!n || !parcAtual) return;
+  baixar(`comissoes-${parcAtual.slug}.csv`, csv([["Data", "Assinante", "Tipo", "Plano", "Bruto (R$)", "Taxa (R$)", "Líquido (R$)", "%", "Comissão (R$)", "Situação", "Libera em"],
+    ...n.extrato.map(c => [c.data, c.assinante, c.tipo, c.plano, (c.bruto / 100).toFixed(2).replace(".", ","), (c.taxa / 100).toFixed(2).replace(".", ","), (c.liquido / 100).toFixed(2).replace(".", ","), c.pct, (c.comissao / 100).toFixed(2).replace(".", ","), c.status, c.libera_em])]), "text/csv"); };
+document.addEventListener("click", e => {
+  const q = e.target.closest("[data-qr]"); if (!q) return;
+  const svg = qrSvg(q.dataset.qr, 10); if (!svg) return alert("QR indisponível.");
+  baixar(`qr-${q.dataset.nome}.svg`, svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '), "image/svg+xml");
+});
+
 function ir() {
   let h = (location.hash || "#geral").slice(1), alvo = h;
   if (/^u/.test(h)) { const id = h.slice(1); if (ehUuid(id)) { detalhe(id); alvo = "detalhe"; h = "usuarios"; } else { alvo = h = "usuarios"; } }
+  if (/^p\d+$/.test(h)) { detalheParceiro(h.slice(1)); alvo = "parceiro"; h = "parceiros"; }
   if (!secs.some(s => s.id === alvo)) alvo = h = "geral";
   secs.forEach(s => s.hidden = s.id !== alvo); abas.forEach(a => a.classList.toggle("on", a.dataset.p === h));
   if (alvo === "online") carregarOnline();
   if (alvo === "avisos") { carregarAvisos(); contarAviso(); }
+  if (alvo === "parceiros") carregarParceiros();
 }
 addEventListener("hashchange", () => { ir(); scrollTo(0, 0); });
 

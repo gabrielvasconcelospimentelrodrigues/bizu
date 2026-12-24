@@ -1173,6 +1173,17 @@ function renderInicio() {
         <b>${prej >= 1 ? `${r0(prej)} de prejuízo` : `${dec(kmR, 0)} km mal pagos`}</b>
         <small>Você deixou passar ${ruins.length} ${ruins.length === 1 ? "corrida vermelha" : "corridas vermelhas"}: ${dec(kmR, 0)} km pagando ${brl(kmR ? vR / kmR : 0)}/km em média.</small></div></div>`;
   } else $("poupou").innerHTML = "";
+
+  // Medidor de valor: prejuízo evitado no mês e desde o começo (ofertas vermelhas que não foram aceitas)
+  const mesIni = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
+  const evitado = l => l.reduce((s, x) => s + (x.veredito === "RUIM" && x.status !== "aceita" && x.status !== "cancelada"
+    ? Math.max(0, x.km * custoKm(c) - (x.oferta || x.valor)) : 0), 0);
+  const noMes = evitado(reais.filter(x => x.ts >= mesIni)), desdeInicio = evitado(reais);
+  $("medidor").hidden = desdeInicio < 1;
+  $("medidor").innerHTML = desdeInicio < 1 ? "" : `<div class="card melhor medidor"><span class="ico-c verde">${ico("escudo")}</span>
+    <div class="meio"><span class="eyebrow">Este mês</span><b>O Bizu te livrou de ${r0(noMes)} em corridas no prejuízo</b>
+      <small>Desde que você começou: <b>${r0(desdeInicio)}</b>. Conta estimada com o seu custo por km.</small></div></div>`;
+  if (reais.length && window.Bizu && Bizu.marcarAtivacao) Bizu.marcarAtivacao();   // 1ª oferta lida (números do parceiro)
 }
 
 /** Cartão de conexão: lendo, pausado, desligado ou travado, e o botão que resolve. */

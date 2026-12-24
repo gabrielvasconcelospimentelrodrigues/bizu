@@ -49,6 +49,8 @@ class MainActivity : Activity() {
         }
         setContentView(web)
         if (savedInstanceState == null) religar(intent)
+        // Cupom do parceiro vindo do link da Play Store (só na 1ª abertura)
+        Origem.ler(this) { ref -> js("typeof bizuReferrer==='function'&&bizuReferrer(${JSONObject.quote(ref)})") }
     }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); religar(intent) }
@@ -150,6 +152,10 @@ class Ponte(private val ctx: Context) {
         val act = ctx as? Activity ?: return
         Assinaturas.iniciar(act, plano, dias, this::avisarAssinatura)
     }
+
+    /** Origem da instalação (link do parceiro na Play Store), se já foi lida. */
+    @JavascriptInterface
+    fun referrer(): String = Origem.lida(ctx)
 
     /** Preços da Google Play para a tela de planos. A resposta volta em window.bizuPrecosLoja(json). */
     @JavascriptInterface

@@ -75,6 +75,7 @@ dependencies {
     implementation("androidx.core:core:1.9.0")
     // Assinatura pelo Google Play (teste grátis, plano mensal e anual).
     implementation("com.android.billingclient:billing:8.0.0")
+    implementation("com.android.installreferrer:installreferrer:2.2")
     // Entrar com a conta Google.
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")

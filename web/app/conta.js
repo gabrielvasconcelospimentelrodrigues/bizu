@@ -2,7 +2,7 @@
 // Obrigatório para usar o app quando há servidor ou Supabase em config.js. Sem nenhum dos dois, tudo isso é pulado (modo local).
 (function () {
   const SERVIDOR = ((window.BIZU_CONFIG || {}).servidor || "").replace(/\/$/, "");
-  const B = window.Android, SES = "bizuSessao", CONTA = "bizuConta";
+  const B = window.Android, SES = "bizuSessao", CONTA = "bizuConta", IOS = window.BIZU_PLATAFORMA === "ios";
   const sessao = () => { try { return localStorage.getItem(SES) || ""; } catch { return ""; } };
   const guardar = t => {
     try { t ? localStorage.setItem(SES, t) : localStorage.removeItem(SES); } catch {}
@@ -61,7 +61,9 @@
     if (r.s === 401) { guardar(""); guardarConta(null); return { _s: 401, codigo: "login" }; }
     if (r.s !== 200) return { _s: r.s, erro: "Não consegui falar com o servidor." };
     const p = (r.j || [])[0] || {};
-    return { _s: 200, email: s.email, nome: p.nome || "", telefone: p.telefone || "", perfilCompleto: !!(p.nome && p.telefone),
+    let parceiro = null;   // benefício de parceiro (cupom/link): nome só se o parceiro autorizou mostrar
+    try { const m = await supa("/rest/v1/rpc/meu_parceiro", {}); if (m.s === 200 && m.j) parceiro = m.j; } catch {}
+    return { _s: 200, email: s.email, parceiro, nome: p.nome || "", telefone: p.telefone || "", perfilCompleto: !!(p.nome && p.telefone),
       testeInicio: p.teste_inicio ? Date.parse(p.teste_inicio) : null, // gravado pelo servidor no 1º cadastro
       testeDias: 7 + (p.extra_dias || 0), suspenso: !!p.suspenso, cupom: p.cupom || null,
       pagoAte: p.pago_ate ? Date.parse(p.pago_ate) : null };   // assinatura paga por Pix (confirmada no painel) // cupom e cortesia do admin somam dias
@@ -117,7 +119,7 @@
     }
     if (caminho === "/v1/conta") return contaSupa();
     if (caminho === "/v1/cupom") {
-      const r = await supa("/rest/v1/rpc/usar_cupom", { p_codigo: corpo.codigo });
+      const r = await supa("/rest/v1/rpc/usar_cupom", { p_codigo: corpo.codigo, p_origem: corpo.origem || "cupom" });
       if (r.s === 200) { const c = await contaSupa(); if (c._s === 200) guardarConta(c); return { _s: 200, ok: true, dias: r.j }; }
       return { _s: r.s, ok: false, erro: (r.j && r.j.message) || "Não consegui conferir o cupom." };
     }
@@ -187,6 +189,7 @@
       return `<div class="tela">${topo("festa", true)}<div class="corpo"><h1>Falta pouco! Complete seu cadastro</h1><p class="sub">Assim eu sei com quem estou falando e posso te avisar antes do teste acabar.</p>
         <div><label for="inNome">Nome completo</label><input id="inNome" autocomplete="name" placeholder="Maria da Silva" value="${esc(c.nome || c.nomeSugerido)}"></div>
         <div><label for="inTel">Celular com DDD</label><input id="inTel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678" value="${esc(mascara(c.telefone ? c.telefone.replace(/^\+55/, "") : ""))}"></div>
+        ${c.perfilCompleto || IOS ? "" : `<div><label for="inCupomC">Cupom de parceiro <small>(se tiver)</small></label><input id="inCupomC" autocapitalize="characters" autocomplete="off" maxlength="20" placeholder="Ex.: RATOS" value="${esc((cupomPendente() || {}).codigo || "")}" style="text-transform:uppercase"><p class="mini" id="cupomInfoC" aria-live="polite"></p></div>`}
         ${c.perfilCompleto ? "" : `<div><label for="inInd">Código de quem te indicou <small>(se tiver)</small></label><input id="inInd" autocapitalize="characters" autocomplete="off" maxlength="6" placeholder="Ex.: K7M2QP" value="${esc(codigoGuardado())}" style="text-transform:uppercase"></div>`}${erro}
         <button class="cta" data-a="salvar" id="btnSalvar">Salvar e começar o teste</button>
         <button class="link" data-a="outroEmail">Usar outro e-mail</button><button class="link" data-a="ajuda">Precisa de ajuda?</button>${LEGAL}</div></div>`;
@@ -244,7 +247,7 @@
 
   function entrou(j) {
     guardar(j.sessao); ctx.conta = j.conta; guardarConta(j.conta); renderCard();
-    if (!j.conta.perfilCompleto) abrir("perfil"); else { fechar(); const d = ctx.depois; ctx.depois = null; d && d(); }
+    if (!j.conta.perfilCompleto) abrir("perfil"); else { fechar(); const d = ctx.depois; ctx.depois = null; d && d(); aplicarPendente(j.conta); }
   }
 
   const acoes = {
@@ -301,12 +304,21 @@
       if (telefone.replace(/\D/g, "").length < 10) return msg("Digite o celular com DDD.");
       const inInd = document.getElementById("inInd"), codInd = inInd ? inInd.value.replace(/[^a-z0-9]/gi, "").toUpperCase() : "";
       if (codInd && codInd.length !== 6) return msg("O código de indicação tem 6 letras e números.");
+      const inCup = document.getElementById("inCupomC"), codCup = inCup ? inCup.value.replace(/[^a-z0-9]/gi, "").toUpperCase() : "";
+      if (codCup) {
+        const v = await validarCupom(codCup).catch(() => null);
+        if (v && !v.ok) return msg(v.erro || "Esse cupom não vale.");
+      }
       ocupar("btnSalvar", true, "Salvando…");
       try {
         const j = await api("/v1/conta", { nome, telefone }, "PUT");
         if (j._s === 200) {
           ctx.conta = j; guardarConta(j); renderCard(); fechar(); const d = ctx.depois; ctx.depois = null; d && d();
-          if (codInd) usarCodigo(codInd).then(r => aviso(r.ok ? `Indicação de ${r.nome || "um amigo"} registrada ✓` : r.erro)).catch(() => {});
+          // Cupom primeiro (cupom de parceiro vence a indicação), depois a indicação
+          (async () => {
+            if (codCup) { const r = await aplicarCupom(codCup).catch(() => null); if (r) aviso(r.ok ? `Cupom ${codCup} aplicado: ${r.dias} dias grátis ✓` : r.erro); }
+            if (codInd) { const r = await usarCodigo(codInd).catch(() => null); if (r) aviso(r.ok ? `Indicação de ${r.nome || "um amigo"} registrada ✓` : r.erro); }
+          })();
         }
         else if (j._s === 401) abrir("entrar");
         else { msg(j.erro || "Não consegui salvar."); ocupar("btnSalvar", false, "Salvar e começar o teste"); }
@@ -314,6 +326,19 @@
     },
   };
   el.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && acoes[b.dataset.a]) acoes[b.dataset.a](b); });
+  let tCup = 0;
+  el.addEventListener("input", e => {
+    if (e.target.id !== "inCupomC") return;
+    const info = document.getElementById("cupomInfoC"), v = e.target.value.replace(/[^a-z0-9]/gi, "").toUpperCase();
+    clearTimeout(tCup); if (info) { info.textContent = ""; info.style.color = ""; }
+    if (v.length < 3) return;
+    tCup = setTimeout(async () => {
+      const r = await validarCupom(v).catch(() => null), i = document.getElementById("cupomInfoC"), inp = document.getElementById("inCupomC");
+      if (!i || !r || !inp || inp.value.replace(/[^a-z0-9]/gi, "").toUpperCase() !== v) return;
+      i.textContent = r.ok ? `✓ ${r.parceiro && r.parceiro.nome ? "Benefício " + r.parceiro.nome + ": " : ""}${r.dias} dias grátis` : r.erro;
+      i.style.color = r.ok ? "#15803D" : "#B4232A";
+    }, 450);
+  });
   el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { const p = { email: "enviar", codigo: "confirmar", perfil: "salvar" }[ctx.tela]; const b = document.getElementById({ email: "btnEnviar", codigo: "btnConf", perfil: "btnSalvar" }[ctx.tela]); if (p && !(b && b.disabled)) acoes[p](); } });
 
   // Resposta do Android ao "Continuar com Google"
@@ -342,7 +367,7 @@
       if (c._s !== 200) { aviso("Não consegui falar com o servidor. Tente de novo."); return; }
       ctx.conta = c; guardarConta(c);
       if (!c.perfilCompleto) { abrir("perfil"); return; }
-      ctx.depois = null; depois();
+      ctx.depois = null; depois(); aplicarPendente(c);
     } catch { aviso("Sem internet. Conecte-se para começar o teste."); }
   }
 
@@ -378,6 +403,47 @@
     relida = Date.now();
     try { const c = await api("/v1/conta"); if (c._s === 200) guardarConta(c); } catch {}
   }
+  // ===== Cupom de parceiro que chegou pelo link (app.bizu.site/?c=CUPOM&o=qr) ou pela instalação do Google Play =====
+  // Fica guardado até o cadastro. No iPhone não há cupom (regra da Apple): lá o cupom é aplicado no cadastro pelo site.
+  const CUP = "bizuCupomPendente";
+  function cupomPendente() { try { return JSON.parse(localStorage.getItem(CUP)) || null; } catch { return null; } }
+  function guardarPendente(codigo, origem) {
+    if (IOS || !/^[A-Za-z0-9]{3,20}$/.test(codigo || "") || cupomPendente()) return;
+    try { localStorage.setItem(CUP, JSON.stringify({ codigo: codigo.toUpperCase(), origem: ["link", "qr", "referrer"].includes(origem) ? origem : "link" })); } catch {}
+  }
+  try { const q = new URLSearchParams(location.search); if (q.get("c")) guardarPendente(q.get("c"), q.get("o") || "link"); } catch {}
+  // Android: "utm_source=parceiro&utm_campaign=slug&cupom=RATOS" vindo do link da Play Store
+  const doReferrer = ref => { try { const q = new URLSearchParams(ref || ""); if (q.get("cupom")) guardarPendente(q.get("cupom"), "referrer"); } catch {} };
+  try { doReferrer(B && B.referrer ? B.referrer() : ""); } catch {}
+  window.bizuReferrer = doReferrer;   // na 1ª abertura a resposta da Play chega depois da página
+  async function validarCupom(codigo) {
+    if (!SUPA) return { ok: false, erro: "Sem servidor para conferir o cupom." };
+    const logado = sessao() && (await renovar().catch(() => false));
+    const r = logado ? await supa("/rest/v1/rpc/validar_cupom", { p_codigo: codigo }) : await fetch(SUPA + "/rest/v1/rpc/validar_cupom", {
+      method: "POST", headers: { apikey: SUPA_CHAVE, authorization: "Bearer " + SUPA_CHAVE, "content-type": "application/json" }, body: JSON.stringify({ p_codigo: codigo }) })
+      .then(async x => ({ s: x.status, j: await x.json().catch(() => null) }));
+    if (r.s === 200 && r.j) return r.j;
+    return { ok: false, erro: (r.j && r.j.message) || "Não consegui conferir o cupom agora." };
+  }
+  async function aplicarCupom(codigo, origem) {
+    const p = cupomPendente(), o = origem || (p && p.codigo === codigo ? p.origem : "cupom");
+    const r = await api("/v1/cupom", { codigo, origem: o });
+    if (r.ok || /já usou|já teve/i.test(r.erro || "")) { try { localStorage.removeItem(CUP); } catch {} }
+    return r;
+  }
+  async function aplicarPendente(c) {
+    const p = cupomPendente(); if (!p || !c || c.cupom || !c.perfilCompleto) return;
+    const r = await aplicarCupom(p.codigo, p.origem).catch(() => null);
+    if (r) aviso(r.ok ? `Cupom ${p.codigo} aplicado: ${r.dias} dias grátis ✓` : r.erro);
+  }
+  // Ativação (para os números do parceiro): a 1ª oferta lida depois de dar a permissão. Uma vez por conta.
+  async function marcarAtivacao() {
+    if (!SUPA || !sessao()) return;
+    const k = "bizuAtivado:" + ((lerSes() || {}).uid || "");
+    try { if (localStorage.getItem(k)) return; } catch {}
+    try { const r = await rpcSupa("marcar_ativacao", {}); if (r.s >= 200 && r.s < 300) localStorage.setItem(k, "1"); } catch {}
+  }
+
   // ===== Indique e ganhe (pago em dinheiro, por Pix, quando o indicado faz o 1º pagamento) =====
   // Link de indicação: app.bizu.site/?i=CODIGO ou bizu.site/cadastro?i=CODIGO. O código fica guardado até o cadastro.
   const IND = "bizuIndicacao";
@@ -482,5 +548,6 @@
   if (sessao()) setTimeout(() => { sincronizarAjustes(); lerConfigPublica(); }, 1500);
 
   window.Bizu = { abrirSuporte, servidor: ATIVO ? (SERVIDOR || SUPA) : "", api, garantirConta: garantir, logado: () => !!sessao(), conta: lerConta, atualizarConta,
-    indicacaoAtiva, indicacaoValor: () => brlC(pub && pub.indicacao_valor), abrirIndicacao, ajustesMudaram };
+    indicacaoAtiva, indicacaoValor: () => brlC(pub && pub.indicacao_valor), abrirIndicacao, ajustesMudaram,
+    validarCupom, aplicarCupom, marcarAtivacao, parceiro: () => (lerConta() || {}).parceiro || null };
 })();

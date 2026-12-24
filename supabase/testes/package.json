@@ -1,0 +1,7 @@
+{
+  "name": "bizu-testes-banco",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node parceiros.test.mjs" },
+  "dependencies": { "@electric-sql/pglite": "^0.3.16" }
+}
