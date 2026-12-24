@@ -168,7 +168,8 @@ final class Ponte: NSObject, WKScriptMessageHandler {
     static func dadosDeExemplo(_ tipo: String) -> [String: Any] {
         var d: [String: Any] = ["app": "uber", "valor": 18.5, "km": 8.2, "min": 18, "porKm": 2.26, "porHora": 61.7,
                                 "lucro": 12.1, "lucroPct": 0.65, "corKm": "BOA", "corHora": "BOA", "corLucro": "BOA",
-                                "categoria": "UberX", "frase": "Exemplo: corrida boa e perto. Pode ir sem medo!"]
+                                "categoria": "UberX", "frase": "Exemplo: corrida boa e perto. Pode ir sem medo!",
+                                "nota": 4.92, "combustivel": 4.1, "outros": 2.3, "lucroHoje": 48.0]
         if tipo == "regiao" { d["regiao"] = ["tipo": "evitar", "onde": "destino", "bairro": "Centro"] }
         return d
     }

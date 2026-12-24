@@ -417,7 +417,7 @@
       <label class="sw"><span><b>Janela flutuante</b><small>No iPhone, o aviso aparece numa janelinha de vídeo por cima da Uber e da 99. Ela abre sozinha quando você sai do Bizu.</small></span><input type="checkbox" id="janelaFlutuante"></label>
       <button class="btn contorno" id="btnAbrirJanela" type="button" style="margin:8px 0 4px">Abrir a janela agora</button>
     </div>
-    <div class="card" data-so="android">
+    <div class="card">
       <h3>Tamanho</h3>
       <div class="icones seg" data-campo="tamanhoCartao" style="margin-top:0"><button data-v="compacto">Compacto</button><button data-v="completo">Completo</button></div>
       <p class="desc" style="margin-top:8px">O compacto mostra só o veredito, o valor e o lucro, pra não cobrir os botões de aceitar da Uber e do 99.</p>
@@ -429,9 +429,9 @@
       <label class="sw"><span><b>R$ por hora</b></span><input type="checkbox" id="mostrarHora"></label>
       <label class="sw"><span><b>Lucro em reais</b></span><input type="checkbox" id="mostrarLucro"></label>
       <label class="sw"><span><b>Lucro em porcentagem</b></span><input type="checkbox" id="mostrarLucroPct"></label>
-      <label class="sw" data-so="android"><span><b>Para onde vai o dinheiro</b><small>Barra com combustível, fixos e lucro</small></span><input type="checkbox" id="mostrarDinheiro"></label>
-      <label class="sw" data-so="android"><span><b>Seu lucro hoje</b><small>Antes e depois desta corrida</small></span><input type="checkbox" id="mostrarLucroHoje"></label>
-      <label class="sw" data-so="android"><span><b>Motivos do alerta</b><small>Ex.: R$/km baixo, tem 1 parada</small></span><input type="checkbox" id="mostrarMotivos"></label>
+      <label class="sw"><span><b>Para onde vai o dinheiro</b><small>Barra com combustível, fixos e lucro</small></span><input type="checkbox" id="mostrarDinheiro"></label>
+      <label class="sw"><span><b>Seu lucro hoje</b><small>Antes e depois desta corrida</small></span><input type="checkbox" id="mostrarLucroHoje"></label>
+      <label class="sw"><span><b>Motivos do alerta</b><small>Ex.: R$/km baixo, tem 1 parada</small></span><input type="checkbox" id="mostrarMotivos"></label>
       <label class="sw" data-so="android"><span><b>Endereços e botões de mapa</b><small>Trajeto com km e minutos</small></span><input type="checkbox" id="mostrarEnderecos"></label>
     </div>
     <div class="card" data-so="android">
@@ -454,14 +454,16 @@
       <label class="sw"><span><b>Sumir quando eu recusar</b></span><input type="checkbox" id="fecharAoRecusar"></label>
       <p class="desc">Com o mapa aberto, o cartão fica pelo menos 30 segundos. Tocar no cartão também fecha.</p>
     </div>
-    <div class="card" data-so="android">
+    <div class="card">
       <h3>Aparência</h3>
       <label class="rot">Tema</label>
       <div class="icones seg" data-campo="temaCartao" style="margin-top:0"><button data-v="claro">Claro</button><button data-v="escuro">Escuro</button><button data-v="auto">Automático</button></div>
+      <div data-so="android">
       <label class="rot">Tamanho da letra</label>
       <div class="icones seg" data-campo="tamanhoFonte" style="margin-top:0"><button data-v="P">Pequena</button><button data-v="M">Média</button><button data-v="G">Grande</button></div>
       <label class="rot">Abrir endereços no</label>
       <div class="icones seg" data-campo="mapaPadrao" style="margin-top:0"><button data-v="google">Google Maps</button><button data-v="waze">Waze</button></div>
+      </div>
     </div>
   </div>
 

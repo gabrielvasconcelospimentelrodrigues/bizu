@@ -845,7 +845,7 @@ function renderAjustes() {
     ["crit", "Critérios", `R$/km ${dec(c.kmRuim)}–${dec(c.kmBom)} · R$/h ${dec(c.horaRuim, 0)}–${dec(c.horaBom, 0)} · nota ${dec(c.notaMinima)}`, () => mostrarSub("criterios")],
     ["custos", "Custos e rotina", c.veiculo === "bicicleta" ? `fixos ${brl(c.custosFixos)}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}` :
       `${brl(c.precoCombustivel)}/${unid(c)} · ${dec(c.consumoKmL, eletrico(c) ? 1 : 0)} km/${eletrico(c) ? "kWh" : "l"} · fixos ${brl(c.custosFixos).replace(/,00$/, "")}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}`, () => mostrarSub("custos")],
-    ["cartao", "Cartão da corrida", IOS ? (Android && Android.janelaFlutuante && Android.janelaFlutuante() ? "Janela flutuante ligada" : "Aviso por notificação") : `${c.tamanhoCartao === "compacto" ? "Compacto" : "Completo"} · some em ${c.tempoCartao} segundos`, () => mostrarSub("cartao")],
+    ["cartao", "Cartão da corrida", IOS ? `${c.tamanhoCartao === "compacto" ? "Compacto" : "Completo"} · ` + (Android && Android.janelaFlutuante && Android.janelaFlutuante() ? "janela flutuante ligada" : "aviso por notificação") : `${c.tamanhoCartao === "compacto" ? "Compacto" : "Completo"} · some em ${c.tempoCartao} segundos`, () => mostrarSub("cartao")],
     ["msg", "Mensagens rápidas", "Textos prontos para o passageiro", () => abrir("msg")],
     ["cat", "Categorias e tarifas", [...listaCat(c.categoriasUber), ...listaCat(c.categorias99).map(x => "99 " + x)].join(" · ") || "Nenhuma marcada", () => mostrarSub("categorias")],
     ["meta", "Meta de corridas", (() => { const p = metaProgresso(Store.getHistorico(), c);

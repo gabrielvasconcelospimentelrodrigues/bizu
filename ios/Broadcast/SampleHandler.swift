@@ -208,7 +208,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
     }
 
     /// Tudo o que o card da janela flutuante desenha (igual ao cartão do Android).
-    static func dadosDoCard(_ o: RideOffer, _ a: Avaliacao, _ c: Criterios, app: String, regiao: [AlertaRegiao]) -> [String: Any] {
+    static func dadosDoCard(_ o: RideOffer, _ a: Avaliacao, _ c: Criterios, app: String, regiao: [AlertaRegiao], hoje: Double? = nil) -> [String: Any] {
         func v(_ x: Veredito) -> String { "\(x)".uppercased() }
         var d: [String: Any] = [
             "app": app, "valor": o.valor, "km": o.kmTotal, "min": o.minTotal, "porKm": a.porKm, "porHora": a.porHora,
@@ -217,6 +217,12 @@ final class SampleHandler: RPBroadcastSampleHandler {
         ]
         if c.mostrarFrase { d["frase"] = BizuDiz.frase(o, a, c) }
         if let cat = o.categoria { d["categoria"] = cat }
+        if let nota = o.nota { d["nota"] = nota }
+        if !a.motivos.isEmpty { d["motivos"] = a.motivos }
+        let din = BizuDiz.dinheiro(o, a, c)
+        d["combustivel"] = din.combustivel; d["outros"] = din.outros
+        d["eletrico"] = c.veiculo == "eletrico"
+        if let h = hoje { d["lucroHoje"] = h }
         if let r = regiao.first { d["regiao"] = ["tipo": r.tipo, "onde": r.onde, "bairro": r.bairro] }
         return d
     }
@@ -237,7 +243,8 @@ final class SampleHandler: RPBroadcastSampleHandler {
         armazem.salvarUltimoAviso(titulo: n.title, corpo: n.body, veredito: "\(a.veredito)".uppercased(),
                                   fala: FraseVoz.deveFalar(a, c) ? FraseVoz.montar(o, a, c, regiao: regiao,
                                                                                    bairroDestino: Regioes.bairro(o.destino, cidade: armazem.cidade)) : "",
-                                  dados: Self.dadosDoCard(o, a, c, app: app, regiao: regiao))
+                                  dados: Self.dadosDoCard(o, a, c, app: app, regiao: regiao,
+                                                         hoje: c.mostrarLucroHoje ? BizuDiz.lucroHoje(historicoCurto(), c) : nil))
         n.sound = .default
         n.interruptionLevel = .timeSensitive          // fura o modo Foco; precisa da capability Time Sensitive
         n.categoryIdentifier = "OFERTA"
