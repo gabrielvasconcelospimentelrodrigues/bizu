@@ -95,6 +95,8 @@ const eletrico = c => c.veiculo === "eletrico";
 const unid = c => eletrico(c) ? "kWh" : "L";
 /** Perda na tomada: o medidor de casa conta ~10% a mais do que entra na bateria (o painel mostra o km/kWh da bateria). */
 const PERDA_CASA = 1.10;
+/** Onde carrega o elétrico, pela % em casa: 100 = só em casa, 0 = só na rua, o resto = nos dois. */
+const ondeCarrega = c => { const p = +c.pctCasa || 0; return p >= 100 ? "casa" : p <= 0 ? "rua" : "ambos"; };
 /** Preço médio do kWh do elétrico: parte em casa (com a perda), parte no eletroposto. */
 const precoEletrico = c => { const p = Math.min(100, Math.max(0, +c.pctCasa || 0)) / 100;
   return Math.round((p * (+c.precoCasa || 0) * PERDA_CASA + (1 - p) * (+c.precoPosto || 0)) * 100) / 100; };
@@ -470,7 +472,13 @@ function marcarIcones() {
   $("custosComb").style.display = crit.veiculo === "bicicleta" ? "none" : "";
   const el = eletrico(crit);
   $("celPreco").hidden = el; $("custosEletrico").hidden = !el;
-  if (el) $("precoMedio").innerHTML = `Custo médio da energia: <b>${brl(precoEletrico(crit))}/kWh</b> (já com ~10% de perda na tomada de casa) · ${brl(combKm(crit))} por km.`;
+  if (el) {
+    const onde = ondeCarrega(crit);
+    $("ondeCarrega").querySelectorAll("button").forEach(b => { const on = b.dataset.v === onde; b.classList.toggle("sel", on); b.setAttribute("aria-checked", on); });
+    $("celCasa").hidden = onde === "rua"; $("celPosto").hidden = onde === "casa"; $("celPct").hidden = onde !== "ambos";
+    $("gridCarga").classList.toggle("um", onde !== "ambos");
+    $("precoMedio").innerHTML = `Custo médio da energia: <b>${brl(precoEletrico(crit))}/kWh</b>${onde === "rua" ? "" : " (já com ~10% de perda na tomada de casa)"} · ${brl(combKm(crit))} por km.`;
+  }
   $("dicaManut").textContent = el ? "Pneus, freios e revisões (elétrico não troca óleo). No carro alugado a locadora cobre, então fica R$ 0,00."
     : "Pneus, óleo e revisões. No carro alugado a locadora cobre, então fica R$ 0,00.";
   $("rotPreco").textContent = el ? "Preço da energia" : "Preço do combustível";
@@ -481,6 +489,12 @@ function marcarIcones() {
   $("vozOpcoes").style.display = crit.vozAtiva ? "" : "none";
 }
 $("vozAtiva").addEventListener("change", marcarIcones);
+$("ondeCarrega").querySelectorAll("button").forEach(b => b.onclick = () => {
+  const v = b.dataset.v, p = +crit.pctCasa || 0;
+  crit.pctCasa = v === "casa" ? 100 : v === "rua" ? 0 : (p > 0 && p < 100 ? p : 50);
+  $("pctCasa").value = String(crit.pctCasa);
+  crit.precoCombustivel = precoEletrico(crit); marcarIcones(); mudou(true);
+});
 $("avisoNotificacao").addEventListener("change", () => { if (Android && $("avisoNotificacao").checked) Android.pedirNotificacoes(); });
 /** Ao trocar de veículo, sugere o consumo (e o preço) típico, se a pessoa ainda não mudou o padrão. */
 function ajustarVeiculo(antes) {

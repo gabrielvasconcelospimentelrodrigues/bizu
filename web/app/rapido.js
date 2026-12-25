@@ -18,13 +18,19 @@
     const sit = c.carro?.proprio ? (c.fixosPeriodo === "mes" && c.custosFixos > 600 ? "financiado" : "quitado") : "alugado";
     return { veiculo: el ? "eletrico" : moto ? "moto" : "carro", sit, comb: c.consumoKmL < 9.5 && !el ? "etanol" : "gasolina",
       fixo: c.custosFixos, preco: el ? c.precoCasa : c.precoLitro || c.precoCombustivel, consumo: c.consumoKmL,
+      onde: ondeCarrega(c), posto: c.precoPosto || 2,
       km: c.kmPorDia, dias: String(Math.min(7, Math.max(5, Math.round(c.diasPorMes * 12 / 52)))) };
   }
   // O que vai para os ajustes (mesmos campos do RideEvaluator.kt / Criterios.swift)
   function aplicar(c) {
     const el = r.veiculo === "eletrico";
     c.veiculo = r.veiculo; c.consumoKmL = n(r.consumo) || c.consumoKmL;
-    if (el) { c.precoCasa = n(r.preco) || c.precoCasa; c.precoCombustivel = precoEletrico(c); }
+    if (el) {
+      c.precoCasa = n(r.preco) || c.precoCasa; c.precoPosto = n(r.posto) || c.precoPosto;
+      const p = +c.pctCasa || 0;
+      c.pctCasa = r.onde === "casa" ? 100 : r.onde === "rua" ? 0 : (p > 0 && p < 100 ? p : 50);
+      c.precoCombustivel = precoEletrico(c);
+    }
     else { c.precoCombustivel = c.precoLitro = n(r.preco) || c.precoCombustivel; }
     c.custosFixos = n(r.fixo); c.fixosPeriodo = r.sit === "alugado" ? "semana" : "mes";
     c.manutencaoPorKm = (r.veiculo === "moto" ? 0.5 : el ? 0.6 : 1) * MANUT[r.sit];
@@ -40,8 +46,9 @@
       <div class="card"><h3>2. ${r.veiculo === "moto" ? "A moto" : "O carro"} é…</h3>${segs("rSit", [["alugado", "Alugado"], ["financiado", "Financiado"], ["quitado", "Quitado"]], r.sit)}
         ${campo("rFixo", rotFixo, dec(r.fixo, 0), "R$", "numeric")}</div>
       <div class="card"><h3>3. ${el ? "Energia" : "Combustível"}</h3>
-        ${el ? "" : segs("rComb", [["gasolina", "Gasolina"], ["etanol", "Etanol"], ["gnv", "GNV"]], r.comb)}
-        <div class="grid2"><div>${campo("rPreco", el ? "kWh em casa" : r.comb === "gnv" ? "Preço do m³" : "Preço do litro", dec(r.preco), "R$")}</div>
+        ${el ? `<label class="rot">Onde você carrega</label>${segs("rOnde", [["casa", "Em casa"], ["rua", "Na rua"], ["ambos", "Nos dois"]], r.onde)}` : segs("rComb", [["gasolina", "Gasolina"], ["etanol", "Etanol"], ["gnv", "GNV"]], r.comb)}
+        ${el ? `<div class="grid2">${r.onde !== "rua" ? `<div>${campo("rPreco", "kWh em casa", dec(r.preco), "R$")}</div>` : ""}${r.onde !== "casa" ? `<div>${campo("rPosto", "kWh na rua", dec(r.posto), "R$")}</div>` : ""}</div>` : ""}
+        <div class="grid2">${el ? "" : `<div>${campo("rPreco", r.comb === "gnv" ? "Preço do m³" : "Preço do litro", dec(r.preco), "R$")}</div>`}
         <div>${campo("rCons", "Faz", dec(r.consumo, 1), el ? "km/kWh" : r.comb === "gnv" ? "km/m³" : "km/L")}</div></div></div>
       <div class="card"><h3>4. Quanto você roda</h3><div class="grid2"><div>${campo("rKm", "Por dia", dec(r.km, 0), "km", "numeric")}</div><div></div></div>
         <label class="rot">Dias por semana</label>${segs("rDias", [["5", "5"], ["6", "6"], ["7", "7"]], r.dias)}</div>
@@ -53,7 +60,8 @@
     liga("rSit", "sit", () => { r.fixo = FIXO[r.sit]; });
     liga("rComb", "comb", () => { const s = SUGESTAO[r.comb]; r.preco = s.preco; r.consumo = s[r.veiculo === "moto" ? "moto" : "carro"]; });
     liga("rDias", "dias");
-    [["rFixo", "fixo"], ["rPreco", "preco"], ["rCons", "consumo"], ["rKm", "km"]].forEach(([id, k]) => $(id).oninput = () => { r[k] = n($(id).value); resultado(); });
+    liga("rOnde", "onde");
+    [["rFixo", "fixo"], ["rPreco", "preco"], ["rPosto", "posto"], ["rCons", "consumo"], ["rKm", "km"]].forEach(([id, k]) => { if ($(id)) $(id).oninput = () => { r[k] = n($(id).value); resultado(); }; });
     $("rSalvar").onclick = () => {
       aplicar(crit); Store.setCriterios(crit); marcarFeito("custos"); carregarCriterios(); mudou(true);
       aviso(`Pronto! Seu custo: ${brl(custoKm(crit))} por km`); limparPilha(); abrir("inicio");

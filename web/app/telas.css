@@ -345,3 +345,4 @@ body:has(#inicio.ativo .barra-status) #status { visibility:hidden; }
 .chip-conf { border:1.5px solid var(--roxo); background:transparent; color:var(--roxo3); border-radius:14px; padding:5px 10px; font:inherit; font-size:12.5px; font-weight:700; white-space:nowrap; cursor:pointer; }
 .conf-lista .l { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); } .conf-lista .l small { display:block; color:var(--sub); font-size:12px; }
 .link.conferir { display:block; margin:12px auto 2px; }
+#gridCarga.um { grid-template-columns:1fr; }

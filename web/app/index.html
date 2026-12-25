@@ -380,12 +380,14 @@
         <div><label class="rot" for="consumoKmL">Consumo</label><div class="campo"><input id="consumoKmL" inputmode="decimal"><span id="unConsumo">km/l</span></div></div>
       </div>
       <div id="custosEletrico" hidden>
-        <div class="grid2">
-          <div><label class="rot" for="precoCasa">Carga em casa</label><div class="campo"><input id="precoCasa" inputmode="decimal"><span>R$/kWh</span></div></div>
-          <div><label class="rot" for="precoPosto">Eletroposto</label><div class="campo"><input id="precoPosto" inputmode="decimal"><span>R$/kWh</span></div></div>
+        <label class="rot">Onde você carrega</label>
+        <div class="seg" id="ondeCarrega" role="radiogroup" style="margin-top:0"><button type="button" data-v="casa" role="radio">Em casa</button><button type="button" data-v="rua" role="radio">Na rua</button><button type="button" data-v="ambos" role="radio">Nos dois</button></div>
+        <div class="grid2" id="gridCarga">
+          <div id="celCasa"><label class="rot" for="precoCasa">Carga em casa</label><div class="campo"><input id="precoCasa" inputmode="decimal"><span>R$/kWh</span></div></div>
+          <div id="celPosto"><label class="rot" for="precoPosto">Na rua (eletroposto)</label><div class="campo"><input id="precoPosto" inputmode="decimal"><span>R$/kWh</span></div></div>
         </div>
-        <label class="rot" for="pctCasa">Quanto você carrega em casa</label>
-        <div class="campo"><input id="pctCasa" inputmode="numeric"><span>%</span></div>
+        <div id="celPct"><label class="rot" for="pctCasa">Quanto você carrega em casa</label>
+        <div class="campo"><input id="pctCasa" inputmode="numeric"><span>%</span></div></div>
         <p class="desc" id="precoMedio" style="margin-top:6px"></p>
       </div>
       <label class="rot" for="manutencaoPorKm">Manutenção por km</label>
