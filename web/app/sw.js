@@ -1,4 +1,4 @@
-const CACHE = "bizu-v44";
+const CACHE = "bizu-v45";
 const ARQUIVOS = ["./", "./index.html", "./app.js", "./intro.js", "./assinatura.js", "./intro.css", "./bizu.css", "./telas.css", "./assinatura.css", "./conta.js", "./conta.css", "./desktop.css", "./design.css", "./config.js", "./carro.js", "./relatorio.js", "./rapido.js", "./comeco.js", "./comeco.css",
   "./manifest.json", "./icon.svg", "./icon-192.png",
   "./img/logo.webp",

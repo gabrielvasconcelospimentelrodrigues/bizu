@@ -223,6 +223,8 @@
         <button class="link" data-a="suporteAcesso">O código não chegou</button></div></div>`;
     },
     email() {
+      // Apple/Google também na tela do e-mail (só onde existem: Apple no iPhone, Google no Android)
+      const social = v => { const g = googleOk(), a = appleOk(); return a || g ? `<p class="ou">ou</p>${a ? `<button class="btn-a" data-a="apple">${APPLE}${v} a Apple</button>` : ""}${g ? `<button class="btn-g" data-a="google">${G}${v} Google</button>` : ""}` : ""; };
       if (SENHA) {
         const criar = ctx.criar !== false;
         return `<div class="tela">${voltar(criar ? "criar" : "entrar")}${topo("ativo", true)}<div class="corpo"><h1>${criar ? "Crie sua conta" : "Entre na sua conta"}</h1>
@@ -231,12 +233,13 @@
           <div><label for="inSenha">${criar ? "Crie uma senha" : "Senha"}</label><input id="inSenha" type="password" autocomplete="${criar ? "new-password" : "current-password"}" placeholder="${criar ? "Pelo menos 6 letras ou números" : "Sua senha"}"></div>
           <button class="link" data-a="verSenha" id="btnVerSenha" style="align-self:flex-start;margin-top:-6px">Mostrar senha</button>${erro}
           <button class="cta" data-a="enviar" id="btnEnviar">${criar ? "Criar conta" : "Entrar"}</button>
+          ${social(criar ? "Criar com" : "Continuar com")}
           <button class="link" data-a="trocarModo">${criar ? "Já tenho conta" : "Ainda não tenho conta"}</button>
           <button class="link" data-a="${criar ? "ajuda" : "esqueci"}">${criar ? "Precisa de ajuda?" : "Esqueci minha senha"}</button></div></div>`;
       }
       return `<div class="tela">${voltar("entrar")}${topo("ativo", true)}<div class="corpo"><h1>Qual é o seu e-mail?</h1><p class="sub">Vou te mandar um código de 6 números. Não precisa criar senha.</p>
         <div><label for="inEmail">E-mail</label><input id="inEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="voce@email.com" value="${esc(ctx.email)}"></div>${erro}
-        <button class="cta" data-a="enviar" id="btnEnviar">Enviar código</button><button class="link" data-a="ajuda">Não consigo entrar</button></div></div>`;
+        <button class="cta" data-a="enviar" id="btnEnviar">Enviar código</button>${social("Continuar com")}<button class="link" data-a="ajuda">Não consigo entrar</button></div></div>`;
     },
     codigo() {
       return `<div class="tela">${voltar("email")}${topo("ativo", true)}<div class="corpo"><h1>Digite o código</h1><p class="sub">Mandei para <b>${esc(ctx.email)}</b>. Confira também a caixa de spam. Ele vale por 10 minutos.</p>

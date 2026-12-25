@@ -19,8 +19,8 @@ android {
         applicationId = "com.leitorcorridas"
         minSdk = 26
         targetSdk = 36
-        versionCode = 26
-        versionName = "2.1.8"
+        versionCode = 27
+        versionName = "2.1.9"
     }
 
     signingConfigs {
