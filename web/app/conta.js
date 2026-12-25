@@ -246,10 +246,32 @@
         <div><label for="inCod">Código de 6 números</label><input id="inCod" class="cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······"></div>${erro}
         <button class="cta" data-a="confirmar" id="btnConf">Entrar</button><button class="link" data-a="reenviar" id="btnReenv">Reenviar código</button><button class="link" data-a="ajuda">O código não chegou?</button></div></div>`;
     },
+    minha() {
+      const c = lerConta() || {}, ini = (c.nome || c.email || "?").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join("");
+      const A = window.bizuAssinatura, st = A ? A.ler() : {}, d = st.fim ? Math.max(0, Math.ceil((st.fim - Date.now()) / 864e5)) : 0;
+      const ass = { teste: `Teste grátis · faltam ${d} ${d === 1 ? "dia" : "dias"}`, ativa: `Ativa · ${st.plano === "anual" ? "anual" : st.plano === "semestral" ? "semestral" : "mensal"}`, cancelada: "Cancelada", falha: "Cobrança recusada", vencida: "Teste terminou" }[st.estado] || "Sem assinatura";
+      const linha = (r, v) => `<div class="pf-l"><span>${r}</span><b>${v}</b></div>`;
+      return `<div class="tela">${voltar("fechar")}<div class="corpo pf">
+        <div class="pf-topo"><span class="pf-av">${esc(ini)}</span><h1>${esc(c.nome || "Meu perfil")}</h1><p class="sub">${esc(c.email || "")}</p></div>
+        <div class="pf-bloco"><h3>Seus dados</h3>${linha("Nome", esc(c.nome || "—"))}${linha("E-mail", esc(c.email || "—"))}${linha("Celular", esc(mascara((c.telefone || "").replace(/^\+55/, "")) || "—"))}
+          <button class="cta" data-a="editarDados">Editar meus dados</button></div>
+        ${A ? `<div class="pf-bloco"><h3>Assinatura</h3>${linha("Situação", esc(ass))}<button class="sec" data-a="verAssinatura">Ver minha assinatura</button></div>` : ""}
+        <div class="pf-bloco"><h3>Conta</h3>
+          <button class="sec" data-a="sairConta">Sair da conta</button><p class="mini">Desconecta este celular. Seus dados e sua assinatura continuam guardados: é só entrar de novo.</p>
+          <button class="sec pf-perigo" data-a="apagarPedir">Excluir minha conta</button></div></div></div>`;
+    },
+    apagar() {
+      return `<div class="tela">${voltar("verPerfil")}${topo("susto", true)}<div class="corpo"><h1>Excluir sua conta?</h1>
+        <p class="sub">Isso apaga seu cadastro, seus ajustes guardados e sua assinatura dos nossos servidores. <b>Não dá para desfazer.</b></p>
+        <div class="card-c rec"><p>${IOS ? "A cobrança da App Store não para sozinha: cancele em Ajustes do iPhone → seu nome → Assinaturas." : "A cobrança do Google Play não para sozinha: cancele no Play Store → Pagamentos e assinaturas → Assinaturas."}</p></div>
+        <label class="chk-c"><input type="checkbox" id="inApagarOk"> Entendi que vou perder meus dados</label>${erro}
+        <button class="cta perigo" data-a="apagarOk" id="btnApagar">Excluir minha conta</button>
+        <button class="link" data-a="verPerfil">Não, voltar</button></div></div>`;
+    },
     perfil() {
       const c = ctx.conta || {};
       const ed = !!ctx.editar;
-      return `<div class="tela">${ed ? voltar("fechar") : ""}${topo("festa", true)}<div class="corpo">${ed ? `<h1>Editar perfil</h1><p class="sub">Seu nome e o celular que ficam no cadastro. O e-mail é <b>${esc(c.email || "")}</b>.</p>` : `<h1>Falta pouco! Complete seu cadastro</h1><p class="sub">Assim eu sei com quem estou falando e posso te avisar antes do teste acabar.</p>`}
+      return `<div class="tela">${ed ? voltar(ctx.deMinha ? "voltarMinha" : "fechar") : ""}${topo("festa", true)}<div class="corpo">${ed ? `<h1>Editar perfil</h1><p class="sub">Seu nome e o celular que ficam no cadastro. O e-mail é <b>${esc(c.email || "")}</b>.</p>` : `<h1>Falta pouco! Complete seu cadastro</h1><p class="sub">Assim eu sei com quem estou falando e posso te avisar antes do teste acabar.</p>`}
         <div><label for="inNome">Nome completo</label><input id="inNome" autocomplete="name" placeholder="Maria da Silva" value="${esc(c.nome || c.nomeSugerido)}"></div>
         <div><label for="inTel">Celular com DDD</label><input id="inTel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678" value="${esc(mascara(c.telefone ? c.telefone.replace(/^\+55/, "") : ""))}"></div>
         ${c.perfilCompleto || IOS ? "" : `<div><label for="inCupomC">Cupom de parceiro <small>(se tiver)</small></label><input id="inCupomC" autocapitalize="characters" autocomplete="off" maxlength="20" placeholder="Ex.: RATOS" value="${esc((cupomPendente() || {}).codigo || "")}" style="text-transform:uppercase"><p class="mini" id="cupomInfoC" aria-live="polite"></p></div>`}
@@ -302,7 +324,7 @@
     const tel = document.getElementById("inTel"); tel && tel.addEventListener("input", () => { tel.value = mascara(tel.value); });
     if (tela === "codigo") esperar();
   }
-  function fechar() { el.hidden = true; document.body.style.overflow = ""; clearInterval(ctx.timer); ctx.editar = false; }
+  function fechar() { el.hidden = true; document.body.style.overflow = ""; clearInterval(ctx.timer); ctx.editar = false; ctx.deMinha = false; }
   const msg = t => { const e = document.getElementById("erroC"); if (e) e.textContent = t || ""; };
   const ocupar = (id, sim, texto) => { const b = document.getElementById(id); if (!b) return; b.disabled = sim; if (texto) b.textContent = texto; };
   const offline = () => msg("Sem internet. Confira a conexão e tente de novo.");
@@ -362,6 +384,18 @@
       catch { offline(); ocupar("btnRecOk", false, "Salvar senha e entrar"); }
     },
     apple: () => { msg(""); B.entrarComApple(); },
+    verPerfil: () => abrir("minha"),
+    voltarMinha: () => { ctx.editar = false; abrir("minha"); },
+    editarDados: () => { ctx.conta = lerConta(); ctx.editar = true; ctx.deMinha = true; abrir("perfil"); },
+    verAssinatura: () => { fechar(); window.bizuAssinatura?.abrir("minha"); },
+    async sairConta() { if (!confirm("Sair da conta neste celular?")) return; try { await api("/v1/sair", {}); } catch {} limparLocal(); },
+    apagarPedir: () => abrir("apagar"),
+    async apagarOk() {
+      if (!document.getElementById("inApagarOk").checked) return msg("Marque que você entendeu para continuar.");
+      ocupar("btnApagar", true, "Excluindo…");
+      try { const j = await api("/v1/conta", undefined, "DELETE"); if (j._s !== 200) { ocupar("btnApagar", false, "Excluir minha conta"); return msg(j.erro || "Não consegui excluir agora. Tente de novo."); } limparLocal(); }
+      catch { offline(); ocupar("btnApagar", false, "Excluir minha conta"); }
+    },
     verSenha() { const i = document.getElementById("inSenha"), b = document.getElementById("btnVerSenha"); const ver = i.type === "password"; i.type = ver ? "text" : "password"; b.textContent = ver ? "Esconder senha" : "Mostrar senha"; },
     trocarModo() { const e = document.getElementById("inEmail"); ctx.email = e ? e.value.trim() : ctx.email; ctx.criar = ctx.criar === false; abrir("email"); },
     async enviar() {
@@ -405,7 +439,7 @@
         const j = await api("/v1/conta", { nome, telefone }, "PUT");
         if (j._s === 200) {
           const ed = ctx.editar; ctx.editar = false;
-          ctx.conta = j; guardarConta(j); renderCard(); fechar(); if (ed) aviso("Perfil salvo ✓");
+          ctx.conta = j; guardarConta(j); renderCard(); if (ed && ctx.deMinha) abrir("minha"); else fechar(); if (ed) aviso("Dados salvos ✓");
           const d = ctx.depois; ctx.depois = null; d && d();
           // Cupom primeiro (cupom de parceiro vence a indicação), depois a indicação
           (async () => {
@@ -476,17 +510,11 @@
     const c = lerConta();
     if (!sessao() || !c) { card.innerHTML = '<h3>Meu perfil</h3><p class="desc">Entre para guardar sua assinatura e usar o Bizu em outro celular.</p><button class="btn sec" id="cEntrar">Entrar</button>'; card.querySelector("#cEntrar").onclick = () => garantir(() => {}); return; }
     const ini = (c.nome || c.email || "?").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join("");
-    card.innerHTML = `<div class="perfil-top"><span class="av">${esc(ini)}</span><span class="pt"><b>${esc(c.nome || "Meu perfil")}</b><small>${esc(c.email)}</small></span></div>
-      <button class="btn sec" id="cEditar">Editar perfil</button>
-      <details class="perfil-mais"><summary>Dados da conta, sair e apagar</summary><div class="l"><span>Nome</span><b>${esc(c.nome || "—")}</b></div><div class="l"><span>E-mail</span><b>${esc(c.email)}</b></div><div class="l"><span>Celular</span><b>${esc(mascara((c.telefone || "").replace(/^\+55/, "")) || "—")}</b></div>
-      <button class="btn sec" id="cSair">Sair da conta</button><button class="btn sec" id="cApagar" style="margin-top:8px;color:#C4162A">Apagar minha conta e meus dados</button>
-      <p class="desc" style="margin-top:8px">Apagar remove seu cadastro e sua assinatura dos nossos servidores. A cobrança ${IOS ? "na App Store você cancela nos Ajustes do iPhone" : "no Google Play você cancela em Assinaturas"}.</p></details>`;
-    card.querySelector("#cEditar").onclick = () => { ctx.conta = c; ctx.editar = true; abrir("perfil"); };
-    card.querySelector("#cSair").onclick = async () => { try { await api("/v1/sair", {}); } catch {} limparLocal(); };
-    card.querySelector("#cApagar").onclick = async () => {
-      if (!confirm("Apagar sua conta e todos os seus dados? Isso não pode ser desfeito.")) return;
-      try { const j = await api("/v1/conta", undefined, "DELETE"); if (j._s !== 200) return aviso(j.erro || "Não consegui apagar agora."); limparLocal(); } catch { aviso("Sem internet. Tente de novo."); }
-    };
+    card.innerHTML = `<button class="perfil-top" id="cPerfil" type="button"><span class="av">${esc(ini)}</span><span class="pt"><b>${esc(c.nome || "Meu perfil")}</b><small>${esc(c.email)}</small></span><em aria-hidden="true">›</em></button>
+      <div class="perfil-bts"><button class="btn sec" id="cEditar">Editar dados</button><button class="btn sec" id="cVer">Ver perfil</button></div>
+      <button class="link-perfil" id="cConta" type="button">Sair ou excluir conta ›</button>`;
+    card.querySelector("#cEditar").onclick = () => { ctx.conta = c; ctx.editar = true; ctx.deMinha = false; abrir("perfil"); };
+    card.querySelector("#cPerfil").onclick = card.querySelector("#cVer").onclick = card.querySelector("#cConta").onclick = () => abrir("minha");
   }
   function limparLocal() { guardar(""); guardarConta(null); try { localStorage.removeItem("bizuAssinatura"); localStorage.removeItem("bizuOfertaVista"); } catch {} location.reload(); }
   document.querySelectorAll("nav a").forEach(a => a.addEventListener("click", () => { if (a.getAttribute("href") === "#crit") renderCard(); }));

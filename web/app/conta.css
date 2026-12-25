@@ -110,3 +110,21 @@
 :root[data-theme="dark"] #cta .acc { background:var(--card); }
 @keyframes sp-sobe { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion:reduce) { #cta .porta *, #cta .acc-c { animation-duration:.01s !important; animation-delay:0s !important; } #cta .porta .of1 { opacity:1; animation:none; } }
+
+/* Cartão do perfil em Ajustes e a página Meu perfil */
+#contaCard .perfil-top { width:100%; font:inherit; color:inherit; text-align:left; background:none; border:0; padding:0; cursor:pointer; }
+#contaCard .perfil-top em { margin-left:auto; font-style:normal; color:var(--sub); font-size:22px; }
+#contaCard .perfil-bts { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+#contaCard .link-perfil { display:block; margin-top:10px; font:inherit; font-size:14.5px; font-weight:600; color:var(--sub); background:none; border:0; padding:8px 0; min-height:40px; cursor:pointer; }
+#cta .pf { gap:14px; }
+#cta .pf-topo { display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px; padding:8px 0 4px; }
+#cta .pf-topo h1 { margin:8px 0 0; }
+#cta .pf-av { width:84px; height:84px; border-radius:50%; background:#6C1BFF; color:#fff; display:grid; place-items:center; font-weight:800; font-size:30px; box-shadow:0 12px 30px rgba(108,27,255,.35); }
+#cta .pf-bloco { display:flex; flex-direction:column; gap:10px; padding:16px; border-radius:20px; background:var(--card); border:1px solid var(--line); }
+#cta .pf-bloco h3 { margin:0; font-size:15px; color:var(--sub); }
+#cta .pf-l { display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px solid var(--line); font-size:15px; }
+#cta .pf-l span { color:var(--sub); } #cta .pf-l b { text-align:right; overflow-wrap:anywhere; }
+#cta .pf-perigo { color:#E5484D !important; border-color:color-mix(in srgb, #E5484D 45%, transparent) !important; }
+#cta .cta.perigo { background:#E5484D; color:#fff; }
+#cta .chk-c { display:flex; align-items:center; gap:10px; font-weight:600; font-size:15px; min-height:44px; }
+#cta .chk-c input { width:22px; height:22px; accent-color:#E5484D; }
