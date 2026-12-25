@@ -39,3 +39,4 @@ package-lock.json
 .revisor-senha.txt
 
 node_modules/
+.resend-key.txt
