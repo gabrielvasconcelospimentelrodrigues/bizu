@@ -244,7 +244,7 @@
     document.body.appendChild(el); document.body.style.overflow = "hidden";
     el.querySelector(".cq-volta").onclick = voltar;
     el.querySelector(".cq-prox").onclick = proximo;
-    el.querySelector(".cq-pular").onclick = () => { if (confirm("Configurar depois? Até lá eu uso valores de exemplo e o lucro pode não sair certo.")) fechar(false); };
+    el.querySelector(".cq-pular").onclick = () => { confirmar("Configurar depois? Até lá eu uso valores de exemplo e o lucro pode não sair certo.", { ok: "Configurar depois", cancelar: "Continuar agora" }).then(s => { if (s) fechar(false); }); };
   }
   function desenhar(dir = 1) {
     const vis = visiveis(), p = vis[passo], palco = el.querySelector(".cq-palco");

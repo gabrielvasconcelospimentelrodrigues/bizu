@@ -53,6 +53,21 @@ extension Ponte: WKNavigationDelegate, WKUIDelegate {
     func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures f: WKWindowFeatures) -> WKWebView? {
         _ = externo(a.request.url); return nil   // target=_blank / window.open
     }
+    // alert()/confirm() do JavaScript viram alertas do iPhone (sem isso o confirm responde "não" sozinho)
+    private func topo(_ w: WKWebView) -> UIViewController? {
+        var vc = w.window?.rootViewController; while let p = vc?.presentedViewController { vc = p }; return vc
+    }
+    func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage m: String, initiatedByFrame f: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        guard let vc = topo(w) else { return completionHandler() }
+        let a = UIAlertController(title: nil, message: m, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() }); vc.present(a, animated: true)
+    }
+    func webView(_ w: WKWebView, runJavaScriptConfirmPanelWithMessage m: String, initiatedByFrame f: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        guard let vc = topo(w) else { return completionHandler(false) }
+        let a = UIAlertController(title: nil, message: m, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel) { _ in completionHandler(false) })
+        a.addAction(UIAlertAction(title: "Sim", style: .default) { _ in completionHandler(true) }); vc.present(a, animated: true)
+    }
 }
 
 /// Equivale ao `Ponte` do MainActivity.kt. No Android as chamadas são síncronas; aqui o JS lê de um

@@ -802,8 +802,8 @@ function renderDiag() {
   $("btnDiagEnviar").disabled = !kb;
 }
 $("btnDiagEnviar").onclick = () => Android.enviarDiagnostico();
-$("btnDiagLimpar").onclick = () => {
-  if (!confirm("Apagar o diagnóstico?")) return;
+$("btnDiagLimpar").onclick = async () => {
+  if (!(await confirmar("Apagar o diagnóstico?", { ok: "Apagar", perigo: true }))) return;
   Android.limparDiagnostico(); renderDiag(); aviso("Diagnóstico apagado");
 };
 
@@ -907,7 +907,7 @@ function renderAjustes() {
 }
 
 $("btnAcess").onclick = () => Android ? abrir("setup")
-  : alert("Isso só funciona dentro do app Android instalado.");
+  : avisoCaixa("Isso só funciona dentro do app Android instalado.");
 
 // ===== Histórico =====
 let abaHist = "todas", periodoHist = "hoje";
@@ -1267,7 +1267,7 @@ function renderCheckHome() {
   $("checkHome").querySelectorAll(".passo-h").forEach(b => b.onclick = () => { const p = passos[+b.dataset.i]; marcarFeito(p.id); p.abrir(); });
 }
 $("btnSimular").onclick = () => abrir("calc");
-$("btnLimpar").onclick = () => { if (confirm("Apagar todo o histórico e os prints?")) { Store.limpar(); renderHistorico(); } };
+$("btnLimpar").onclick = async () => { if (await confirmar("Apagar todo o histórico e os prints?", { ok: "Apagar", perigo: true })) { Store.limpar(); renderHistorico(); } };
 
 // Ver o print de uma oferta
 function verPrint(e) {
@@ -1371,11 +1371,11 @@ async function copiar(t) {
   if (Android) { Android.copiarTexto(t); aviso("Copiado ✓ cole no chat"); return; }
   try { await navigator.clipboard.writeText(t); aviso("Copiado ✓"); } catch { aviso("Não consegui copiar"); }
 }
-$("listaMsg").addEventListener("click", e => {
+$("listaMsg").addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   const l = Msgs.ler(), i = +b.dataset.i;
   if (b.classList.contains("del")) {
-    if (!confirm("Apagar esta mensagem?")) return;
+    if (!(await confirmar("Apagar esta mensagem?", { ok: "Apagar", perigo: true }))) return;
     l.splice(i, 1); Msgs.salvar(l); renderMensagens();
   } else {
     copiar(l[i]);

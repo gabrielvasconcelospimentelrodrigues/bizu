@@ -45,6 +45,16 @@ class MainActivity : Activity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             addJavascriptInterface(Ponte(this@MainActivity), "Android")
+            // alert()/confirm() do JavaScript viram caixas do Android (sem isso o confirm responde "não" sozinho)
+            webChromeClient = object : android.webkit.WebChromeClient() {
+                override fun onJsAlert(v: WebView, url: String?, msg: String?, r: android.webkit.JsResult): Boolean {
+                    android.app.AlertDialog.Builder(this@MainActivity).setMessage(msg).setPositiveButton("OK") { _, _ -> r.confirm() }.setOnCancelListener { r.cancel() }.show(); return true
+                }
+                override fun onJsConfirm(v: WebView, url: String?, msg: String?, r: android.webkit.JsResult): Boolean {
+                    android.app.AlertDialog.Builder(this@MainActivity).setMessage(msg).setPositiveButton("Sim") { _, _ -> r.confirm() }
+                        .setNegativeButton("Cancelar") { _, _ -> r.cancel() }.setOnCancelListener { r.cancel() }.show(); return true
+                }
+            }
             loadUrl("file:///android_asset/www/index.html")
         }
         setContentView(web)

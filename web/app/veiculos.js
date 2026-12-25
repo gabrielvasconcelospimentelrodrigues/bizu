@@ -88,7 +88,7 @@
     q("[data-ren]").forEach(b => b.onclick = () => { editando = b.dataset.ren; desenhar(); el.querySelector("#fvNome")?.focus(); });
     q("[data-ok]").forEach(b => b.onclick = () => { V.renomear(b.dataset.ok, el.querySelector("#fvNome").value); editando = null; salvar(); desenhar(); });
     q("[data-rem]").forEach(b => b.onclick = () => { const v = V.frota(crit).lista.find(x => x.id === b.dataset.rem);
-      if (v && confirm(`Remover ${v.nome}? Os custos dele são apagados.`)) { V.remover(v.id); salvar(); desenhar(); } });
+      if (v) confirmar(`Remover ${v.nome}? Os custos dele são apagados.`, { ok: "Remover", perigo: true }).then(s => { if (s) { V.remover(v.id); salvar(); desenhar(); } }); });
     const mais = el.querySelector("#fvMais"); if (mais) mais.onclick = () => { novo = { nome: "", tipo: "carro", el: false }; desenhar(); };
     if (!novo) return;
     el.querySelector("#fvNovoNome").oninput = e => novo.nome = e.target.value;

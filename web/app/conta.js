@@ -388,7 +388,7 @@
     voltarMinha: () => { ctx.editar = false; abrir("minha"); },
     editarDados: () => { ctx.conta = lerConta(); ctx.editar = true; ctx.deMinha = true; abrir("perfil"); },
     verAssinatura: () => { fechar(); window.bizuAssinatura?.abrir("minha"); },
-    async sairConta() { if (!confirm("Sair da conta neste celular?")) return; try { await api("/v1/sair", {}); } catch {} limparLocal(); },
+    async sairConta() { if (!(await confirmar("Sair da conta neste celular? Seus dados continuam guardados.", { ok: "Sair" }))) return; try { await api("/v1/sair", {}); } catch {} limparLocal(); },
     apagarPedir: () => abrir("apagar"),
     async apagarOk() {
       if (!document.getElementById("inApagarOk").checked) return msg("Marque que você entendeu para continuar.");
