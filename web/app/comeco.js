@@ -4,7 +4,8 @@
  * Abre sozinho quando a conta está pronta e os custos ainda não foram configurados. Tudo pode ser mudado em Ajustes. */
 (() => {
   const VISTO = "bizuComeco", FILA = "bizuPesquisaFila";
-  const SUG = { gasolina: { preco: 6.29, carro: 11, moto: 35 }, etanol: { preco: 4.29, carro: 8, moto: 25 }, gnv: { preco: 4.99, carro: 13, moto: 13 } };
+  const PRECO = { gasolina: 6.29, etanol: 4.29, gnv: 4.99, diesel: 6.09 };
+  const MULT = { carro: 1, moto: 0.5, utilitario: 1.4, caminhao: 3 };   // manutenção por km comparada ao carro
   const FIXO = { alugado: 800, financiado: 1400, quitado: 250 };
   const MANUT = { alugado: 0.03, financiado: 0.15, quitado: 0.15 };
   const IC = {
@@ -13,6 +14,10 @@
     raio: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
     carro: '<path d="M5 17h14M6 17v2M18 17v2M3 13l2-6h14l2 6v4H3z"/><circle cx="7.5" cy="14" r="1"/><circle cx="16.5" cy="14" r="1"/>',
     tomada: '<path d="M9 2v6M15 2v6M7 8h10v4a5 5 0 0 1-10 0zM12 17v5"/>',
+    van: '<path d="M2 17V8a2 2 0 0 1 2-2h11l5 5v6zM15 6v5h5M2 12h13"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/>',
+    caminhao: '<path d="M1 16V6h13v10M14 9h4l4 4v3h-8"/><circle cx="5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>',
+    bomba: '<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 9h6M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V9l-3-3"/>',
+    mais: '<path d="M12 5v14M5 12h14"/>',
     moto: '<circle cx="5.5" cy="17" r="3"/><circle cx="18.5" cy="17" r="3"/><path d="M8.5 17h5l3-6h-4l-2-3H8M14 6h3"/>',
     chave: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/>',
     banco: '<path d="M3 10h18M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18M12 3l9 5H3z"/>',
@@ -26,28 +31,42 @@
   let r = {}, passo = 0, pilha = [], el = null, aberto = false;
 
   function inicial() {
-    const c = crit, el2 = c.veiculo === "eletrico";
-    return {
-      nivel: "", veiculo: c.veiculo === "moto" ? "moto" : el2 ? "eletrico" : "carro", comb: "etanol",
-      preco: SUG.etanol.preco, consumo: SUG.etanol.carro, onde: "casa", precoCasa: c.precoCasa || 0.9, precoPosto: c.precoPosto || 2,
-      sit: "", fixo: 0, km: c.kmPorDia || 150, dias: "6", horas: c.horasPorDia || 10, vazio: 30,
-      uber: c.appUber !== false, n99: c.app99 !== false, kmBom: 0, meta: null, voz: true,
+    const c = crit;
+    return Object.assign(veicVazio(), {
+      nivel: "", km: c.kmPorDia || 150, dias: "6", diasMes: 22, horas: c.horasPorDia || 10, vazio: 30,
+      uber: false, n99: false, lala: false, kmBom: 0, meta: null, voz: true, extras: [], ativoIdx: null,
       usou: null, apps: [{ nome: "", nota: 0, faltou: [], obs: "" }], ideias: [], sugestao: "",
-    };
+    });
   }
+  /** Campos de um veículo (o motorista pode cadastrar mais de um no começo). */
+  const VK = ["tipo", "el", "comb", "preco", "consumo", "onde", "precoCasa", "precoPosto", "sit", "fixo"];
+  function veicVazio() { return { tipo: "", el: null, comb: "etanol", preco: PRECO.etanol, consumo: 8, onde: "casa", precoCasa: crit.precoCasa || 0.9, precoPosto: crit.precoPosto || 2, sit: "", fixo: 0, veiculo: "carro" }; }
+  const veicAtual = () => { const o = {}; VK.forEach(k => o[k] = r[k]); return o; };
+  const veics = () => [...r.extras, veicAtual()];
+  const nomeV = v => Veiculos.TIPOS[v.tipo || "carro"] + (v.el ? " elétrico" : "");
+  const sugerir = () => { r.veiculo = Veiculos.veiculoNativo(r.tipo || "carro", r.el); if (r.el) r.consumo = Veiculos.consumoTipico(r.tipo, true);
+    else { if (r.tipo === "moto" && (r.comb === "diesel" || r.comb === "gnv")) r.comb = "gasolina"; r.preco = PRECO[r.comb]; r.consumo = Veiculos.consumoTipico(r.tipo, false, r.comb); } };
   /** Leva as respostas para os critérios (mesmos campos do RideEvaluator.kt / Criterios.swift). */
+  function aplicarVeic(c, v, primeiro) {
+    const el2 = !!v.el, tipo = v.tipo || "carro";
+    c.tipoVeiculo = tipo; c.veiculo = Veiculos.veiculoNativo(tipo, el2); c.combustivel = el2 ? "" : v.comb; c.consumoKmL = +v.consumo || c.consumoKmL;
+    if (!primeiro) { c.carro = {}; c.depreciacaoPorKm = 0; }
+    if (el2) { c.precoCasa = +v.precoCasa || c.precoCasa; c.precoPosto = +v.precoPosto || c.precoPosto;
+      c.pctCasa = v.onde === "casa" ? 100 : v.onde === "rua" ? 0 : 50; c.precoCombustivel = precoEletrico(c); }
+    else { c.precoCombustivel = c.precoLitro = +v.preco || c.precoCombustivel; }
+    if (v.sit) { c.custosFixos = +v.fixo || 0; c.fixosPeriodo = v.sit === "alugado" ? "semana" : "mes";
+      c.carro = c.carro || {}; c.carro.proprio = v.sit !== "alugado"; if (!c.carro.proprio) c.depreciacaoPorKm = 0;
+      c.manutencaoPorKm = Math.round((MULT[tipo] || 1) * (el2 ? 0.6 : 1) * MANUT[v.sit] * 100) / 100; }
+    return c;
+  }
   function aplicar(c) {
-    const el2 = r.veiculo === "eletrico";
-    c.nivelCusto = r.nivel || "medio"; c.veiculo = r.veiculo; c.consumoKmL = +r.consumo || c.consumoKmL;
-    if (el2) { c.precoCasa = +r.precoCasa || c.precoCasa; c.precoPosto = +r.precoPosto || c.precoPosto;
-      c.pctCasa = r.onde === "casa" ? 100 : r.onde === "rua" ? 0 : 50; c.precoCombustivel = precoEletrico(c); }
-    else { c.precoCombustivel = c.precoLitro = +r.preco || c.precoCombustivel; }
-    if (r.sit) { c.custosFixos = +r.fixo || 0; c.fixosPeriodo = r.sit === "alugado" ? "semana" : "mes";
-      c.carro = c.carro || {}; c.carro.proprio = r.sit !== "alugado"; if (!c.carro.proprio) c.depreciacaoPorKm = 0;
-      c.manutencaoPorKm = (r.veiculo === "moto" ? 0.5 : el2 ? 0.6 : 1) * MANUT[r.sit]; }
-    c.kmPorDia = +r.km || c.kmPorDia; c.diasPorMes = Math.round(+r.dias * 52 / 12); c.horasPorDia = +r.horas || c.horasPorDia;
+    c.nivelCusto = r.nivel || "medio";
+    c.kmPorDia = +r.km || c.kmPorDia; c.diasPorMes = r.dias === "outro" ? Math.min(31, Math.max(1, Math.round(+r.diasMes || 22))) : Math.round(+r.dias * 52 / 12); c.horasPorDia = +r.horas || c.horasPorDia;
     if (r.nivel === "rigoroso") c.vazioPct = +r.vazio;
-    c.appUber = !!r.uber; c.app99 = !!r.n99;
+    c.appUber = !!r.uber; c.app99 = !!r.n99; c.appLalamove = !!r.lala;
+    const vs = veics(), ia = r.ativoIdx != null && r.ativoIdx < vs.length ? r.ativoIdx : 0, base = JSON.parse(JSON.stringify(c));
+    const lista = vs.map((v, i) => ({ id: "v" + (i + 1), nome: nomeV(v), campos: Veiculos.pegar(aplicarVeic(JSON.parse(JSON.stringify(base)), v, i === 0)) }));
+    aplicarVeic(c, vs[ia], ia === 0); c.frota = { ativo: "v" + (ia + 1), lista };
     if (r.kmBom) { c.kmBom = +r.kmBom; c.kmRuim = Math.round(Math.min(c.kmBom - 0.1, Math.max(custoKm(c) * 1.1, c.kmBom * 0.72)) * 20) / 20; }
     c.metaLucroDia = +r.meta || 0; c.vozAtiva = !!r.voz;
     return c;
@@ -66,30 +85,40 @@
         <h2>${nome1() ? `Oi, ${esc(nome1())}!` : "Oi!"} Vamos deixar o Bizu do seu jeito</h2>
         <p class="q-sub">Umas perguntas rápidas, uma de cada vez. Com elas eu calculo o seu lucro de verdade em cada corrida.</p>`,
       botao: "Bora começar" },
+    { id: "apps", html: () => `<h2>Em quais apps você trabalha?</h2><p class="q-sub">Pode marcar mais de um.</p>
+        <div class="ops">${[["uber", "uber", "Uber", "Corridas"], ["n99", "n99", "99", "Corridas"], ["lala", "lala", "Lalamove", "Fretes e entregas · leitura das ofertas em breve"]].map(([k, cls, t, d]) =>
+          `<button type="button" class="op app${r[k] ? " sel" : ""}" data-v="${k}"><span class="selo-app ${cls}">${t}</span><span class="op-t"><small>${d}</small></span><span class="op-ok">${svg("ok")}</span></button>`).join("")}</div>`,
+      botao: () => r.uber || r.n99 || r.lala ? "Continuar" : "",
+      ligar: q => q.querySelectorAll(".op.app").forEach(b => b.onclick = () => { r[b.dataset.v] = !r[b.dataset.v]; redesenhar(); }) },
     { id: "nivel", html: () => `<h2>Quando o assunto é lucro, você é…</h2><p class="q-sub">Daqui eu já sei como te orientar.</p>
         <div class="ops">${opcao("rigoroso", "lupa", "Rigoroso", "Quero o lucro real: conto tudo, até o km rodado vazio e o desgaste do carro.", r.nivel === "rigoroso")}
         ${opcao("medio", "balanca", "Equilibrado", "Combustível, manutenção e os custos fixos do carro.", r.nivel === "medio")}
         ${opcao("basico", "raio", "Prático", "Só o combustível. Simples e rápido.", r.nivel === "basico")}</div>`,
       ligar: q => escolha(q, ".ops", v => { r.nivel = v; reagir({ rigoroso: "Boa! Vou contar cada centavo pra você.", medio: "Equilíbrio é tudo. Vamos nessa.", basico: "Simples assim. Vamos rápido." }[v]); }) },
-    { id: "veiculo", html: () => `<h2>O que você dirige?</h2>
-        <div class="ops">${opcao("carro", "carro", "Carro", "Gasolina, etanol ou GNV", r.veiculo === "carro")}${opcao("eletrico", "tomada", "Carro elétrico", "Carrega na tomada ou no eletroposto", r.veiculo === "eletrico")}${opcao("moto", "moto", "Moto", "", r.veiculo === "moto")}</div>`,
-      ligar: q => escolha(q, ".ops", v => { r.veiculo = v; if (v !== "eletrico") { const s = SUG[r.comb]; r.preco = s.preco; r.consumo = s[v === "moto" ? "moto" : "carro"]; } else r.consumo = 6.5; }) },
-    { id: "energia", html: () => r.veiculo === "eletrico"
+    { id: "veiculo", html: () => `${r.extras.length ? `<span class="etq-q">${r.extras.length + 1}º veículo</span>` : ""}<h2>${r.extras.length ? "Qual é o outro veículo?" : "O que você dirige?"}</h2>
+        <div class="ops">${opcao("carro", "carro", "Carro", "Hatch, sedã, SUV", r.tipo === "carro")}${opcao("moto", "moto", "Moto", "", r.tipo === "moto")}
+        ${opcao("utilitario", "van", "Utilitário", "Van, Fiorino, Kangoo, picape pequena", r.tipo === "utilitario")}${opcao("caminhao", "caminhao", "Caminhão", "VUC, 3/4, toco", r.tipo === "caminhao")}</div>`,
+      ligar: q => escolha(q, ".ops", v => { r.tipo = v; sugerir(); }) },
+    { id: "motor", html: () => `<h2>${{ moto: "A moto", utilitario: "O utilitário", caminhao: "O caminhão" }[r.tipo] || "O carro"} é…</h2>
+        <div class="ops">${opcao("comb", "bomba", "A combustão", r.tipo === "moto" ? "Gasolina ou etanol" : r.tipo === "carro" ? "Gasolina, etanol, GNV ou diesel" : "Diesel, gasolina, etanol ou GNV", r.el === false)}
+        ${opcao("el", "tomada", "Elétrico", "Carrega na tomada ou no eletroposto", r.el === true)}</div>`,
+      ligar: q => escolha(q, ".ops", v => { r.el = v === "el"; if (!r.el && (r.tipo === "utilitario" || r.tipo === "caminhao") && r.comb === "etanol") r.comb = "diesel"; sugerir(); }) },
+    { id: "energia", html: () => r.el
         ? `<h2>Onde você carrega?</h2>${chips("qOnde", [["casa", "Em casa"], ["rua", "Na rua"], ["ambos", "Nos dois"]], r.onde)}
            <div class="grid-q">${r.onde !== "rua" ? `<div>${campo("qCasa", "kWh em casa", D(r.precoCasa), "R$")}</div>` : ""}${r.onde !== "casa" ? `<div>${campo("qPosto", "kWh na rua", D(r.precoPosto), "R$")}</div>` : ""}</div>
            ${campo("qCons", "Quantos km faz com 1 kWh", D(r.consumo, 1), "km/kWh")}<p class="ao-vivo" id="qVivo"></p>`
-        : `<h2>Qual combustível você usa?</h2>${chips("qComb", [["gasolina", "Gasolina"], ["etanol", "Etanol"], ["gnv", "GNV"]], r.comb)}
+        : `<h2>Qual combustível você usa?</h2>${chips("qComb", [["gasolina", "Gasolina"], ["etanol", "Etanol"], ...(r.tipo === "moto" ? [] : [["gnv", "GNV"], ["diesel", "Diesel"]])], r.comb)}
            <div class="grid-q"><div>${campo("qPreco", r.comb === "gnv" ? "Preço do m³" : "Preço do litro", D(r.preco), "R$")}</div><div>${campo("qCons", "Faz", D(r.consumo, 1), r.comb === "gnv" ? "km/m³" : "km/L")}</div></div>
            <p class="ao-vivo" id="qVivo"></p>`,
       botao: "Continuar",
       ligar: q => {
-        const vivo = () => { const c = simular(); q.querySelector("#qVivo").innerHTML = `Isso dá <b>${R(combKm(c))}</b> de ${r.veiculo === "eletrico" ? "energia" : "combustível"} por km.`; };
+        const vivo = () => { const c = simular(); q.querySelector("#qVivo").innerHTML = `Isso dá <b>${R(combKm(c))}</b> de ${r.el ? "energia" : "combustível"} por km.`; };
         tocar(q, "#qOnde", v => { r.onde = v; redesenhar(); });
-        tocar(q, "#qComb", v => { r.comb = v; const s = SUG[v]; r.preco = s.preco; r.consumo = s[r.veiculo === "moto" ? "moto" : "carro"]; redesenhar(); });
+        tocar(q, "#qComb", v => { r.comb = v; sugerir(); redesenhar(); });
         [["qCasa", "precoCasa"], ["qPosto", "precoPosto"], ["qPreco", "preco"], ["qCons", "consumo"]].forEach(([id, k]) => { const i = q.querySelector("#" + id); if (i) i.oninput = () => { r[k] = num(i.value); vivo(); }; });
         vivo();
       } },
-    { id: "situacao", mostrar: () => r.nivel !== "basico", html: () => `<h2>${r.veiculo === "moto" ? "A moto" : "O carro"} é…</h2>
+    { id: "situacao", mostrar: () => r.nivel !== "basico", html: () => `<h2>${{ moto: "A moto", utilitario: "O utilitário", caminhao: "O caminhão" }[r.tipo] || "O carro"} é…</h2>
         <div class="ops">${opcao("alugado", "chave", "Alugado", "Pago aluguel por semana", r.sit === "alugado")}${opcao("financiado", "banco", "Financiado", "Pago parcela todo mês", r.sit === "financiado")}${opcao("quitado", "ok", "Quitado", "Já é meu", r.sit === "quitado")}</div>
         ${r.sit ? `<div class="revela">${campo("qFixo", { alugado: "Quanto paga de aluguel por semana", financiado: "Parcela + seguro + IPVA por mês", quitado: "Seguro + IPVA + licenciamento por mês" }[r.sit], D(r.fixo, 0), "R$", "numeric")}</div>` : ""}`,
       botao: () => r.sit ? "Continuar" : "",
@@ -97,21 +126,27 @@
         q.querySelectorAll(".ops .op").forEach(b => b.onclick = () => { const novo = r.sit !== b.dataset.v; r.sit = b.dataset.v; if (novo) r.fixo = FIXO[r.sit]; redesenhar(); setTimeout(() => q.ownerDocument.getElementById("qFixo")?.focus(), 250); });
         const i = q.querySelector("#qFixo"); if (i) i.oninput = () => { r.fixo = num(i.value); };
       } },
+    { id: "mais", mostrar: () => r.extras.length < 3, html: () => `<h2>Você roda com mais algum veículo?</h2><p class="q-sub">Ex.: carro no Uber e utilitário no Lalamove. Cada um fica com os custos dele e você escolhe qual vai rodar.</p>
+        <div class="ops">${opcao("nao", "ok", `Só com ${{ moto: "a moto", utilitario: "o utilitário", caminhao: "o caminhão" }[r.tipo] || "o carro"}`, "", false)}${opcao("sim", "mais", "Tenho outro também", "Cadastro agora, rapidinho", false)}</div>`,
+      ligar: q => q.querySelectorAll(".ops .op").forEach(b => b.onclick = () => {
+        q.querySelectorAll(".ops .op").forEach(x => x.classList.toggle("sel", x === b)); b.classList.add("pula");
+        setTimeout(() => { if (b.dataset.v === "sim") { r.extras.push(veicAtual()); Object.assign(r, veicVazio()); pilha.push(passo); passo = visiveis().findIndex(p => p.id === "veiculo"); desenhar(1); } else proximo(); }, 420);
+      }) },
+    { id: "qual", mostrar: () => r.extras.length > 0, html: () => `<h2>Com qual você vai rodar agora?</h2><p class="q-sub">Dá para trocar quando quiser em Ajustes → Meus veículos.</p>
+        <div class="ops">${veics().map((v, i) => opcao(String(i), { moto: "moto", utilitario: "van", caminhao: "caminhao" }[v.tipo] || (v.el ? "tomada" : "carro"), nomeV(v), v.el ? "Elétrico" : { gasolina: "Gasolina", etanol: "Etanol", gnv: "GNV", diesel: "Diesel" }[v.comb], r.ativoIdx === i)).join("")}</div>`,
+      ligar: q => escolha(q, ".ops", v => { r.ativoIdx = +v; }) },
     { id: "rotina", html: () => `<h2>Quanto você roda?</h2>
         <label class="rot-q">Por dia</label>${deslize("qKm", 30, 450, 10, r.km, v => `${v} km`)}
-        <label class="rot-q">Dias por semana</label>${chips("qDias", [["4", "4"], ["5", "5"], ["6", "6"], ["7", "7"]], r.dias)}
+        <label class="rot-q">Dias por semana</label>${chips("qDias", [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"], ["7", "7"], ["outro", "Personalizado"]], r.dias)}
+        ${r.dias === "outro" ? `<div class="revela">${campo("qDiasMes", "Quantos dias você roda por mês", r.diasMes, "dias", "numeric")}</div>` : ""}
         ${r.nivel === "rigoroso" ? `<label class="rot-q">Horas por dia</label>${deslize("qHoras", 3, 16, 1, r.horas, v => `${v} h`)}` : ""}`,
       botao: "Continuar",
-      ligar: q => { faixa(q, "qKm", v => r.km = v, v => `${v} km`); faixa(q, "qHoras", v => r.horas = v, v => `${v} h`); tocar(q, "#qDias", v => { r.dias = v; marcar(q, "#qDias", v); }); } },
+      ligar: q => { faixa(q, "qKm", v => r.km = v, v => `${v} km`); faixa(q, "qHoras", v => r.horas = v, v => `${v} h`); tocar(q, "#qDias", v => { const mudou2 = (v === "outro") !== (r.dias === "outro"); r.dias = v; if (mudou2) { redesenhar(); if (v === "outro") setTimeout(() => el.querySelector("#qDiasMes")?.focus(), 200); } else marcar(q, "#qDias", v); });
+        const dm = q.querySelector("#qDiasMes"); if (dm) dm.oninput = () => { r.diasMes = num(dm.value); }; } },
     { id: "vazio", mostrar: () => r.nivel === "rigoroso", html: () => `<h2>De cada 10 km, quantos você roda vazio?</h2>
         <p class="q-sub">Procurando corrida ou voltando. Esse km não é pago, mas gasta: o rigoroso conta.</p>
         ${deslize("qVazio", 0, 60, 5, r.vazio, v => `${D(v / 10, 1).replace(",0", "")} km vazios`)}<p class="ao-vivo">A maioria dos motoristas roda entre 2 e 4 km vazios a cada 10.</p>`,
       botao: "Continuar", ligar: q => faixa(q, "qVazio", v => r.vazio = v, v => `${D(v / 10, 1).replace(",0", "")} km vazios`) },
-    { id: "apps", html: () => `<h2>Em quais apps você roda?</h2><p class="q-sub">Eu leio as ofertas deles. Pode marcar os dois.</p>
-        <div class="ops dois"><button type="button" class="op app${r.uber ? " sel" : ""}" data-v="uber"><span class="selo-app uber">Uber</span><span class="op-ok">${svg("ok")}</span></button>
-        <button type="button" class="op app${r.n99 ? " sel" : ""}" data-v="n99"><span class="selo-app n99">99</span><span class="op-ok">${svg("ok")}</span></button></div>`,
-      botao: () => r.uber || r.n99 ? "Continuar" : "",
-      ligar: q => q.querySelectorAll(".op.app").forEach(b => b.onclick = () => { r[b.dataset.v] = !r[b.dataset.v]; redesenhar(); }) },
     { id: "resultado", html: () => { const c = simular(), ck = custoKm(c), md = metaDiaria(c);
         return `<h2>Pronto, já sei seu custo</h2><p class="q-sub">Com o que você me contou, no modo ${{ rigoroso: "Rigoroso", medio: "Equilibrado", basico: "Prático" }[r.nivel || "medio"]}:</p>
         <div class="grande-num"><small>Cada km custa</small><b data-conta="${ck}">R$ 0,00</b></div>
@@ -213,7 +248,7 @@
 
   function terminar() {
     aplicar(crit); Store.setCriterios(crit); marcarFeito("custos"); carregarCriterios(); mudou(true);
-    enviarPesquisa({ nivel: r.nivel, veiculo: r.veiculo, usou: r.usou,
+    enviarPesquisa({ nivel: r.nivel, veiculo: r.el ? "eletrico" : r.tipo, veiculos: veics().map(nomeV), apps_trabalho: ["uber", "n99", "lala"].filter(k => r[k]), usou: r.usou,
       apps: r.usou ? r.apps.filter(a => a.nome.trim() || a.nota).map(a => ({ nome: a.nome.trim().slice(0, 40), nota: a.nota, faltou: a.faltou, obs: a.obs.trim().slice(0, 200) })) : [],
       ideias: r.ideias, sugestao: r.sugestao.trim().slice(0, 500), plataforma: window.BIZU_PLATAFORMA || (window.Android ? "android" : "web") });
     boasVindas();

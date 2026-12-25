@@ -315,10 +315,12 @@
     </div>
     <div class="card" id="prevCrit"></div>
     <div class="card">
-      <h3>Veículo</h3>
-      <div class="icones seg" data-campo="veiculo">
-        <button data-v="carro">Carro</button><button data-v="eletrico">Elétrico</button><button data-v="moto">Moto</button><button data-v="bicicleta">Bicicleta</button>
+      <div class="veic-cab"><h3>Veículo</h3><button class="link-veic" id="btnMeusVeic" type="button">Meus veículos ›</button></div>
+      <p class="desc" id="veicAtivoDesc" style="margin:2px 0 10px"></p>
+      <div class="icones seg seg-veic" data-campo="tipoVeiculo">
+        <button data-v="carro">Carro</button><button data-v="moto">Moto</button><button data-v="utilitario">Utilitário</button><button data-v="caminhao">Caminhão</button><button data-v="bicicleta">Bicicleta</button>
       </div>
+      <div class="seg" id="motorVeic" style="margin-top:10px"><button data-v="comb">A combustão</button><button data-v="el">Elétrico</button></div>
     </div>
     <div class="card">
       <h3>Faixas de ganho</h3>
@@ -357,7 +359,7 @@
 
   <div class="sub" data-sub="custos" hidden>
     <div class="cab"><button class="voltar-sub" aria-label="Voltar">‹</button><h1>Custos e rotina</h1></div>
-    <p class="cab-desc">Com isso o Bizu calcula o lucro de verdade.</p>
+    <p class="cab-desc" id="custosDesc">Com isso o Bizu calcula o lucro de verdade.</p>
     <div class="card">
       <h3>Quão real é o seu lucro?</h3>
       <div class="seg" id="nivelCusto"><button data-v="basico">Básico</button><button data-v="medio">Médio</button><button data-v="rigoroso">Rigoroso</button></div>
@@ -747,6 +749,7 @@
 </nav>
 
 <script src="intro.js"></script>
+<script src="veiculos.js"></script>
 <script src="app.js"></script>
 <script src="carro.js"></script>
 <script src="relatorio.js"></script>

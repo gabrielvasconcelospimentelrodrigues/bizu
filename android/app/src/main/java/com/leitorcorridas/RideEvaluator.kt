@@ -65,6 +65,10 @@ data class Criterios(
     val esperaMin: Double = 10.0,
     val esperaManual: Boolean = false,   // true = o motorista digitou; o app para de medir sozinho
     val reservaPct: Double = 5.0,        // multas, franquia do seguro, imprevistos  // carro próprio: quanto ele perde de valor por km (tabela FIPE, aba Carro)
+    val frota: String = "{}",            // meus veículos (lista e o ativo); quem lê e troca é o app web
+    val tipoVeiculo: String = "",        // carro | moto | utilitario | caminhao | bicicleta (só para mostrar)
+    val combustivel: String = "",        // gasolina | etanol | gnv | diesel
+    val appLalamove: Boolean = false,
     val carro: String = "{}",            // aba Carro: km do painel, troca de óleo, revisão, lançamentos, FIPE (ver Manutencao)   // pneus, óleo, revisões (no aluguel, a locadora cobre)
     val custosFixos: Double = 798.0,     // aluguel/parcela, seguro, IPVA, celular...
     val fixosPeriodo: String = "semana", // semana | mes

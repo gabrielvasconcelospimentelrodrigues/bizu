@@ -56,6 +56,7 @@ const Store = {
     } catch { return { ...PADRAO }; }
   },
   setCriterios(c) {
+    if (window.Veiculos && c.frota) Veiculos.frota(c);   // guarda no veículo que está rodando o que mudou nos custos
     if (Android) Android.salvarCriterios(JSON.stringify(c));
     else localStorage.setItem("criterios", JSON.stringify(c));
   },
@@ -460,6 +461,7 @@ document.querySelectorAll(".icones").forEach(g => {
     const antes = crit[campo];
     crit[campo] = btn.dataset.v;
     if (campo === "veiculo") ajustarVeiculo(antes);
+    if (campo === "tipoVeiculo") { const vAntes = crit.veiculo; crit.veiculo = Veiculos.veiculoNativo(crit.tipoVeiculo, vAntes === "eletrico"); ajustarVeiculo(vAntes, antes); }
     if (campo === "temaCartao") temaDoApp(crit.temaCartao);
     marcarIcones(); mudou(true);
   });
@@ -470,6 +472,10 @@ function marcarIcones() {
   document.querySelectorAll(".icones").forEach(g =>
     g.querySelectorAll("button").forEach(b => { const sel = b.dataset.v === String(crit[g.dataset.campo]); b.classList.toggle("sel", sel); b.setAttribute("aria-pressed", sel); }));
   $("custosComb").style.display = crit.veiculo === "bicicleta" ? "none" : "";
+  $("motorVeic").hidden = crit.tipoVeiculo === "bicicleta";
+  $("motorVeic").querySelectorAll("button").forEach(b => { const on = b.dataset.v === (crit.veiculo === "eletrico" ? "el" : "comb"); b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on); });
+  { const f = Veiculos.frota(crit), at = f.lista.find(v => v.id === f.ativo); $("veicAtivoDesc").textContent = f.lista.length > 1 ? `Rodando com: ${at.nome}. Os custos abaixo são dele.` : "Tem mais de um veículo? Cadastre em Meus veículos e escolha qual vai rodar."; }
+  { const f = Veiculos.frota(crit); $("custosDesc").innerHTML = f.lista.length > 1 ? `Custos de <b>${escH(f.lista.find(v => v.id === f.ativo).nome)}</b>, o veículo que está rodando. Troque em Ajustes → Meus veículos.` : "Com isso o Bizu calcula o lucro de verdade."; }
   const el = eletrico(crit);
   $("celPreco").hidden = el; $("custosEletrico").hidden = !el;
   if (el) {
@@ -496,10 +502,16 @@ $("ondeCarrega").querySelectorAll("button").forEach(b => b.onclick = () => {
   crit.precoCombustivel = precoEletrico(crit); marcarIcones(); mudou(true);
 });
 $("avisoNotificacao").addEventListener("change", () => { if (Android && $("avisoNotificacao").checked) Android.pedirNotificacoes(); });
+$("motorVeic").querySelectorAll("button").forEach(b => b.onclick = () => {
+  const antes = crit.veiculo; crit.veiculo = Veiculos.veiculoNativo(crit.tipoVeiculo || "carro", b.dataset.v === "el");
+  if (crit.veiculo !== antes) { ajustarVeiculo(antes); marcarIcones(); mudou(true); }
+});
+$("btnMeusVeic").onclick = () => window.abrirVeiculos?.();
 /** Ao trocar de veículo, sugere o consumo (e o preço) típico, se a pessoa ainda não mudou o padrão. */
-function ajustarVeiculo(antes) {
-  const tipico = { carro: PADRAO.consumoKmL, moto: 35, eletrico: 6.5 };   // carro = o mesmo padrão dos custos
-  if (tipico[crit.veiculo] && crit.consumoKmL === tipico[antes]) {
+function ajustarVeiculo(antes, tipoAntes = crit.tipoVeiculo) {
+  const ti = (t, v) => v === "eletrico" ? Veiculos.consumoTipico(t, true) : t === "carro" && v === "carro" ? PADRAO.consumoKmL : Veiculos.consumoTipico(t, false, crit.combustivel);
+  const tipico = { [crit.veiculo]: ti(crit.tipoVeiculo, crit.veiculo) }, eraTipico = crit.consumoKmL === ti(tipoAntes, antes) || crit.consumoKmL === PADRAO.consumoKmL;
+  if (crit.veiculo !== "bicicleta" && eraTipico) {
     crit.consumoKmL = tipico[crit.veiculo];
     $("consumoKmL").value = String(crit.consumoKmL).replace(".", ",");
   }
@@ -725,6 +737,7 @@ function renderMetaProg() {
 
 function carregarCriterios() {
   crit = Store.getCriterios();
+  crit.tipoVeiculo = Veiculos.tipoDe(crit);
   CAMPOS_NUM.forEach(k => $(k).value = String(Math.round((+crit[k] || 0) * 100) / 100).replace(".", ","));
   CAMPOS_BOOL.forEach(k => $(k).checked = crit[k] !== false);
   $("metaNome").value = crit.metaNome || "";
@@ -796,6 +809,7 @@ $("btnDiagLimpar").onclick = () => {
 
 // ===== Ajustes: menu com resumo de cada grupo =====
 const ICONE = {
+  veic: '<path d="M5 17h14M6 17v2M18 17v2M3 13l2-6h14l2 6v4H3z"/><circle cx="7.5" cy="14" r="1"/><circle cx="16.5" cy="14" r="1"/>',
   rapido: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
   msg: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
   cat: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
@@ -842,8 +856,8 @@ $("esperaMin")?.addEventListener("change", () => {
 function renderAjustes() {
   renderEspera();
   const c = crit, A = window.bizuAssinatura;
-  const veic = { carro: "Carro", eletrico: "Carro elétrico", moto: "Moto", bicicleta: "Bicicleta" }[c.veiculo] || "Veículo";
-  $("ajHero").innerHTML = `<div class="hero on aj"><span class="eyebrow">Seu ${["carro", "eletrico"].includes(c.veiculo) ? "carro" : "veículo"} e suas contas</span>
+  const fr = Veiculos.frota(c), veic = escH(fr.lista.find(v => v.id === fr.ativo).nome);
+  $("ajHero").innerHTML = `<div class="hero on aj"><span class="eyebrow">${fr.lista.length > 1 ? "Rodando agora" : `Seu ${c.tipoVeiculo === "carro" ? "carro" : "veículo"} e suas contas`}</span>
     <h2>${veic}${c.veiculo !== "bicicleta" ? ` · ${brl(c.precoCombustivel)}/${unid(c)}` : ""}</h2>
     <div class="par"><div><span>Custo por km</span><b>${brl(custoKm(c))}</b></div><div><span>Meta do dia</span><b>≈ ${r0(metaDiaria(c))}</b></div></div></div>`;
   const itens = [];
@@ -855,6 +869,7 @@ function renderAjustes() {
     itens.push(["ass", "Minha assinatura", resumo, () => A.abrir(st.estado === "nenhuma" || !st.estado ? "oferta" : "minha")]);
   }
   itens.push(
+    ["veic", "Meus veículos", fr.lista.length > 1 ? `<em class="destaque">${escH(fr.lista.find(v => v.id === fr.ativo).nome)}</em> · ${fr.lista.length} cadastrados` : `${veic} · cadastre outro e escolha qual vai rodar`, () => window.abrirVeiculos()],
     ["rapido", "Configuração rápida", feitos.custos ? `Custo por km: ${brl(custoKm(c))}` : "5 perguntas para o lucro sair certo", () => window.abrirRapido()],
     ["crit", "Critérios", `R$/km ${dec(c.kmRuim)}–${dec(c.kmBom)} · R$/h ${dec(c.horaRuim, 0)}–${dec(c.horaBom, 0)} · nota ${dec(c.notaMinima)}`, () => mostrarSub("criterios")],
     ["custos", "Custos e rotina", c.veiculo === "bicicleta" ? `fixos ${brl(c.custosFixos)}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}` :

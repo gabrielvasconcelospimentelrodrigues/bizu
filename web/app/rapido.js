@@ -24,7 +24,7 @@
   // O que vai para os ajustes (mesmos campos do RideEvaluator.kt / Criterios.swift)
   function aplicar(c) {
     const el = r.veiculo === "eletrico";
-    c.veiculo = r.veiculo; c.consumoKmL = n(r.consumo) || c.consumoKmL;
+    c.veiculo = r.veiculo; c.tipoVeiculo = r.veiculo === "moto" ? "moto" : ["utilitario", "caminhao"].includes(c.tipoVeiculo) ? c.tipoVeiculo : "carro"; c.consumoKmL = n(r.consumo) || c.consumoKmL;
     if (el) {
       c.precoCasa = n(r.preco) || c.precoCasa; c.precoPosto = n(r.posto) || c.precoPosto;
       const p = +c.pctCasa || 0;
