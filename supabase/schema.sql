@@ -1989,3 +1989,28 @@ begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+
+-- ===== Pesquisa do primeiro acesso (apps que o motorista já usou, nota e o que faltou) =====
+-- Gravada pelo app no fim da configuração guiada. Só o próprio usuário grava; só admin lê.
+-- Desfazer: supabase/desfazer/pesquisas.sql
+create table if not exists public.pesquisas (
+  id bigserial primary key,
+  usuario uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  criado_em timestamptz not null default now(),
+  respostas jsonb not null
+);
+alter table public.pesquisas enable row level security;
+drop policy if exists pesquisas_admin_le on public.pesquisas;
+create policy pesquisas_admin_le on public.pesquisas for select using (public.eh_admin());
+
+create or replace function public.salvar_pesquisa(p_respostas jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'precisa entrar'; end if;
+  if octet_length(p_respostas::text) > 8000 then raise exception 'resposta grande demais'; end if;
+  -- uma pesquisa por pessoa: refazer substitui a anterior
+  delete from public.pesquisas where usuario = auth.uid();
+  insert into public.pesquisas (usuario, respostas) values (auth.uid(), p_respostas);
+end $$;
+revoke all on function public.salvar_pesquisa(jsonb) from public, anon;
+grant execute on function public.salvar_pesquisa(jsonb) to authenticated;

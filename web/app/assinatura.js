@@ -359,7 +359,8 @@
       window.addEventListener("online", ofertar, { once: true }); return;
     }
     // Cadastro obrigatório: sem conta, ninguém usa o app (com teste salvo no aparelho, só pede para entrar de novo).
-    if (OBRIGATORIO && window.Bizu && !Bizu.logado()) { if (ler().estado === "nenhuma") abrir("oferta"); else Bizu.garantirConta(() => {}); return; }
+    // Deslogado: abre a porta de entrada (Apple, Google, e-mail, criar conta e ajuda). O teste de 7 dias começa no cadastro.
+    if (OBRIGATORIO && window.Bizu && !Bizu.logado()) { Bizu.garantirConta(() => {}); return; }
     if (OBRIGATORIO && window.Bizu && !(Bizu.conta() || {}).perfilCompleto) { Bizu.garantirConta(() => {}); return; }
     if (ler().estado === "nenhuma" && (OBRIGATORIO || !jaVista())) abrir("oferta");
   };

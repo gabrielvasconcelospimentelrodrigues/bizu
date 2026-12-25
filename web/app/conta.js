@@ -93,6 +93,17 @@
       if (r.s === 400 && /confirm/i.test(JSON.stringify(r.j || ""))) return { _s: 403, erro: "Essa conta ainda não foi confirmada por e-mail." };
       return entrouSupa(r, r.s === 400 ? "E-mail ou senha errados." : r.s === 429 ? "Muitas tentativas. Espere 1 minuto." : "Não consegui entrar agora.");
     }
+    if (caminho === "/v1/senha/recuperar") {   // manda o código (e o link) de nova senha para o e-mail
+      const r = await supa("/auth/v1/recover", { email: corpo.email });
+      return r.s === 200 ? { _s: 200 } : { _s: r.s, erro: r.s === 429 ? "Muitos pedidos seguidos. Espere 1 minuto e tente de novo." : "Não consegui mandar o e-mail agora." };
+    }
+    if (caminho === "/v1/senha/confirmar") {   // código do e-mail + senha nova: entra já com a senha trocada
+      const r = await supa("/auth/v1/verify", { type: "recovery", email: corpo.email, token: corpo.codigo });
+      if (r.s !== 200 || !r.j || !r.j.access_token) return { _s: r.s, erro: "Código errado ou vencido. Peça outro." };
+      const t = await supa("/auth/v1/user", { password: corpo.senha }, "PUT", { authorization: "Bearer " + r.j.access_token });
+      if (t.s !== 200) return { _s: t.s, erro: /password/i.test(JSON.stringify(t.j || "")) ? "Escolha uma senha diferente, com pelo menos 6 letras ou números." : "Não consegui trocar a senha agora." };
+      return entrouSupa(r, "");
+    }
     if (caminho === "/v1/login/codigo")
       return entrouSupa(await supa("/auth/v1/verify", { type: "email", email: corpo.email, token: corpo.codigo }), "Código errado ou vencido. Peça outro.");
     if (caminho === "/v1/login/google")
@@ -124,6 +135,10 @@
       return { _s: r.s, ok: false, erro: (r.j && r.j.message) || "Não consegui conferir o cupom." };
     }
     if (caminho === "/v1/sair") { await supa("/auth/v1/logout", {}); return { _s: 200 }; }
+    if (caminho === "/v1/pesquisa") {
+      const r = await supa("/rest/v1/rpc/salvar_pesquisa", { p_respostas: corpo });
+      return r.s >= 200 && r.s < 300 ? { _s: 200 } : { _s: r.s };
+    }
     return { _s: 404 };
   }
 
@@ -154,27 +169,70 @@
   const erro = '<p class="erro-c" id="erroC" role="alert" aria-live="polite"></p>';
 
   const T = {
+    // Porta de entrada (deslogado): animação do cartão + entrar com Apple/Google/e-mail, criar conta e ajuda
     entrar() {
-      const g = googleOk();
-      return `<div class="tela">${topo("ativo")}<div class="corpo"><h1>${ctx.jaTenho ? "Entre na sua conta" : "Entre para começar seu teste grátis"}</h1>
-        <p class="sub">É rápido e o Bizu fica guardado na sua conta: se trocar de celular, é só entrar de novo.</p>
-        ${appleOk() ? `<button class="btn-a" data-a="apple">${APPLE}Continuar com a Apple</button>` : ""}
-        ${g ? `<button class="btn-g" data-a="google">${G}Continuar com Google</button>` : ""}
-        ${g || appleOk() ? '<div class="ou">ou</div>' : ""}
-        <button class="${g || appleOk() ? "sec" : "cta"}" data-a="email">Entrar com e-mail</button>${erro}
-        <button class="link" data-a="ajuda" style="margin-top:auto">Não consigo entrar</button>${LEGAL}</div></div>`;
+      const g = googleOk(), a = appleOk();
+      return `<div class="tela porta">
+        <div class="palco" aria-hidden="true"><div class="brilho"></div>
+          <div class="pilha">
+            <div class="of of1"><span class="fx boa"><i>BOA</i><small>Pode aceitar</small></span><b>R$ 22,40</b><em class="v">Lucro +R$ 9,17</em></div>
+            <div class="of of2"><span class="fx media"><i>MÉDIA</i><small>Pense antes</small></span><b>R$ 14,90</b><em class="m">Lucro +R$ 3,10</em></div>
+            <div class="of of3"><span class="fx ruim"><i>RUIM</i><small>Melhor passar</small></span><b>R$ 8,30</b><em class="r">Prejuízo</em></div>
+          </div>
+          <img class="marca" src="img/simbolo.svg" alt="" width="44" height="44">
+        </div>
+        <div class="corpo"><span class="pill-g">7 dias grátis</span>
+          <h1>${ctx.jaTenho ? "Entre na sua conta" : "O palpite certo antes de aceitar a corrida"}</h1>
+          <p class="sub">Entre para começar. Seus ajustes ficam guardados na sua conta.</p>
+          ${a ? `<button class="btn-a" data-a="apple">${APPLE}Continuar com a Apple</button>` : ""}
+          ${g ? `<button class="btn-g" data-a="google">${G}Continuar com Google</button>` : ""}
+          <button class="${a || g ? "sec" : "cta"}" data-a="emailEntrar">Entrar com e-mail</button>${erro}
+          <div class="porta-pe"><button class="link" data-a="criar">Não tenho conta</button><button class="link" data-a="ajuda">Preciso de ajuda</button></div>
+          ${LEGAL}</div></div>`;
+    },
+    criar() {
+      const g = googleOk(), a = appleOk();
+      return `<div class="tela">${voltar("entrar")}${topo("festa", true)}<div class="corpo"><h1>Crie sua conta</h1>
+        <p class="sub">Leva menos de 1 minuto e o teste de 7 dias começa na hora. Escolha como prefere:</p>
+        ${a ? `<button class="btn-a" data-a="apple">${APPLE}Criar com a Apple</button>` : ""}
+        ${g ? `<button class="btn-g" data-a="google">${G}Criar com Google</button>` : ""}
+        <button class="cta" data-a="emailCriar">Criar com e-mail e senha</button>${erro}
+        ${a || g ? `<p class="mini">Com ${a ? "a Apple" : "o Google"} você não precisa criar senha.</p>` : ""}
+        <button class="link" data-a="emailEntrar">Já tenho conta</button>${LEGAL}</div></div>`;
+    },
+    recuperar() {
+      const g = googleOk(), a = appleOk();
+      return `<div class="tela">${voltar("emailEntrar")}${topo("susto", true)}<div class="corpo"><h1>Esqueceu a senha?</h1>
+        <p class="sub">Sem problema. Escolha o jeito que funciona para você:</p>
+        <div class="card-c rec"><h3>1. Receber um código no e-mail</h3><p>Mando um código de 6 números e você cria uma senha nova aqui mesmo.</p>
+          <div><label for="inEmail">E-mail da conta</label><input id="inEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="voce@email.com" value="${esc(ctx.email)}"></div>
+          ${erro}<button class="cta" data-a="recEnviar" id="btnRec">Mandar código</button></div>
+        ${a || g ? `<div class="card-c rec"><h3>2. Entrou com ${a && g ? "a Apple ou o Google" : a ? "a Apple" : "o Google"}?</h3><p>Essas contas não têm senha. É só entrar por lá de novo.</p>
+          ${a ? `<button class="btn-a" data-a="apple">${APPLE}Continuar com a Apple</button>` : ""}${g ? `<button class="btn-g" data-a="google">${G}Continuar com Google</button>` : ""}</div>` : ""}
+        <div class="card-c rec"><h3>${a || g ? "3" : "2"}. Perdeu o acesso ao e-mail?</h3><p>Eu confiro seu nome e o celular do cadastro e passo a conta para um e-mail novo.</p>
+          <button class="sec" data-a="suporteAcesso">Pedir ajuda ao suporte</button></div></div></div>`;
+    },
+    recCodigo() {
+      return `<div class="tela">${voltar("recuperar")}${topo("ativo", true)}<div class="corpo"><h1>Crie sua senha nova</h1>
+        <p class="sub">Mandei um código para <b>${esc(ctx.email)}</b>. Olhe também o spam e a aba Promoções.</p>
+        <div><label for="inCod">Código de 6 números</label><input id="inCod" class="cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······"></div>
+        <div><label for="inSenha">Senha nova</label><input id="inSenha" type="password" autocomplete="new-password" placeholder="Pelo menos 6 letras ou números"></div>
+        <button class="link" data-a="verSenha" id="btnVerSenha" style="align-self:flex-start;margin-top:-6px">Mostrar senha</button>${erro}
+        <button class="cta" data-a="recConfirmar" id="btnRecOk">Salvar senha e entrar</button>
+        <button class="link" data-a="recReenviar" id="btnReenv">Reenviar código</button>
+        <button class="link" data-a="suporteAcesso">O código não chegou</button></div></div>`;
     },
     email() {
       if (SENHA) {
         const criar = ctx.criar !== false;
-        return `<div class="tela">${voltar("entrar")}${topo("ativo", true)}<div class="corpo"><h1>${criar ? "Crie sua conta" : "Entre na sua conta"}</h1>
+        return `<div class="tela">${voltar(criar ? "criar" : "entrar")}${topo("ativo", true)}<div class="corpo"><h1>${criar ? "Crie sua conta" : "Entre na sua conta"}</h1>
           <p class="sub">${criar ? "Use seu e-mail e crie uma senha. Com eles você entra no Bizu em qualquer celular." : "Use o e-mail e a senha que você cadastrou."}</p>
           <div><label for="inEmail">E-mail</label><input id="inEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="voce@email.com" value="${esc(ctx.email)}"></div>
           <div><label for="inSenha">${criar ? "Crie uma senha" : "Senha"}</label><input id="inSenha" type="password" autocomplete="${criar ? "new-password" : "current-password"}" placeholder="${criar ? "Pelo menos 6 letras ou números" : "Sua senha"}"></div>
           <button class="link" data-a="verSenha" id="btnVerSenha" style="align-self:flex-start;margin-top:-6px">Mostrar senha</button>${erro}
           <button class="cta" data-a="enviar" id="btnEnviar">${criar ? "Criar conta" : "Entrar"}</button>
           <button class="link" data-a="trocarModo">${criar ? "Já tenho conta" : "Ainda não tenho conta"}</button>
-          <button class="link" data-a="ajuda">${criar ? "Precisa de ajuda?" : "Esqueci minha senha"}</button></div></div>`;
+          <button class="link" data-a="${criar ? "ajuda" : "esqueci"}">${criar ? "Precisa de ajuda?" : "Esqueci minha senha"}</button></div></div>`;
       }
       return `<div class="tela">${voltar("entrar")}${topo("ativo", true)}<div class="corpo"><h1>Qual é o seu e-mail?</h1><p class="sub">Vou te mandar um código de 6 números. Não precisa criar senha.</p>
         <div><label for="inEmail">E-mail</label><input id="inEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="voce@email.com" value="${esc(ctx.email)}"></div>${erro}
@@ -197,14 +255,20 @@
         ${ed ? "" : `<button class="link" data-a="outroEmail">Usar outro e-mail</button><button class="link" data-a="ajuda">Precisa de ajuda?</button>${LEGAL}`}</div></div>`;
     },
     ajuda() {
-      const item = (t, d) => `<div class="card-c"><h3>${t}</h3><p>${d}</p></div>`;
-      return `<div class="tela">${voltar("voltarAjuda")}${topo("susto", true)}<div class="corpo"><h1>Não consegue entrar?</h1><p class="sub">Quase sempre se resolve em um minuto. Veja o que combina com o seu caso.</p>
-        ${SENHA ? item("Esqueci minha senha", "Fale com o suporte abaixo com o e-mail da conta, seu nome e o celular cadastrado. Eu confiro e libero uma senha nova.") +
-        item("Diz que o e-mail já tem conta", "Toque em <b>Já tenho conta</b> e entre com a senha que você criou.") : item("O código não chegou", "Confira se o e-mail está certo e olhe o spam e a aba Promoções. Espere 1 minuto e peça outro código. Cada código vale por 10 minutos.")}
-        ${item("Troquei de celular", "Instale o Bizu, entre com o mesmo e-mail ou a mesma conta Google e toque em <b>Restaurar compra</b>. Sua assinatura volta sozinha.")}
-        ${item("Entrei com o Google e não lembro qual conta", "Use a conta Google que recebe os e-mails do Google Play. Se tiver dúvida, tente com o seu e-mail principal.")}
-        ${item("Perdi o acesso ao e-mail ou à conta Google", "Sem problema. Conte para mim e eu confiro seus dados e passo seu acesso para um e-mail novo.")}
-        <button class="cta" data-a="suporteAcesso">Falar com o suporte</button></div></div>`;
+      const g = googleOk(), a = appleOk();
+      const item = (t, d, b, aberto) => `<details class="acc"${aberto ? " open" : ""}><summary>${t}</summary><div class="acc-c"><p>${d}</p>${b || ""}</div></details>`;
+      return `<div class="tela">${voltar("voltarAjuda")}${topo("susto", true)}<div class="corpo"><h1>Não consegue entrar?</h1><p class="sub">Quase sempre se resolve em um minuto. Toque no que combina com o seu caso.</p>
+        <div class="accs">
+        ${item("Esqueci minha senha", "Mando um código para o seu e-mail e você cria uma senha nova aqui mesmo.", '<button class="sec" data-a="esqueci">Criar senha nova</button>', true)}
+        ${item("Diz que o e-mail já tem conta", "Você já se cadastrou antes com esse e-mail. Entre com a senha que criou ou peça uma senha nova.", '<button class="sec" data-a="emailEntrar">Entrar com e-mail</button>')}
+        ${item("Ainda não tenho conta", "Crie em menos de 1 minuto" + (a || g ? `, com ${a ? "a Apple" : "o Google"} ou com e-mail e senha.` : ", com e-mail e senha."), '<button class="sec" data-a="criar">Criar conta</button>')}
+        ${a || g ? item(`Entrei com ${a ? "a Apple" : "o Google"} e não lembro`, a ? "No iPhone, a conta da Apple é a do seu ID Apple. Toque em Continuar com a Apple e confirme com o Face ID." : "Use a conta Google que recebe os e-mails do Google Play.", `<button class="${a ? "btn-a" : "btn-g"}" data-a="${a ? "apple" : "google"}">${a ? APPLE + "Continuar com a Apple" : G + "Continuar com Google"}</button>`) : ""}
+        ${item("Troquei de celular", "Instale o Bizu, entre com a mesma conta e toque em <b>Restaurar compra</b>. Sua assinatura e seus ajustes voltam sozinhos.")}
+        ${item("O código não chegou", "Confira se o e-mail está certo e olhe o spam e a aba Promoções. Espere 1 minuto e peça outro. Cada código vale por 10 minutos.")}
+        ${item("Perdi o acesso ao e-mail", "Conte para mim no suporte. Eu confiro seu nome e o celular do cadastro e passo seu acesso para um e-mail novo.")}
+        ${item("Aparece erro de internet", "Confira se o Wi-Fi ou os dados móveis estão ligados e tente de novo. Se continuar, feche e abra o Bizu.")}
+        </div>
+        <button class="cta" data-a="suporteAcesso">Falar com o suporte</button>${SUPORTE_CONTATO()}</div></div>`;
     },
     suporte() {
       const a = ctx.assunto || "outro", c = ctx.conta || lerConta() || {};
@@ -230,7 +294,7 @@
 
   function abrir(tela) {
     ctx.tela = tela; el.innerHTML = T[tela](); el.hidden = false; document.body.style.overflow = "hidden"; el.scrollTop = 0;
-    const foco = { email: ctx.email && SENHA ? "inSenha" : "inEmail", codigo: "inCod", perfil: ctx.conta && (ctx.conta.nome || ctx.conta.nomeSugerido) ? "inTel" : "inNome" }[tela];
+    const foco = { email: ctx.email && SENHA ? "inSenha" : "inEmail", codigo: "inCod", recCodigo: "inCod", perfil: ctx.conta && (ctx.conta.nome || ctx.conta.nomeSugerido) ? "inTel" : "inNome" }[tela];
     foco && setTimeout(() => { const i = document.getElementById(foco); i && i.focus(); }, 60);
     const tel = document.getElementById("inTel"); tel && tel.addEventListener("input", () => { tel.value = mascara(tel.value); });
     if (tela === "codigo") esperar();
@@ -254,7 +318,7 @@
 
   const acoes = {
     ajuda() { ctx.de = ctx.tela; abrir("ajuda"); },
-    voltarAjuda() { abrir(ctx.de && ctx.de !== "ajuda" && T[ctx.de] ? ctx.de : "entrar"); },
+    voltarAjuda() { abrir(ctx.de && ctx.de !== "ajuda" && ctx.de !== "recuperar" && T[ctx.de] ? ctx.de : "entrar"); },
     suporteAcesso() { ctx.assunto = "acesso"; ctx.de2 = "ajuda"; abrir("suporte"); },
     voltarSuporte() { if (ctx.de2 === "ajuda") abrir("ajuda"); else fechar(); },
     assunto(b) { const e = document.getElementById("inSupEmail"), m = document.getElementById("inSupMsg"); ctx.email = e ? e.value.trim() : ctx.email; ctx.msg = m ? m.value : ""; ctx.assunto = b.dataset.v; abrir("suporte"); const mm = document.getElementById("inSupMsg"); if (mm) mm.value = ctx.msg || ""; },
@@ -272,6 +336,28 @@
     fechar, entrar: () => abrir("entrar"), email: () => abrir("email"),
     async outroEmail() { if (SUPA) { try { await supa("/auth/v1/logout", {}); } catch {} } guardar(""); guardarConta(null); renderCard(); ctx.email = ""; ctx.criar = true; abrir("email"); },
     google: () => { msg(""); B.entrarComGoogle(); },
+    criar: () => abrir("criar"),
+    emailCriar: () => { ctx.criar = true; abrir("email"); },
+    emailEntrar: () => { ctx.criar = false; abrir("email"); },
+    esqueci: () => { const e = document.getElementById("inEmail"); if (e && e.value.trim()) ctx.email = e.value.trim(); ctx.de = "recuperar"; abrir("recuperar"); },
+    async recEnviar() {
+      const email = (document.getElementById("inEmail") || {}).value?.trim() || "";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return msg("Digite o e-mail da sua conta.");
+      ctx.email = email; ocupar("btnRec", true, "Enviando…");
+      try { const j = await api("/v1/senha/recuperar", { email }); if (j._s === 200) { abrir("recCodigo"); esperar(); } else { msg((j.erro || "Não consegui mandar o e-mail.") + " Se continuar, peça ajuda ao suporte."); ocupar("btnRec", false, "Mandar código"); } }
+      catch { offline(); ocupar("btnRec", false, "Mandar código"); }
+    },
+    async recReenviar() {
+      try { const j = await api("/v1/senha/recuperar", { email: ctx.email }); if (j._s === 200) { aviso("Código enviado"); esperar(); } else msg(j.erro); } catch { offline(); }
+    },
+    async recConfirmar() {
+      const codigo = document.getElementById("inCod").value.replace(/\D/g, ""), senha = document.getElementById("inSenha").value;
+      if (codigo.length !== 6) return msg("O código tem 6 números.");
+      if (senha.length < 6) return msg("A senha precisa ter pelo menos 6 letras ou números.");
+      ocupar("btnRecOk", true, "Salvando…");
+      try { const j = await api("/v1/senha/confirmar", { email: ctx.email, codigo, senha }); if (j.sessao) { aviso("Senha nova salva ✓"); entrou(j); } else { msg(j.erro || "Não consegui trocar a senha."); ocupar("btnRecOk", false, "Salvar senha e entrar"); } }
+      catch { offline(); ocupar("btnRecOk", false, "Salvar senha e entrar"); }
+    },
     apple: () => { msg(""); B.entrarComApple(); },
     verSenha() { const i = document.getElementById("inSenha"), b = document.getElementById("btnVerSenha"); const ver = i.type === "password"; i.type = ver ? "text" : "password"; b.textContent = ver ? "Esconder senha" : "Mostrar senha"; },
     trocarModo() { const e = document.getElementById("inEmail"); ctx.email = e ? e.value.trim() : ctx.email; ctx.criar = ctx.criar === false; abrir("email"); },
@@ -343,7 +429,7 @@
       i.style.color = r.ok ? "#3D6B00" : "#C4162A";
     }, 450);
   });
-  el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { const p = { email: "enviar", codigo: "confirmar", perfil: "salvar" }[ctx.tela]; const b = document.getElementById({ email: "btnEnviar", codigo: "btnConf", perfil: "btnSalvar" }[ctx.tela]); if (p && !(b && b.disabled)) acoes[p](); } });
+  el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { const p = { email: "enviar", codigo: "confirmar", perfil: "salvar", recuperar: "recEnviar", recCodigo: "recConfirmar" }[ctx.tela]; const b = document.getElementById({ email: "btnEnviar", codigo: "btnConf", perfil: "btnSalvar", recuperar: "btnRec", recCodigo: "btnRecOk" }[ctx.tela]); if (p && !(b && b.disabled)) acoes[p](); } });
 
   // Resposta do Android ao "Continuar com Google"
   window.bizuLoginGoogle = async (idToken, erroAndroid) => {

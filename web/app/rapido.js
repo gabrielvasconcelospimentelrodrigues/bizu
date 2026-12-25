@@ -77,5 +77,5 @@
   }
   window.abrirRapido = () => { r = inicial(); abrir("rapido"); desenhar(); };
   // Depois da apresentação, na primeira vez
-  document.addEventListener("bizu-intro-fim", () => { if (!feitos.custos) setTimeout(window.abrirRapido, 300); });
+  // A primeira configuração agora é o começo guiado (comeco.js); a rápida fica em Ajustes.
 })();

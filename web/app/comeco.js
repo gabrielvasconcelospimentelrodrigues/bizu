@@ -1,0 +1,263 @@
+/* Bizu — começo guiado: depois do cadastro, uma pergunta por vez (com animação) para montar o Bizu do motorista.
+ * A 1ª pergunta é o quanto ele é rigoroso com o lucro: daí em diante as perguntas se adaptam.
+ * No fim: pesquisa de apps que já usou (nota e o que faltou), boas-vindas e permissões.
+ * Abre sozinho quando a conta está pronta e os custos ainda não foram configurados. Tudo pode ser mudado em Ajustes. */
+(() => {
+  const VISTO = "bizuComeco", FILA = "bizuPesquisaFila";
+  const SUG = { gasolina: { preco: 6.29, carro: 11, moto: 35 }, etanol: { preco: 4.29, carro: 8, moto: 25 }, gnv: { preco: 4.99, carro: 13, moto: 13 } };
+  const FIXO = { alugado: 800, financiado: 1400, quitado: 250 };
+  const MANUT = { alugado: 0.03, financiado: 0.15, quitado: 0.15 };
+  const IC = {
+    lupa: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    balanca: '<path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/>',
+    raio: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+    carro: '<path d="M5 17h14M6 17v2M18 17v2M3 13l2-6h14l2 6v4H3z"/><circle cx="7.5" cy="14" r="1"/><circle cx="16.5" cy="14" r="1"/>',
+    tomada: '<path d="M9 2v6M15 2v6M7 8h10v4a5 5 0 0 1-10 0zM12 17v5"/>',
+    moto: '<circle cx="5.5" cy="17" r="3"/><circle cx="18.5" cy="17" r="3"/><path d="M8.5 17h5l3-6h-4l-2-3H8M14 6h3"/>',
+    chave: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/>',
+    banco: '<path d="M3 10h18M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18M12 3l9 5H3z"/>',
+    ok: '<path d="M20 6 9 17l-5-5"/>',
+    voz: '<path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
+    mudo: '<path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/>',
+  };
+  const svg = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+  const R = v => brl(v), D = (v, c = 2) => String((+v || 0).toFixed(c)).replace(".", ",");
+  const nome1 = () => (((window.Bizu?.conta?.() || {}).nome || "").trim().split(/\s+/)[0] || "");
+  let r = {}, passo = 0, pilha = [], el = null, aberto = false;
+
+  function inicial() {
+    const c = crit, el2 = c.veiculo === "eletrico";
+    return {
+      nivel: "", veiculo: c.veiculo === "moto" ? "moto" : el2 ? "eletrico" : "carro", comb: "etanol",
+      preco: SUG.etanol.preco, consumo: SUG.etanol.carro, onde: "casa", precoCasa: c.precoCasa || 0.9, precoPosto: c.precoPosto || 2,
+      sit: "", fixo: 0, km: c.kmPorDia || 150, dias: "6", horas: c.horasPorDia || 10, vazio: 30,
+      uber: c.appUber !== false, n99: c.app99 !== false, kmBom: 0, meta: null, voz: true,
+      usou: null, apps: [{ nome: "", nota: 0, faltou: [], obs: "" }], ideias: [], sugestao: "",
+    };
+  }
+  /** Leva as respostas para os critérios (mesmos campos do RideEvaluator.kt / Criterios.swift). */
+  function aplicar(c) {
+    const el2 = r.veiculo === "eletrico";
+    c.nivelCusto = r.nivel || "medio"; c.veiculo = r.veiculo; c.consumoKmL = +r.consumo || c.consumoKmL;
+    if (el2) { c.precoCasa = +r.precoCasa || c.precoCasa; c.precoPosto = +r.precoPosto || c.precoPosto;
+      c.pctCasa = r.onde === "casa" ? 100 : r.onde === "rua" ? 0 : 50; c.precoCombustivel = precoEletrico(c); }
+    else { c.precoCombustivel = c.precoLitro = +r.preco || c.precoCombustivel; }
+    if (r.sit) { c.custosFixos = +r.fixo || 0; c.fixosPeriodo = r.sit === "alugado" ? "semana" : "mes";
+      c.carro = c.carro || {}; c.carro.proprio = r.sit !== "alugado"; if (!c.carro.proprio) c.depreciacaoPorKm = 0;
+      c.manutencaoPorKm = (r.veiculo === "moto" ? 0.5 : el2 ? 0.6 : 1) * MANUT[r.sit]; }
+    c.kmPorDia = +r.km || c.kmPorDia; c.diasPorMes = Math.round(+r.dias * 52 / 12); c.horasPorDia = +r.horas || c.horasPorDia;
+    if (r.nivel === "rigoroso") c.vazioPct = +r.vazio;
+    c.appUber = !!r.uber; c.app99 = !!r.n99;
+    if (r.kmBom) { c.kmBom = +r.kmBom; c.kmRuim = Math.round(Math.min(c.kmBom - 0.1, Math.max(custoKm(c) * 1.1, c.kmBom * 0.72)) * 20) / 20; }
+    c.metaLucroDia = +r.meta || 0; c.vozAtiva = !!r.voz;
+    return c;
+  }
+  const simular = () => aplicar(JSON.parse(JSON.stringify(crit)));
+
+  // ===== Passos (cada um decide se aparece, desenha e liga os toques) =====
+  const opcao = (v, ic, t, d, sel) => `<button type="button" class="op${sel ? " sel" : ""}" data-v="${v}"><span class="op-ic">${svg(ic)}</span><span class="op-t"><b>${t}</b>${d ? `<small>${d}</small>` : ""}</span><span class="op-ok">${svg("ok")}</span></button>`;
+  const chips = (id, ops, atual, multi) => `<div class="chips-q" id="${id}">${ops.map(([v, t]) => `<button type="button" class="chip-q${(multi ? (atual || []).includes(v) : String(atual) === String(v)) ? " sel" : ""}" data-v="${v}">${t}</button>`).join("")}</div>`;
+  const campo = (id, rot, val, un, modo = "decimal") => `<label class="rot-q" for="${id}">${rot}</label><div class="campo-q"><input id="${id}" inputmode="${modo}" value="${val}"><span>${un}</span></div>`;
+  const deslize = (id, min, max, passo2, val, fmt) => `<div class="desl"><output id="${id}Out">${fmt(val)}</output><input type="range" id="${id}" min="${min}" max="${max}" step="${passo2}" value="${val}"></div>`;
+  const num = v => paraNum(v);
+
+  const PASSOS = [
+    { id: "oi", html: () => `<div class="oi-anim"><img src="img/simbolo.svg" alt="" width="72" height="72"></div>
+        <h2>${nome1() ? `Oi, ${esc(nome1())}!` : "Oi!"} Vamos deixar o Bizu do seu jeito</h2>
+        <p class="q-sub">Umas perguntas rápidas, uma de cada vez. Com elas eu calculo o seu lucro de verdade em cada corrida.</p>`,
+      botao: "Bora começar" },
+    { id: "nivel", html: () => `<h2>Quando o assunto é lucro, você é…</h2><p class="q-sub">Daqui eu já sei como te orientar.</p>
+        <div class="ops">${opcao("rigoroso", "lupa", "Rigoroso", "Quero o lucro real: conto tudo, até o km rodado vazio e o desgaste do carro.", r.nivel === "rigoroso")}
+        ${opcao("medio", "balanca", "Equilibrado", "Combustível, manutenção e os custos fixos do carro.", r.nivel === "medio")}
+        ${opcao("basico", "raio", "Prático", "Só o combustível. Simples e rápido.", r.nivel === "basico")}</div>`,
+      ligar: q => escolha(q, ".ops", v => { r.nivel = v; reagir({ rigoroso: "Boa! Vou contar cada centavo pra você.", medio: "Equilíbrio é tudo. Vamos nessa.", basico: "Simples assim. Vamos rápido." }[v]); }) },
+    { id: "veiculo", html: () => `<h2>O que você dirige?</h2>
+        <div class="ops">${opcao("carro", "carro", "Carro", "Gasolina, etanol ou GNV", r.veiculo === "carro")}${opcao("eletrico", "tomada", "Carro elétrico", "Carrega na tomada ou no eletroposto", r.veiculo === "eletrico")}${opcao("moto", "moto", "Moto", "", r.veiculo === "moto")}</div>`,
+      ligar: q => escolha(q, ".ops", v => { r.veiculo = v; if (v !== "eletrico") { const s = SUG[r.comb]; r.preco = s.preco; r.consumo = s[v === "moto" ? "moto" : "carro"]; } else r.consumo = 6.5; }) },
+    { id: "energia", html: () => r.veiculo === "eletrico"
+        ? `<h2>Onde você carrega?</h2>${chips("qOnde", [["casa", "Em casa"], ["rua", "Na rua"], ["ambos", "Nos dois"]], r.onde)}
+           <div class="grid-q">${r.onde !== "rua" ? `<div>${campo("qCasa", "kWh em casa", D(r.precoCasa), "R$")}</div>` : ""}${r.onde !== "casa" ? `<div>${campo("qPosto", "kWh na rua", D(r.precoPosto), "R$")}</div>` : ""}</div>
+           ${campo("qCons", "Quantos km faz com 1 kWh", D(r.consumo, 1), "km/kWh")}<p class="ao-vivo" id="qVivo"></p>`
+        : `<h2>Qual combustível você usa?</h2>${chips("qComb", [["gasolina", "Gasolina"], ["etanol", "Etanol"], ["gnv", "GNV"]], r.comb)}
+           <div class="grid-q"><div>${campo("qPreco", r.comb === "gnv" ? "Preço do m³" : "Preço do litro", D(r.preco), "R$")}</div><div>${campo("qCons", "Faz", D(r.consumo, 1), r.comb === "gnv" ? "km/m³" : "km/L")}</div></div>
+           <p class="ao-vivo" id="qVivo"></p>`,
+      botao: "Continuar",
+      ligar: q => {
+        const vivo = () => { const c = simular(); q.querySelector("#qVivo").innerHTML = `Isso dá <b>${R(combKm(c))}</b> de ${r.veiculo === "eletrico" ? "energia" : "combustível"} por km.`; };
+        tocar(q, "#qOnde", v => { r.onde = v; redesenhar(); });
+        tocar(q, "#qComb", v => { r.comb = v; const s = SUG[v]; r.preco = s.preco; r.consumo = s[r.veiculo === "moto" ? "moto" : "carro"]; redesenhar(); });
+        [["qCasa", "precoCasa"], ["qPosto", "precoPosto"], ["qPreco", "preco"], ["qCons", "consumo"]].forEach(([id, k]) => { const i = q.querySelector("#" + id); if (i) i.oninput = () => { r[k] = num(i.value); vivo(); }; });
+        vivo();
+      } },
+    { id: "situacao", mostrar: () => r.nivel !== "basico", html: () => `<h2>${r.veiculo === "moto" ? "A moto" : "O carro"} é…</h2>
+        <div class="ops">${opcao("alugado", "chave", "Alugado", "Pago aluguel por semana", r.sit === "alugado")}${opcao("financiado", "banco", "Financiado", "Pago parcela todo mês", r.sit === "financiado")}${opcao("quitado", "ok", "Quitado", "Já é meu", r.sit === "quitado")}</div>
+        ${r.sit ? `<div class="revela">${campo("qFixo", { alugado: "Quanto paga de aluguel por semana", financiado: "Parcela + seguro + IPVA por mês", quitado: "Seguro + IPVA + licenciamento por mês" }[r.sit], D(r.fixo, 0), "R$", "numeric")}</div>` : ""}`,
+      botao: () => r.sit ? "Continuar" : "",
+      ligar: q => {
+        q.querySelectorAll(".ops .op").forEach(b => b.onclick = () => { const novo = r.sit !== b.dataset.v; r.sit = b.dataset.v; if (novo) r.fixo = FIXO[r.sit]; redesenhar(); setTimeout(() => q.ownerDocument.getElementById("qFixo")?.focus(), 250); });
+        const i = q.querySelector("#qFixo"); if (i) i.oninput = () => { r.fixo = num(i.value); };
+      } },
+    { id: "rotina", html: () => `<h2>Quanto você roda?</h2>
+        <label class="rot-q">Por dia</label>${deslize("qKm", 30, 450, 10, r.km, v => `${v} km`)}
+        <label class="rot-q">Dias por semana</label>${chips("qDias", [["4", "4"], ["5", "5"], ["6", "6"], ["7", "7"]], r.dias)}
+        ${r.nivel === "rigoroso" ? `<label class="rot-q">Horas por dia</label>${deslize("qHoras", 3, 16, 1, r.horas, v => `${v} h`)}` : ""}`,
+      botao: "Continuar",
+      ligar: q => { faixa(q, "qKm", v => r.km = v, v => `${v} km`); faixa(q, "qHoras", v => r.horas = v, v => `${v} h`); tocar(q, "#qDias", v => { r.dias = v; marcar(q, "#qDias", v); }); } },
+    { id: "vazio", mostrar: () => r.nivel === "rigoroso", html: () => `<h2>De cada 10 km, quantos você roda vazio?</h2>
+        <p class="q-sub">Procurando corrida ou voltando. Esse km não é pago, mas gasta: o rigoroso conta.</p>
+        ${deslize("qVazio", 0, 60, 5, r.vazio, v => `${D(v / 10, 1).replace(",0", "")} km vazios`)}<p class="ao-vivo">A maioria dos motoristas roda entre 2 e 4 km vazios a cada 10.</p>`,
+      botao: "Continuar", ligar: q => faixa(q, "qVazio", v => r.vazio = v, v => `${D(v / 10, 1).replace(",0", "")} km vazios`) },
+    { id: "apps", html: () => `<h2>Em quais apps você roda?</h2><p class="q-sub">Eu leio as ofertas deles. Pode marcar os dois.</p>
+        <div class="ops dois"><button type="button" class="op app${r.uber ? " sel" : ""}" data-v="uber"><span class="selo-app uber">Uber</span><span class="op-ok">${svg("ok")}</span></button>
+        <button type="button" class="op app${r.n99 ? " sel" : ""}" data-v="n99"><span class="selo-app n99">99</span><span class="op-ok">${svg("ok")}</span></button></div>`,
+      botao: () => r.uber || r.n99 ? "Continuar" : "",
+      ligar: q => q.querySelectorAll(".op.app").forEach(b => b.onclick = () => { r[b.dataset.v] = !r[b.dataset.v]; redesenhar(); }) },
+    { id: "resultado", html: () => { const c = simular(), ck = custoKm(c), md = metaDiaria(c);
+        return `<h2>Pronto, já sei seu custo</h2><p class="q-sub">Com o que você me contou, no modo ${{ rigoroso: "Rigoroso", medio: "Equilibrado", basico: "Prático" }[r.nivel || "medio"]}:</p>
+        <div class="grande-num"><small>Cada km custa</small><b data-conta="${ck}">R$ 0,00</b></div>
+        <div class="dois-num"><div><small>Pra cobrir os custos do dia</small><b data-conta="${md}" data-casas="0">R$ 0</b></div><div><small>Corrida abaixo disso dá prejuízo</small><b>${R(ck)}/km</b></div></div>`; },
+      botao: "Continuar", ligar: q => contar(q) },
+    { id: "boa", html: () => { const ck = custoKm(simular()); if (!r.kmBom) r.kmBom = Math.max(Math.round(ck * 1.6 * 10) / 10, 1.2);
+        return `<h2>A partir de quanto por km a corrida é boa pra você?</h2><p class="q-sub">Acima disso eu mostro <b class="v">BOA</b>. Bem perto do seu custo, <b class="r">RUIM</b>.</p>
+        ${deslize("qBoa", Math.max(0.5, Math.round(ck * 10) / 10), 5, 0.1, r.kmBom, v => `R$ ${D(v)}/km`)}
+        <div class="semaforo" id="qSem"></div>`; },
+      botao: "Continuar",
+      ligar: q => { const sem = () => { const c = simular(); q.querySelector("#qSem").innerHTML = `<span class="s r">RUIM<br><small>até ${R(c.kmRuim)}</small></span><span class="s m">MÉDIA</span><span class="s v">BOA<br><small>de ${R(c.kmBom)}</small></span>`; };
+        faixa(q, "qBoa", v => { r.kmBom = v; sem(); }, v => `R$ ${D(v)}/km`); sem(); } },
+    { id: "meta", html: () => `<h2>Quanto você quer lucrar por dia?</h2><p class="q-sub">Já descontando os custos. Eu aviso quando bater.</p>
+        ${chips("qMeta", [["100", "R$ 100"], ["150", "R$ 150"], ["200", "R$ 200"], ["300", "R$ 300"], ["400", "R$ 400"], ["0", "Sem meta"]], r.meta)}`,
+      ligar: q => tocar(q, "#qMeta", v => { r.meta = +v; marcar(q, "#qMeta", v); setTimeout(proximo, 380); }) },
+    { id: "voz", html: () => `<h2>Quer que eu fale as ofertas em voz alta?</h2><p class="q-sub">Assim você não tira o olho da rua.</p>
+        <div class="ops">${opcao("1", "voz", "Sim, fala pra mim", "Ex.: “Boa. Dois e vinte por km”", r.voz === true && passo > 0 && r._vozVista)}${opcao("0", "mudo", "Não, só o cartão", "", r.voz === false)}</div>`,
+      ligar: q => escolha(q, ".ops", v => { r.voz = v === "1"; r._vozVista = true; }) },
+    { id: "p-usou", html: () => `<span class="etq-q">Última parte · 1 minutinho</span><h2>Você já usou outro app parecido com o Bizu?</h2><p class="q-sub">Sua opinião me ajuda a ficar melhor que eles.</p>
+        <div class="ops">${opcao("1", "ok", "Sim, já usei", "", r.usou === true)}${opcao("0", "raio", "Não, o Bizu é o primeiro", "", r.usou === false)}</div>`,
+      ligar: q => escolha(q, ".ops", v => { r.usou = v === "1"; }) },
+    { id: "p-apps", mostrar: () => r.usou === true, html: () => `<h2>Quais você usou e o que achou?</h2>
+        ${r.apps.map((a, k) => `<div class="app-av" data-k="${k}">
+          <input class="in-q nome-app" placeholder="Nome do app" maxlength="40" value="${esc(a.nome)}" aria-label="Nome do app">
+          <div class="estrelas" role="radiogroup" aria-label="Nota">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="est${a.nota >= n ? " on" : ""}" data-n="${n}" aria-label="${n} ${n === 1 ? "estrela" : "estrelas"}">★</button>`).join("")}</div>
+          <label class="rot-q">O que faltou nele?</label>
+          ${chips("qF" + k, [["preciso", "Ser mais preciso"], ["lucro", "Mostrar o lucro real"], ["rapido", "Ser mais rápido"], ["99", "Funcionar na 99"], ["trava", "Não travar"], ["barato", "Ser mais barato"], ["voz", "Falar as ofertas"]], a.faltou, true)}
+          <input class="in-q obs-app" placeholder="Algo mais? (opcional)" maxlength="200" value="${esc(a.obs)}" aria-label="Comentário"></div>`).join("")}
+        ${r.apps.length < 3 ? '<button type="button" class="mais-app">+ Adicionar outro app</button>' : ""}`,
+      botao: "Continuar",
+      ligar: q => {
+        q.querySelectorAll(".app-av").forEach(box => { const a = r.apps[+box.dataset.k];
+          box.querySelector(".nome-app").oninput = e => a.nome = e.target.value;
+          box.querySelector(".obs-app").oninput = e => a.obs = e.target.value;
+          box.querySelectorAll(".est").forEach(b => b.onclick = () => { a.nota = +b.dataset.n; box.querySelectorAll(".est").forEach(x => x.classList.toggle("on", +x.dataset.n <= a.nota)); b.classList.add("pula"); setTimeout(() => b.classList.remove("pula"), 300); });
+          box.querySelectorAll(".chip-q").forEach(b => b.onclick = () => { const v = b.dataset.v; a.faltou = a.faltou.includes(v) ? a.faltou.filter(x => x !== v) : [...a.faltou, v]; b.classList.toggle("sel"); }); });
+        const m = q.querySelector(".mais-app"); if (m) m.onclick = () => { r.apps.push({ nome: "", nota: 0, faltou: [], obs: "" }); redesenhar(); };
+      } },
+    { id: "p-ideias", html: () => `<h2>O que você quer que o Bizu tenha?</h2><p class="q-sub">Marque o que faria diferença no seu dia. Eu leio tudo.</p>
+        ${chips("qIdeias", [["mapa", "Onde tem mais corrida agora"], ["relatorio", "Relatório da semana"], ["gastos", "Controle de gastos do carro"], ["perigo", "Aviso de região perigosa"], ["meta", "Metas com desafio"], ["dicas", "Dicas de outros motoristas"]], r.ideias, true)}
+        <textarea class="in-q" id="qSug" rows="3" maxlength="500" placeholder="Tem outra ideia? Escreva aqui (opcional)">${esc(r.sugestao)}</textarea>`,
+      botao: "Terminar",
+      ligar: q => { q.querySelectorAll("#qIdeias .chip-q").forEach(b => b.onclick = () => { const v = b.dataset.v; r.ideias = r.ideias.includes(v) ? r.ideias.filter(x => x !== v) : [...r.ideias, v]; b.classList.toggle("sel"); });
+        q.querySelector("#qSug").oninput = e => r.sugestao = e.target.value; } },
+  ];
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const visiveis = () => PASSOS.filter(p => !p.mostrar || p.mostrar());
+
+  // ===== Interação =====
+  function escolha(q, sel, f) {
+    q.querySelectorAll(sel + " .op").forEach(b => b.onclick = () => {
+      q.querySelectorAll(sel + " .op").forEach(x => x.classList.toggle("sel", x === b));
+      b.classList.add("pula"); f(b.dataset.v); setTimeout(proximo, 520);
+    });
+  }
+  function tocar(q, sel, f) { q.querySelectorAll(sel + " .chip-q").forEach(b => b.onclick = () => f(b.dataset.v)); }
+  function marcar(q, sel, v) { q.querySelectorAll(sel + " .chip-q").forEach(b => b.classList.toggle("sel", b.dataset.v === String(v))); }
+  function faixa(q, id, f, fmt) { const i = q.querySelector("#" + id); if (!i) return; const o = q.querySelector("#" + id + "Out");
+    const pinta = () => { const p = (i.value - i.min) / (i.max - i.min) * 100; i.style.setProperty("--p", p + "%"); };
+    i.oninput = () => { const v = +i.value; f(v); o.textContent = fmt(v); pinta(); }; pinta(); }
+  function reagir(t) { const e = el.querySelector(".reacao"); if (!e) return; e.textContent = t; e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); }
+  function contar(q) {
+    q.querySelectorAll("[data-conta]").forEach(b => { const alvo = +b.dataset.conta, casas = b.dataset.casas === "0" ? 0 : 2, t0 = performance.now(), dur = 900;
+      const f = t => { const k = Math.min(1, (t - t0) / dur), v = alvo * (1 - Math.pow(1 - k, 3));
+        b.textContent = casas ? R(v) : "R$ " + Math.round(v).toLocaleString("pt-BR"); if (k < 1) requestAnimationFrame(f); };
+      requestAnimationFrame(f); });
+  }
+
+  function montar() {
+    el = document.createElement("div"); el.id = "comeco"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Configurar o Bizu");
+    el.innerHTML = `<div class="cq-topo"><button type="button" class="cq-volta" aria-label="Voltar">‹</button><div class="cq-barra"><i></i></div><button type="button" class="cq-pular">Depois</button></div>
+      <div class="cq-palco"></div><p class="reacao" aria-live="polite"></p>
+      <div class="cq-pe"><button type="button" class="cq-prox"></button></div>`;
+    document.body.appendChild(el); document.body.style.overflow = "hidden";
+    el.querySelector(".cq-volta").onclick = voltar;
+    el.querySelector(".cq-prox").onclick = proximo;
+    el.querySelector(".cq-pular").onclick = () => { if (confirm("Configurar depois? Até lá eu uso valores de exemplo e o lucro pode não sair certo.")) fechar(false); };
+  }
+  function desenhar(dir = 1) {
+    const vis = visiveis(), p = vis[passo], palco = el.querySelector(".cq-palco");
+    el.querySelector(".cq-barra i").style.width = `${Math.round((passo + 1) / vis.length * 100)}%`;
+    el.querySelector(".cq-volta").style.visibility = passo ? "visible" : "hidden";
+    const q = document.createElement("div"); q.className = "cq-q " + (dir > 0 ? "entra" : "volta"); q.innerHTML = p.html();
+    const velho = palco.firstElementChild; if (velho) { velho.classList.add(dir > 0 ? "sai" : "sai-volta"); setTimeout(() => velho.remove(), 280); }
+    palco.appendChild(q); palco.scrollTop = 0;
+    const bt = typeof p.botao === "function" ? p.botao() : p.botao, prox = el.querySelector(".cq-prox");
+    prox.textContent = bt || ""; prox.hidden = !bt;
+    p.ligar && p.ligar(q);
+    const r1 = el.querySelector(".reacao"); if (dir < 0 || p.id !== "veiculo") r1.classList.remove("on");
+  }
+  function redesenhar() { const palco = el.querySelector(".cq-palco"), y = palco.scrollTop; palco.innerHTML = ""; desenhar(0); palco.scrollTop = y; palco.firstElementChild.className = "cq-q"; }
+  function proximo() {
+    const vis = visiveis();
+    if (vis[passo].id === "situacao" && r.sit && !(+r.fixo >= 0)) return;
+    if (passo >= vis.length - 1) return terminar();
+    pilha.push(passo); passo++; desenhar(1);
+  }
+  function voltar() { if (!passo) return; passo = pilha.pop() ?? passo - 1; desenhar(-1); }
+
+  function terminar() {
+    aplicar(crit); Store.setCriterios(crit); marcarFeito("custos"); carregarCriterios(); mudou(true);
+    enviarPesquisa({ nivel: r.nivel, veiculo: r.veiculo, usou: r.usou,
+      apps: r.usou ? r.apps.filter(a => a.nome.trim() || a.nota).map(a => ({ nome: a.nome.trim().slice(0, 40), nota: a.nota, faltou: a.faltou, obs: a.obs.trim().slice(0, 200) })) : [],
+      ideias: r.ideias, sugestao: r.sugestao.trim().slice(0, 500), plataforma: window.BIZU_PLATAFORMA || (window.Android ? "android" : "web") });
+    boasVindas();
+  }
+  /** Manda a pesquisa; sem internet (ou antes da tabela existir), guarda e tenta de novo depois. */
+  async function enviarPesquisa(dados) {
+    try { localStorage.setItem(FILA, JSON.stringify(dados)); } catch {}
+    try { const j = await window.Bizu?.api?.("/v1/pesquisa", dados); if (j && j._s === 200) localStorage.removeItem(FILA); } catch {}
+  }
+
+  function boasVindas() {
+    const c = crit, n = nome1(), perm = typeof passosSetup === "function" && passosSetup().some(p => p.id !== "custos" && !p.ok());
+    el.querySelector(".cq-topo").style.visibility = "hidden"; el.querySelector(".cq-volta").style.visibility = "hidden"; el.querySelector(".reacao").classList.remove("on");
+    el.querySelector(".cq-palco").innerHTML = `<div class="cq-q bv entra">
+      <div class="confete" aria-hidden="true">${Array.from({ length: 18 }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--d:${(k % 6) * 0.12}s;--c:${["#B6FF2E", "#6C1BFF", "#FFAE00", "#B9A2FF"][k % 4]}"></i>`).join("")}</div>
+      <div class="bv-check">${svg("ok")}</div>
+      <h2>${n ? `Tudo pronto, ${esc(n)}!` : "Tudo pronto!"}</h2><p class="q-sub">Seu Bizu já está do seu jeito. Agora é só deixar eu ler as ofertas.</p>
+      <div class="bv-res"><div><small>Custo por km</small><b>${R(custoKm(c))}</b></div><div><small>Corrida boa</small><b>${R(c.kmBom)}/km</b></div><div><small>Meta do dia</small><b>${c.metaLucroDia ? R(c.metaLucroDia) : "—"}</b></div></div></div>`;
+    const prox = el.querySelector(".cq-prox"); prox.hidden = false; prox.classList.add("bora");
+    prox.textContent = perm ? "Liberar as permissões" : "Bora rodar!";
+    prox.onclick = () => { fechar(true); if (perm) { abrir("setup"); renderSetup(); const b = document.getElementById("btnSetupOk"); if (b) b.textContent = "Bora rodar!"; } else { abrir("inicio"); aviso("Bora! Boas corridas 🚀"); } };
+  }
+  function fechar(feito) {
+    try { localStorage.setItem(VISTO, feito ? "1" : "depois"); } catch {}
+    aberto = false; document.body.style.overflow = ""; el.classList.add("fecha"); setTimeout(() => { el.remove(); el = null; }, 300);
+  }
+  function abrirComeco() {
+    if (aberto) return; aberto = true;
+    r = inicial(); passo = 0; pilha = []; montar(); desenhar(1);
+  }
+  window.abrirComeco = abrirComeco;
+
+  // Abre sozinho: conta pronta, custos nunca configurados e sem nenhuma outra tela por cima
+  const jaVisto = () => { try { return !!localStorage.getItem(VISTO); } catch { return false; } };
+  function talvezAbrir() {
+    if (aberto || feitos.custos || jaVisto()) return;
+    const c = window.Bizu?.conta?.(); if (window.Bizu?.servidor && !(c && c.perfilCompleto)) return;
+    const cobre = ["cta", "onb", "splash", "ass"].some(id => { const e = document.getElementById(id); return e && !e.hidden; });
+    if (cobre) return setTimeout(talvezAbrir, 700);
+    abrirComeco();
+  }
+  document.addEventListener("bizu-conta", e => { if (e.detail && e.detail.perfilCompleto) setTimeout(talvezAbrir, 500); });
+  document.addEventListener("bizu-intro-fim", () => setTimeout(talvezAbrir, 800));
+  if (!document.getElementById("splash")) setTimeout(talvezAbrir, 1200);   // já logado ao abrir o app
+  // Pesquisa que ficou na fila (sem internet na hora): tenta de novo ao abrir
+  setTimeout(() => { try { const f = localStorage.getItem(FILA); if (f && window.Bizu?.logado?.()) enviarPesquisa(JSON.parse(f)); } catch {} }, 4000);
+})();

@@ -4,7 +4,10 @@
   const CHAVE = "bizuIntro";
   const visto = () => { try { return localStorage.getItem(CHAVE) === "1"; } catch { return false; } };
   const marcar = () => { try { localStorage.setItem(CHAVE, "1"); } catch {} };
-  if (visto()) return;
+  // Deslogado (sem sessão guardada): a splash sempre abre; as telas explicativas, só na primeira vez
+  const deslogado = (() => { try { return !localStorage.getItem("bizuSessao"); } catch { return false; } })();
+  if (visto() && !deslogado) return;
+  const soSplash = visto();
 
 
   // ---------- Splash ----------
@@ -63,11 +66,12 @@
 
   function aposSplash() {
     splash.classList.add("sai");
+    if (soSplash) { setTimeout(() => splash.remove(), 500); onb.remove(); document.dispatchEvent(new Event("bizu-intro-fim")); return; }
     onb.hidden = false; document.body.style.overflow = "hidden"; desenhar();
     setTimeout(() => splash.remove(), 500);
   }
   let feito = false;
   const sair = () => { if (feito) return; feito = true; aposSplash(); };
   splash.addEventListener("click", sair);
-  setTimeout(sair, 4600);
+  setTimeout(sair, soSplash ? 2200 : 4600);
 })();
