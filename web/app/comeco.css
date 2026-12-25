@@ -16,7 +16,7 @@
 .cq-q { position:absolute; left:0; right:0; top:0; padding:18px 22px 24px; display:flex; flex-direction:column; gap:14px; }
 .cq-q.entra { animation:cq-entra .38s cubic-bezier(.2,.8,.2,1) both; }
 .cq-q.volta { animation:cq-entra-v .38s cubic-bezier(.2,.8,.2,1) both; }
-.cq-q.sai { animation:cq-sai .28s both; } .cq-q.sai-volta { animation:cq-sai-v .28s both; }
+.cq-q.sai { animation:cq-sai .28s both; } .cq-q.sai-volta { animation:cq-sai-v .28s both; } .cq-q.sai, .cq-q.sai-volta { pointer-events:none; position:absolute; inset:0 auto auto 0; width:100%; }
 @keyframes cq-entra { from { opacity:0; transform:translateX(48px); } to { opacity:1; transform:none; } }
 @keyframes cq-entra-v { from { opacity:0; transform:translateX(-48px); } to { opacity:1; transform:none; } }
 @keyframes cq-sai { to { opacity:0; transform:translateX(-40px); } }

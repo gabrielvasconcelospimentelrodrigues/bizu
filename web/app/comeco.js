@@ -151,7 +151,7 @@
         <div class="ops">${opcao("nao", "ok", `Só com ${{ moto: "a moto", utilitario: "o utilitário", caminhao: "o caminhão" }[r.tipo] || "o carro"}`, "", false)}${opcao("sim", "mais", "Tenho outro também", "Cadastro agora, rapidinho", false)}</div>`,
       ligar: q => q.querySelectorAll(".ops .op").forEach(b => b.onclick = () => {
         q.querySelectorAll(".ops .op").forEach(x => x.classList.toggle("sel", x === b)); b.classList.add("pula");
-        setTimeout(() => { if (b.dataset.v === "sim") { r.extras.push(veicAtual()); Object.assign(r, veicVazio()); pilha.push(passo); passo = visiveis().findIndex(p => p.id === "veiculo"); desenhar(1); } else proximo(); }, 420);
+        const p0 = passo; clearTimeout(avancar.t); avancar.t = setTimeout(() => { if (passo !== p0) return; if (b.dataset.v === "sim") { r.extras.push(veicAtual()); Object.assign(r, veicVazio()); pilha.push(passo); passo = visiveis().findIndex(p => p.id === "veiculo"); desenhar(1); } else proximo(); }, 420);
       }) },
     { id: "qual", mostrar: () => r.extras.length > 0, html: () => `<h2>Com qual você vai rodar agora?</h2><p class="q-sub">Dá para trocar quando quiser em Ajustes → Meus veículos.</p>
         <div class="ops">${veics().map((v, i) => opcao(String(i), { moto: "moto", utilitario: "van", caminhao: "caminhao" }[v.tipo] || (v.el ? "tomada" : "carro"), nomeV(v), v.el ? "Elétrico" : { gasolina: "Gasolina", etanol: "Etanol", gnv: "GNV", diesel: "Diesel" }[v.comb], r.ativoIdx === i)).join("")}</div>`,
@@ -182,14 +182,14 @@
         faixa(q, "qBoa", v => { r.kmBom = v; sem(); }, v => `R$ ${D(v)}/km`); sem(); } },
     { id: "meta", html: () => `<h2>Quanto você quer lucrar por dia?</h2><p class="q-sub">Já descontando os custos. Eu aviso quando bater.</p>
         ${chips("qMeta", [["100", "R$ 100"], ["150", "R$ 150"], ["200", "R$ 200"], ["300", "R$ 300"], ["400", "R$ 400"], ["0", "Sem meta"]], r.meta)}`,
-      ligar: q => tocar(q, "#qMeta", v => { r.meta = +v; marcar(q, "#qMeta", v); setTimeout(proximo, 380); }) },
+      ligar: q => tocar(q, "#qMeta", v => { r.meta = +v; marcar(q, "#qMeta", v); avancar(380); }) },
     { id: "voz", html: () => `<h2>Quer que eu fale as ofertas em voz alta?</h2><p class="q-sub">Assim você não tira o olho da rua.</p>
         <div class="ops">${opcao("1", "voz", "Sim, fala pra mim", "Ex.: “Boa. Dois e vinte por km”", r.voz === true && passo > 0 && r._vozVista)}${opcao("0", "mudo", "Não, só o cartão", "", r.voz === false)}</div>`,
       ligar: q => escolha(q, ".ops", v => { r.voz = v === "1"; r._vozVista = true; }) },
-    { id: "p-usou", html: () => `<span class="etq-q">Última parte · 1 minutinho</span><h2>Você já usou outro app parecido com o Bizu?</h2><p class="q-sub">Sua opinião me ajuda a ficar melhor que eles.</p>
+    { id: "p-usou", mostrar: () => !refazer, html: () => `<span class="etq-q">Última parte · 1 minutinho</span><h2>Você já usou outro app parecido com o Bizu?</h2><p class="q-sub">Sua opinião me ajuda a ficar melhor que eles.</p>
         <div class="ops">${opcao("1", "ok", "Sim, já usei", "", r.usou === true)}${opcao("0", "raio", "Não, o Bizu é o primeiro", "", r.usou === false)}</div>`,
       ligar: q => escolha(q, ".ops", v => { r.usou = v === "1"; }) },
-    { id: "p-apps", mostrar: () => r.usou === true, html: () => `<h2>Quais você usou e o que achou?</h2>
+    { id: "p-apps", mostrar: () => !refazer && r.usou === true, html: () => `<h2>Quais você usou e o que achou?</h2>
         ${r.apps.map((a, k) => `<div class="app-av" data-k="${k}">
           <input class="in-q nome-app" placeholder="Nome do app" maxlength="40" value="${esc(a.nome)}" aria-label="Nome do app">
           <div class="estrelas" role="radiogroup" aria-label="Nota">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="est${a.nota >= n ? " on" : ""}" data-n="${n}" aria-label="${n} ${n === 1 ? "estrela" : "estrelas"}">★</button>`).join("")}</div>
@@ -206,7 +206,7 @@
           box.querySelectorAll(".chip-q").forEach(b => b.onclick = () => { const v = b.dataset.v; a.faltou = a.faltou.includes(v) ? a.faltou.filter(x => x !== v) : [...a.faltou, v]; b.classList.toggle("sel"); }); });
         const m = q.querySelector(".mais-app"); if (m) m.onclick = () => { r.apps.push({ nome: "", nota: 0, faltou: [], obs: "" }); redesenhar(); };
       } },
-    { id: "p-ideias", html: () => `<h2>O que você quer que o Bizu tenha?</h2><p class="q-sub">Marque o que faria diferença no seu dia. Eu leio tudo.</p>
+    { id: "p-ideias", mostrar: () => !refazer, html: () => `<h2>O que você quer que o Bizu tenha?</h2><p class="q-sub">Marque o que faria diferença no seu dia. Eu leio tudo.</p>
         ${chips("qIdeias", [["mapa", "Onde tem mais corrida agora"], ["relatorio", "Relatório da semana"], ["gastos", "Controle de gastos do carro"], ["perigo", "Aviso de região perigosa"], ["meta", "Metas com desafio"], ["dicas", "Dicas de outros motoristas"]], r.ideias, true)}
         <textarea class="in-q" id="qSug" rows="3" maxlength="500" placeholder="Tem outra ideia? Escreva aqui (opcional)">${esc(r.sugestao)}</textarea>`,
       botao: "Terminar",
@@ -220,7 +220,7 @@
   function escolha(q, sel, f) {
     q.querySelectorAll(sel + " .op").forEach(b => b.onclick = () => {
       q.querySelectorAll(sel + " .op").forEach(x => x.classList.toggle("sel", x === b));
-      b.classList.add("pula"); f(b.dataset.v); setTimeout(proximo, 520);
+      b.classList.add("pula"); f(b.dataset.v); avancar(520);
     });
   }
   function tocar(q, sel, f) { q.querySelectorAll(sel + " .chip-q").forEach(b => b.onclick = () => f(b.dataset.v)); }
@@ -251,7 +251,8 @@
     el.querySelector(".cq-barra i").style.width = `${Math.round((passo + 1) / vis.length * 100)}%`;
     el.querySelector(".cq-volta").style.visibility = passo ? "visible" : "hidden";
     const q = document.createElement("div"); q.className = "cq-q " + (dir > 0 ? "entra" : "volta"); q.innerHTML = p.html();
-    const velho = palco.firstElementChild; if (velho) { velho.classList.add(dir > 0 ? "sai" : "sai-volta"); setTimeout(() => velho.remove(), 280); }
+    // tira TODAS as telas que ainda estão na frente (dois toques rápidos deixavam uma presa por cima)
+    palco.querySelectorAll(".cq-q:not(.sai):not(.sai-volta)").forEach(v => { v.classList.add(dir > 0 ? "sai" : "sai-volta"); setTimeout(() => v.remove(), 280); });
     palco.appendChild(q); palco.scrollTop = 0;
     const bt = typeof p.botao === "function" ? p.botao() : p.botao, prox = el.querySelector(".cq-prox");
     prox.textContent = bt || ""; prox.hidden = !bt;
@@ -259,7 +260,11 @@
     const r1 = el.querySelector(".reacao"); if (dir < 0 || p.id !== "veiculo") r1.classList.remove("on");
   }
   function redesenhar() { const palco = el.querySelector(".cq-palco"), y = palco.scrollTop; palco.innerHTML = ""; desenhar(0); palco.scrollTop = y; palco.firstElementChild.className = "cq-q"; }
+  // avança sozinho depois do toque numa opção, mas só se a pessoa ainda estiver na mesma pergunta (e uma vez só)
+  function avancar(ms) { const p0 = passo; clearTimeout(avancar.t); avancar.t = setTimeout(() => { if (passo === p0) proximo(); }, ms); }
   function proximo() {
+    clearTimeout(avancar.t);
+    if (Date.now() - (proximo.ult || 0) < 350) return; proximo.ult = Date.now();
     const vis = visiveis();
     if (vis[passo].id === "situacao" && r.sit && !(+r.fixo >= 0)) return;
     if (passo >= vis.length - 1) return terminar();
@@ -269,7 +274,7 @@
 
   function terminar() {
     aplicar(crit); Store.setCriterios(crit); marcarFeito("custos"); carregarCriterios(); mudou(true);
-    enviarPesquisa({ nivel: r.nivel, veiculo: r.el ? "eletrico" : r.tipo, veiculos: veics().map(nomeV), apps_trabalho: appsMarcados(), usou: r.usou,
+    if (!refazer) enviarPesquisa({ nivel: r.nivel, veiculo: r.el ? "eletrico" : r.tipo, veiculos: veics().map(nomeV), apps_trabalho: appsMarcados(), usou: r.usou,
       apps: r.usou ? r.apps.filter(a => a.nome.trim() || a.nota).map(a => ({ nome: a.nome.trim().slice(0, 40), nota: a.nota, faltou: a.faltou, obs: a.obs.trim().slice(0, 200) })) : [],
       ideias: r.ideias, sugestao: r.sugestao.trim().slice(0, 500), plataforma: window.BIZU_PLATAFORMA || (window.Android ? "android" : "web") });
     boasVindas();
@@ -296,9 +301,10 @@
     try { localStorage.setItem(VISTO, feito ? "1" : "depois"); } catch {}
     aberto = false; document.body.style.overflow = ""; el.classList.add("fecha"); setTimeout(() => { el.remove(); el = null; }, 300);
   }
+  let refazer = false;   // aberto de novo pelos Ajustes: pula a pesquisa
   function abrirComeco() {
     if (aberto) return; aberto = true;
-    r = inicial(); passo = 0; pilha = []; montar(); desenhar(1);
+    refazer = jaVisto() || !!feitos.custos; r = inicial(); passo = 0; pilha = []; montar(); desenhar(1);
   }
   window.abrirComeco = abrirComeco;
 

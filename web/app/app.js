@@ -210,7 +210,18 @@ function aviso(t) { const a = $("aviso"); a.textContent = t; a.classList.add("ve
 
 // ===== Navegação por abas =====
 const TITULOS = { hist: "Histórico", msg: "Mensagens", crit: "Ajustes", carro: "Carro", rel: "Relatório" };
+/** Perguntas do começo (apps, veículos, custos); a configuração rápida antiga fica só de reserva. */
+function abrirConfig() { if (window.abrirComeco) window.abrirComeco(); else window.abrirRapido(); }
+/** Nome do veículo que está rodando nas telas de manutenção (moto, caminhão... não só "carro"). */
+function nomesVeiculo() {
+  const t = crit.tipoVeiculo || "carro", n = { carro: "Carro", moto: "Moto", utilitario: "Utilitário", caminhao: "Caminhão", bicicleta: "Bicicleta" }[t] || "Carro";
+  const art = ["moto", "bicicleta"].includes(t) ? "a" : "o";
+  TITULOS.carro = n; if ($("navVeic")) $("navVeic").textContent = n;
+  if ($("carroDesc")) $("carroDesc").textContent = `Óleo, revisão e quanto ${art} ${n.toLowerCase()} perde de valor.`;
+  if ($("cProprioTit")) $("cProprioTit").textContent = `${art === "a" ? "A" : "O"} ${n.toLowerCase()} é ${art === "a" ? "minha" : "meu"}`;
+}
 function abrir(aba, semHistorico) {
+  try { nomesVeiculo(); } catch {}
   const antes = abaAtiva();
   if (!semHistorico && (aba === "calc" || aba === "setup" || aba === "rel" || aba === "rapido") && antes !== aba) empilhar();
   document.body.dataset.tela = aba;
@@ -872,7 +883,7 @@ function renderAjustes() {
   itens.push(
     ["veic", "Meus veículos", fr.lista.length > 1 ? `<em class="destaque">${escH(fr.lista.find(v => v.id === fr.ativo).nome)}</em> · ${fr.lista.length} cadastrados` : `${veic} · cadastre outro e escolha qual vai rodar`, () => window.abrirVeiculos()],
     ["apps", "Meus apps e entregas", `${escH(Entregas.resumo(c))}${Entregas.temEntrega(c) ? ` · entrega a partir de ${brl(Entregas.entrega(c).valorMin)}` : ""}`, () => window.abrirApps()],
-    ["rapido", "Configuração rápida", feitos.custos ? `Custo por km: ${brl(custoKm(c))}` : "5 perguntas para o lucro sair certo", () => window.abrirRapido()],
+    ["rapido", "Refazer as perguntas do começo", "Apps, veículos, custos e meta, uma de cada vez", () => abrirConfig()],
     ["crit", "Critérios", `R$/km ${dec(c.kmRuim)}–${dec(c.kmBom)} · R$/h ${dec(c.horaRuim, 0)}–${dec(c.horaBom, 0)} · nota ${dec(c.notaMinima)}`, () => mostrarSub("criterios")],
     ["custos", "Custos e rotina", c.veiculo === "bicicleta" ? `fixos ${brl(c.custosFixos)}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}` :
       `${brl(c.precoCombustivel)}/${unid(c)} · ${dec(c.consumoKmL, eletrico(c) ? 1 : 0)} km/${eletrico(c) ? "kWh" : "l"} · fixos ${brl(c.custosFixos).replace(/,00$/, "")}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}`, () => mostrarSub("custos")],
@@ -1255,7 +1266,7 @@ function renderConexao() {
   }
   $("dicaBateria") && ($("dicaBateria").onclick = () => Android.liberarBateria());
   $("dicaSobrepor") && ($("dicaSobrepor").onclick = () => Android.abrirSobreposicao());
-  $("dicaCustos") && ($("dicaCustos").onclick = () => window.abrirRapido());
+  $("dicaCustos") && ($("dicaCustos").onclick = () => abrirConfig());
 }
 /** "Vamos deixar tudo pronto": o que falta configurar, direto no Início. */
 function renderCheckHome() {
@@ -1416,8 +1427,8 @@ function passosSetup() {
   ];
   if (porGravacao()) p.splice(1, 0, { id: "sobrepor", titulo: "Cartão por cima da Uber e da 99", dica: "Ligar \"Permitir sobreposição a outros apps\"",
     ok: () => Android.podeSobrepor(), abrir: () => Android.abrirSobreposicao() });
-  p.push({ id: "custos", titulo: "Seus custos (5 perguntas)", dica: "Carro, combustível e quanto roda: para o lucro sair certo",
-    ok: () => !!feitos.custos, abrir: () => window.abrirRapido() });
+  p.push({ id: "custos", titulo: "Seus custos e veículos", dica: "Perguntas rápidas para o lucro sair certo",
+    ok: () => !!feitos.custos, abrir: () => abrirConfig() });
   if (Android.ehXiaomi()) p.push(
     { id: "autostart", titulo: "Inicialização automática (Xiaomi)", dica: "Ligar para o Bizu",
       ok: () => !!feitos.autostart, abrir: () => Android.abrirInicioAutomatico() },

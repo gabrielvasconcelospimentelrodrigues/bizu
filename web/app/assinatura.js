@@ -168,7 +168,7 @@
       if (e === "vencida") return T.acabou();
       const total = s.plano && s.inicio ? Math.max(1, Math.round((s.fim - s.inicio) / DIA)) : DIAS_TESTE, falta = dias(s.fim);
       const pct = Math.min(100, Math.max(4, (1 - falta / total) * 100));
-      const box = e === "teste" ? `<div class="status-box"><small>TESTE GRÁTIS</small><h2>Faltam ${plural(falta)}</h2><div class="bar"><i style="width:${pct}%"></i></div><div class="ext"><span>Começou em ${fmt(s.inicio)}</span><span>Termina em ${fmt(s.fim)}</span></div></div>`
+      const box = e === "teste" ? `<div class="status-box"><small>TESTE GRÁTIS</small><h2>Faltam ${plural(falta)}</h2><div class="bar"><i style="width:${pct}%"></i></div><div class="ext"><span>${s.inicio && !isNaN(new Date(s.inicio)) ? `Começou em ${fmt(s.inicio)}` : ""}</span><span>Termina em ${fmt(s.fim)}</span></div></div>`
         : e === "ativa" ? `<div class="status-box ok"><small>ASSINATURA ATIVA</small><h2>${nomePlano(s.plano)}</h2><div class="ext"><span>Próxima cobrança em ${fmt(s.fim)}</span></div></div>`
         : e === "falha" ? `<div class="status-box falha"><small>COBRANÇA RECUSADA</small><h2>Atualize o pagamento</h2><div class="ext"><span>Acesso liberado até ${fmt(s.fim + CARENCIA * DIA)}</span></div></div>`
         : `<div class="status-box"><small>CANCELADA</small><h2>Acesso até ${fmt(s.fim)}</h2></div>`;
