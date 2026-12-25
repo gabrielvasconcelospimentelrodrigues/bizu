@@ -19,8 +19,8 @@ android {
         applicationId = "com.leitorcorridas"
         minSdk = 26
         targetSdk = 36
-        versionCode = 29
-        versionName = "2.2.1"
+        versionCode = 30
+        versionName = "2.2.2"
     }
 
     signingConfigs {
@@ -76,6 +76,7 @@ dependencies {
     // Assinatura pelo Google Play (teste grátis, plano mensal e anual).
     implementation("com.android.billingclient:billing:8.0.0")
     implementation("com.android.installreferrer:installreferrer:2.2")
+    implementation("com.google.android.play:app-update:2.1.0")   // pedir para atualizar (atualização dentro do app)
     // Entrar com a conta Google.
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")

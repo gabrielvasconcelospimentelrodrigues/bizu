@@ -83,12 +83,14 @@ class MainActivity : Activity() {
         visivel = true
         web.evaluateJavascript("typeof atualizarStatus==='function'&&atualizarStatus()", null)
         Comunicados.verificar(this, agora = true)
+        Atualizacao.verificar(this)
     }
 
     /** Volta do seletor de arquivos ("Restaurar backup"). */
     @Deprecated("API simples o bastante para este caso")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == Atualizacao.PEDIDO) return   // atualização da Play: o resultado chega pelo ouvinte
         if (requestCode == PEDIDO_GRAVACAO) {
             if (resultCode == RESULT_OK && data != null) CapturaService.ligar(this, resultCode, data)
             web.postDelayed({ js("typeof atualizarStatus==='function'&&(atualizarStatus(),renderInicio())") }, 700)

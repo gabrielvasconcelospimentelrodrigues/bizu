@@ -1510,6 +1510,15 @@ abrir("inicio", true);
 // ===== PWA (só quando aberto pelo navegador via https) =====
 if (!Android && "serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js");
+  // Saiu versão nova enquanto o app estava aberto: pede para recarregar
+  const tinha = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!tinha || document.getElementById("avisoVersao")) return;
+    const d = document.createElement("div"); d.id = "avisoVersao"; d.setAttribute("role", "status");
+    d.innerHTML = '<span>Tem versão nova do Bizu.</span><button type="button">Atualizar</button>';
+    d.querySelector("button").onclick = () => location.reload();
+    document.body.appendChild(d);
+  });
 }
 
 // Android 8 a 10: a leitura do 99 e os prints precisam da captura de tela do Android 11+

@@ -25,7 +25,7 @@ final class Delegado: NSObject, UIApplicationDelegate, UNUserNotificationCenterD
         centro.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
         // Limpa as ofertas repetidas das versões antigas (a mesma oferta lida várias vezes)
         DispatchQueue.global(qos: .utility).async { Armazem.compartilhado.removerRepetidas() }
-        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in Comunicados.verificar(agora: true) }
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in Comunicados.verificar(agora: true); Atualizacao.verificar() }
         return true
     }
 

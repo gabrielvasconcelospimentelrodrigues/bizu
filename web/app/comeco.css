@@ -165,3 +165,8 @@
 .ap-in:focus-within { border-color:var(--roxo); }
 
 .ops.dois .op { min-width:0; } .ops.dois .op.app .selo-app { min-width:0; padding:9px 18px; }
+
+/* Aviso de versão nova (navegador) */
+#avisoVersao { position:fixed; left:12px; right:12px; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:60; display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:12px 12px 12px 16px; border-radius:16px; background:var(--card); color:var(--txt); border:1.5px solid var(--roxo); box-shadow:0 14px 34px rgba(0,0,0,.35); font-weight:700; animation:cq-abre .3s both; }
+#avisoVersao button { font:inherit; font-weight:800; border:0; border-radius:12px; padding:10px 16px; min-height:44px; background:var(--limao, #B6FF2E); color:#0B0B10; }
