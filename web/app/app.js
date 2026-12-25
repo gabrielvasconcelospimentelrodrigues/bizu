@@ -809,6 +809,7 @@ $("btnDiagLimpar").onclick = () => {
 
 // ===== Ajustes: menu com resumo de cada grupo =====
 const ICONE = {
+  apps: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>',
   veic: '<path d="M5 17h14M6 17v2M18 17v2M3 13l2-6h14l2 6v4H3z"/><circle cx="7.5" cy="14" r="1"/><circle cx="16.5" cy="14" r="1"/>',
   rapido: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
   msg: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
@@ -870,6 +871,7 @@ function renderAjustes() {
   }
   itens.push(
     ["veic", "Meus veículos", fr.lista.length > 1 ? `<em class="destaque">${escH(fr.lista.find(v => v.id === fr.ativo).nome)}</em> · ${fr.lista.length} cadastrados` : `${veic} · cadastre outro e escolha qual vai rodar`, () => window.abrirVeiculos()],
+    ["apps", "Meus apps e entregas", `${escH(Entregas.resumo(c))}${Entregas.temEntrega(c) ? ` · entrega a partir de ${brl(Entregas.entrega(c).valorMin)}` : ""}`, () => window.abrirApps()],
     ["rapido", "Configuração rápida", feitos.custos ? `Custo por km: ${brl(custoKm(c))}` : "5 perguntas para o lucro sair certo", () => window.abrirRapido()],
     ["crit", "Critérios", `R$/km ${dec(c.kmRuim)}–${dec(c.kmBom)} · R$/h ${dec(c.horaRuim, 0)}–${dec(c.horaBom, 0)} · nota ${dec(c.notaMinima)}`, () => mostrarSub("criterios")],
     ["custos", "Custos e rotina", c.veiculo === "bicicleta" ? `fixos ${brl(c.custosFixos)}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}` :

@@ -65,6 +65,7 @@ data class Criterios(
     val esperaMin: Double = 10.0,
     val esperaManual: Boolean = false,   // true = o motorista digitou; o app para de medir sozinho
     val reservaPct: Double = 5.0,        // multas, franquia do seguro, imprevistos  // carro próprio: quanto ele perde de valor por km (tabela FIPE, aba Carro)
+    val resto: String = "{}",            // JSON completo salvo pelo app: guarda os campos que o Android não conhece
     val frota: String = "{}",            // meus veículos (lista e o ativo); quem lê e troca é o app web
     val tipoVeiculo: String = "",        // carro | moto | utilitario | caminhao | bicicleta (só para mostrar)
     val combustivel: String = "",        // gasolina | etanol | gnv | diesel

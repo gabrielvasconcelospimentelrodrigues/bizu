@@ -110,6 +110,10 @@
   <div class="kpi"><span>Carro elétrico</span><b id="pqEv">…</b><small>das respostas</small></div>
  </div>
  <div class="grid2">
+  <div class="card"><h2>Onde trabalham <span class="nota">apps marcados no começo</span></h2><div id="pqTrab"></div></div>
+  <div class="card"><h2>Veículos <span class="nota">tipos cadastrados</span></h2><div id="pqVeic"></div></div>
+ </div>
+ <div class="grid2">
   <div class="card"><h2>Apps citados <span class="nota">nota média de 1 a 5</span></h2><table><thead><tr><th>App</th><th>Citações</th><th>Nota</th></tr></thead><tbody id="pqApps"></tbody></table></div>
   <div class="card"><h2>O que faltou nos outros</h2><div id="pqFaltou"></div></div>
  </div>
@@ -861,8 +865,9 @@ document.addEventListener("click", e => {
 /* ===== pesquisa do começo guiado ===== */
 const PQ_FALTOU = { preciso: "Ser mais preciso", lucro: "Mostrar o lucro real", rapido: "Ser mais rápido", "99": "Funcionar na 99", trava: "Não travar", barato: "Ser mais barato", voz: "Falar as ofertas" };
 const PQ_IDEIAS = { mapa: "Onde tem mais corrida agora", relatorio: "Relatório da semana", gastos: "Controle de gastos do carro", perigo: "Aviso de região perigosa", meta: "Metas com desafio", dicas: "Dicas de outros motoristas" };
+const PQ_APPS = { uber: "Uber", "99": "99", indrive: "inDrive", cabify: "Cabify", ubermoto: "Uber Moto", "99moto": "99 Moto", ifood: "iFood", rappi: "Rappi", keeta: "Keeta", lalamove: "Lalamove", uberflash: "Uber Flash", "99entrega": "99 Entrega", loggi: "Loggi", borzo: "Borzo", mercadolivre: "Mercado Livre", shopee: "Shopee", amazon: "Amazon Flex" };
 const PQ_NIVEL = { rigoroso: "Rigoroso", medio: "Equilibrado", basico: "Prático" };
-const PQ_VEIC = { carro: "Carro", moto: "Moto", eletrico: "Elétrico" };
+const PQ_VEIC = { carro: "Carro", moto: "Moto", eletrico: "Elétrico", utilitario: "Utilitário", caminhao: "Caminhão" };
 async function carregarPesquisas() {
   try { dados.pesquisas = (await rpc("admin_pesquisas")) || []; pesquisas(); }
   catch (e) { if (e instanceof ErroSessao) return tratarErro(e); $("tabPq").innerHTML = `<tr><td colspan="4">Não consegui carregar: ${esc(e.message)}</td></tr>`; }
@@ -889,6 +894,8 @@ function pesquisas() {
   });
   $("pqApps").innerHTML = Object.values(apps).sort((a, b) => b.n - a.n).map(a => `<tr><td><b>${esc(a.nome)}</b></td><td>${a.n}</td><td>${a.notas ? "★ " + (a.soma / a.notas).toFixed(1).replace(".", ",") : "—"}</td></tr>`).join("") || '<tr><td colspan="3" style="color:var(--sub)">Ninguém citou outro app ainda.</td></tr>';
   barrasPq("pqFaltou", faltou, PQ_FALTOU, comApps);
+  const trab = {}, vc = {}; R.forEach(r => { (r.apps_trabalho || []).forEach(a => { const k = String(a).startsWith("outro:") ? "Outro: " + String(a).slice(6) : a; trab[k] = (trab[k] || 0) + 1; }); (r.veiculos || []).forEach(v => vc[v] = (vc[v] || 0) + 1); });
+  barrasPq("pqTrab", trab, PQ_APPS, n); barrasPq("pqVeic", vc, {}, n);
   barrasPq("pqIdeias", ideias, PQ_IDEIAS, n);
   const sug = P.filter(p => (p.respostas?.sugestao || "").trim() || (p.respostas?.apps || []).some(a => a.obs));
   $("pqSug").innerHTML = sug.map(p => { const r = p.respostas; const obs = (r.apps || []).filter(a => a.obs).map(a => `<br><small style="color:var(--sub)">Sobre ${esc(a.nome || "outro app")}: ${esc(a.obs)}</small>`).join("");

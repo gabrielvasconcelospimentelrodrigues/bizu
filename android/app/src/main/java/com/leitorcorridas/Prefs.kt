@@ -26,7 +26,8 @@ object Prefs {
             .putString(CHAVE, paraJson(c).toString()).apply()
     }
 
-    fun paraJson(c: Criterios): JSONObject = JSONObject()
+    /** Começa pelo JSON completo que veio do app (campos que o Android não usa, como entregas, ficam guardados) e põe por cima os que ele conhece. */
+    fun paraJson(c: Criterios): JSONObject = (runCatching { JSONObject(c.resto) }.getOrDefault(JSONObject()))
         .put("appUber", c.appUber).put("app99", c.app99)
         .put("veiculo", c.veiculo)
         .put("kmRuim", c.kmRuim).put("kmBom", c.kmBom)
@@ -72,6 +73,7 @@ object Prefs {
         val horaBom = j.optDouble("horaBom", j.optDouble("minPorHora", d.horaBom))
         fun arred(v: Double) = Math.round(v * 100) / 100.0
         return Criterios(
+            resto = j.toString(),
             appUber = j.optBoolean("appUber", d.appUber),
             app99 = j.optBoolean("app99", d.app99),
             veiculo = j.optString("veiculo", d.veiculo),

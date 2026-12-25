@@ -148,3 +148,20 @@
 .veic-cab { display:flex; justify-content:space-between; align-items:center; gap:10px; }
 .link-veic { font:inherit; font-weight:800; font-size:14px; color:var(--roxo); background:none; border:0; padding:8px 0; min-height:40px; }
 .seg-veic { flex-wrap:wrap; }
+
+.sub-q { margin:6px 0 -2px; font-size:13px; font-weight:800; color:var(--sub); }
+
+/* Meus apps e entregas */
+.ap-chips { display:flex; flex-wrap:wrap; gap:8px; }
+.ap-chip { font:inherit; font-weight:700; font-size:14px; padding:9px 13px; border-radius:14px; border:1.5px solid var(--line); background:transparent; color:var(--txt); min-height:42px; }
+.ap-chip small { font-size:11px; font-weight:700; color:var(--sub); margin-left:2px; }
+.ap-chip.sel { border-color:var(--roxo); background:color-mix(in srgb, var(--roxo) 16%, transparent); }
+.ap-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; margin-top:6px; }
+.ap-campo label { display:block; font-weight:700; font-size:13px; margin-bottom:6px; }
+.ap-campo small { display:block; color:var(--sub); font-size:12px; margin-top:4px; }
+.ap-in { display:flex; align-items:center; gap:6px; border:1.5px solid var(--line); border-radius:14px; padding:0 12px; background:var(--campo, transparent); }
+.ap-in input { flex:1; min-width:0; font:inherit; font-size:16px; font-weight:700; padding:11px 0; border:0; background:transparent; color:var(--txt); outline:none; }
+.ap-in span { color:var(--sub); font-size:13px; font-weight:700; white-space:nowrap; }
+.ap-in:focus-within { border-color:var(--roxo); }
+
+.ops.dois .op { min-width:0; } .ops.dois .op.app .selo-app { min-width:0; padding:9px 18px; }
