@@ -162,6 +162,30 @@ final class JanelaFlutuante: NSObject, AVPictureInPictureSampleBufferPlaybackDel
         }
     }
 
+    /// Escreve numa linha só, diminuindo a letra até caber na largura (a janelinha é pequena).
+    @discardableResult
+    private static func caber(_ t: String, _ r: CGRect, max: CGFloat, min: CGFloat = 18, _ cor: UIColor,
+                              peso: UIFont.Weight = .heavy, alinhar: NSTextAlignment = .left) -> CGFloat {
+        var tam = max
+        var fonte = UIFont.systemFont(ofSize: tam, weight: peso)
+        while tam > min, (t as NSString).size(withAttributes: [.font: fonte]).width > r.width {
+            tam -= 2; fonte = UIFont.systemFont(ofSize: tam, weight: peso)
+        }
+        let p = NSMutableParagraphStyle(); p.alignment = alinhar; p.lineBreakMode = .byTruncatingTail
+        let altura = fonte.lineHeight
+        let y = r.minY + (r.height - altura) / 2                 // centraliza na altura reservada
+        (t as NSString).draw(in: CGRect(x: r.minX, y: y, width: r.width, height: altura),
+                             withAttributes: [.font: fonte, .foregroundColor: cor, .paragraphStyle: p])
+        return tam
+    }
+
+    private static func desenharMascote(_ nome: String, altura h: CGFloat, direita: CGFloat? = nil, esquerda: CGFloat? = nil, base: CGFloat) {
+        guard let m = mascote(nome) else { return }
+        let w = h * m.size.width / Swift.max(m.size.height, 1)
+        let x = esquerda ?? ((direita ?? 0) - w)
+        m.draw(in: CGRect(x: x, y: base - h, width: w, height: h))
+    }
+
     /// Cores do cartão (as mesmas do Android): claro ou escuro, como em Ajustes → Cartão da corrida → Tema.
     private struct Tema {
         let escuro: Bool
