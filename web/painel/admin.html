@@ -28,6 +28,7 @@
  <a href="#planos" data-p="planos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.2 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>Planos e cupons</a>
  <a href="#parceiros" data-p="parceiros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Parceiros <span class="badge" id="nParc" hidden></span></a>
  <a href="#suporte" data-p="suporte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>Suporte</a>
+ <a href="#pesquisas" data-p="pesquisas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M9 12l2 2 4-4M9 17h6"/></svg>Pesquisa</a>
  <a href="#falhas" data-p="falhas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>Cobranças com falha</a>
  <a href="#" data-sair class="sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11"/></svg>Sair</a></aside>
 <main>
@@ -101,6 +102,22 @@
 <section id="suporte" hidden><header class="cab"><div><h1>Suporte</h1><p class="sub">Pedidos de ajuda enviados pelo app. Responda por e-mail e marque como resolvido.</p></div></header>
  <div class="barra"><label class="chk"><input type="checkbox" id="supTodos"> Mostrar resolvidos</label></div>
  <div class="card"><table><thead><tr><th>Quem</th><th>Assunto</th><th>Mensagem</th><th class="acao"></th></tr></thead><tbody id="tabS"><tr><td colspan="4">Carregando…</td></tr></tbody></table></div></section>
+<section id="pesquisas" hidden><header class="cab"><div><h1>Pesquisa do começo</h1><p class="sub">Respondida no fim do começo guiado: outros apps que a pessoa usou, a nota, o que faltou e o que ela quer no Bizu.</p></div><div class="cab-acoes"><button class="btn" id="pqCsv">Baixar CSV</button></div></header>
+ <div class="kpis">
+  <div class="kpi"><span>Respostas</span><b id="pqTotal">…</b><small id="pqSemana">—</small></div>
+  <div class="kpi"><span>Já usou outro app</span><b id="pqUsou">…</b><small>das respostas</small></div>
+  <div class="kpi"><span>Nível mais escolhido</span><b id="pqNivel">…</b><small id="pqNivelSub">—</small></div>
+  <div class="kpi"><span>Carro elétrico</span><b id="pqEv">…</b><small>das respostas</small></div>
+ </div>
+ <div class="grid2">
+  <div class="card"><h2>Apps citados <span class="nota">nota média de 1 a 5</span></h2><table><thead><tr><th>App</th><th>Citações</th><th>Nota</th></tr></thead><tbody id="pqApps"></tbody></table></div>
+  <div class="card"><h2>O que faltou nos outros</h2><div id="pqFaltou"></div></div>
+ </div>
+ <div class="grid2">
+  <div class="card"><h2>O que querem no Bizu</h2><div id="pqIdeias"></div></div>
+  <div class="card"><h2>Sugestões escritas</h2><div id="pqSug" style="max-height:340px;overflow:auto"></div></div>
+ </div>
+ <div class="card"><h2>Todas as respostas</h2><table><thead><tr><th>Quem</th><th>Perfil</th><th>Apps que usou</th><th>Quer no Bizu</th></tr></thead><tbody id="tabPq"><tr><td colspan="4">Carregando…</td></tr></tbody></table></div></section>
 <section id="falhas" hidden><header class="cab"><div><h1>Cobranças com falha</h1><p class="sub">Quem teve a cobrança recusada e ainda pode ser recuperado.</p></div></header>
  <div class="card"><h2>Precisam de atenção <span class="nota">não disponível até ligar o Google Play</span></h2><div class="vazio"><b>Nada para mostrar ainda</b><p>Quando a assinatura pelo Google Play estiver no ar, aqui vão aparecer as cobranças recusadas e quem está na carência antes de perder o acesso.</p></div></div></section>
 <section id="planos" hidden><header class="cab"><div><h1>Planos e cupons</h1><p class="sub">Preço, teste grátis e códigos promocionais.</p></div></header>
@@ -841,6 +858,54 @@ document.addEventListener("click", e => {
   baixar(`qr-${q.dataset.nome}.svg`, svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '), "image/svg+xml");
 });
 
+/* ===== pesquisa do começo guiado ===== */
+const PQ_FALTOU = { preciso: "Ser mais preciso", lucro: "Mostrar o lucro real", rapido: "Ser mais rápido", "99": "Funcionar na 99", trava: "Não travar", barato: "Ser mais barato", voz: "Falar as ofertas" };
+const PQ_IDEIAS = { mapa: "Onde tem mais corrida agora", relatorio: "Relatório da semana", gastos: "Controle de gastos do carro", perigo: "Aviso de região perigosa", meta: "Metas com desafio", dicas: "Dicas de outros motoristas" };
+const PQ_NIVEL = { rigoroso: "Rigoroso", medio: "Equilibrado", basico: "Prático" };
+const PQ_VEIC = { carro: "Carro", moto: "Moto", eletrico: "Elétrico" };
+async function carregarPesquisas() {
+  try { dados.pesquisas = (await rpc("admin_pesquisas")) || []; pesquisas(); }
+  catch (e) { if (e instanceof ErroSessao) return tratarErro(e); $("tabPq").innerHTML = `<tr><td colspan="4">Não consegui carregar: ${esc(e.message)}</td></tr>`; }
+}
+function barrasPq(el, cont, rot, total) {
+  const l = Object.entries(cont).sort((a, b) => b[1] - a[1]);
+  $(el).innerHTML = l.map(([k, n]) => `<div class="l"><span>${esc(rot[k] || k)}</span><b>${n} <small style="font-weight:500;color:var(--sub)">${total ? Math.round(n / total * 100) : 0}%</small></b></div>`).join("") || '<p style="color:var(--sub)">Nada ainda.</p>';
+}
+function pesquisas() {
+  const P = dados.pesquisas, n = P.length, R = P.map(p => p.respostas || {});
+  const pct = x => n ? Math.round(x / n * 100) + "%" : "—";
+  $("pqTotal").textContent = n;
+  $("pqSemana").textContent = `${P.filter(p => Date.now() - new Date(p.criado_em).getTime() < 7 * DIA).length} nos últimos 7 dias`;
+  $("pqUsou").textContent = pct(R.filter(r => r.usou).length);
+  $("pqEv").textContent = pct(R.filter(r => r.veiculo === "eletrico").length);
+  const niv = {}; R.forEach(r => { if (r.nivel) niv[r.nivel] = (niv[r.nivel] || 0) + 1; });
+  const top = Object.entries(niv).sort((a, b) => b[1] - a[1])[0];
+  $("pqNivel").textContent = top ? PQ_NIVEL[top[0]] || top[0] : "—"; $("pqNivelSub").textContent = top ? `${pct(top[1])} das respostas` : "—";
+  const apps = {}, faltou = {}, ideias = {}; let comApps = 0;
+  R.forEach(r => {
+    if ((r.apps || []).length) comApps++;
+    (r.apps || []).forEach(a => { const k = (a.nome || "Sem nome").trim().toLowerCase(); const o = apps[k] ||= { nome: (a.nome || "Sem nome").trim(), n: 0, soma: 0, notas: 0 }; o.n++; if (a.nota) { o.soma += a.nota; o.notas++; } (a.faltou || []).forEach(f => faltou[f] = (faltou[f] || 0) + 1); });
+    (r.ideias || []).forEach(i => ideias[i] = (ideias[i] || 0) + 1);
+  });
+  $("pqApps").innerHTML = Object.values(apps).sort((a, b) => b.n - a.n).map(a => `<tr><td><b>${esc(a.nome)}</b></td><td>${a.n}</td><td>${a.notas ? "★ " + (a.soma / a.notas).toFixed(1).replace(".", ",") : "—"}</td></tr>`).join("") || '<tr><td colspan="3" style="color:var(--sub)">Ninguém citou outro app ainda.</td></tr>';
+  barrasPq("pqFaltou", faltou, PQ_FALTOU, comApps);
+  barrasPq("pqIdeias", ideias, PQ_IDEIAS, n);
+  const sug = P.filter(p => (p.respostas?.sugestao || "").trim() || (p.respostas?.apps || []).some(a => a.obs));
+  $("pqSug").innerHTML = sug.map(p => { const r = p.respostas; const obs = (r.apps || []).filter(a => a.obs).map(a => `<br><small style="color:var(--sub)">Sobre ${esc(a.nome || "outro app")}: ${esc(a.obs)}</small>`).join("");
+    return `<div class="l" style="display:block"><b>${esc(p.nome || p.email)}</b> <small style="color:var(--sub)">${esc(dmh(p.criado_em))}</small>${r.sugestao ? `<br><span style="white-space:pre-wrap">${esc(r.sugestao)}</span>` : ""}${obs}</div>`; }).join("") || '<p style="color:var(--sub)">Nenhuma sugestão escrita ainda.</p>';
+  $("tabPq").innerHTML = P.map(p => { const r = p.respostas || {};
+    const ap = r.usou ? ((r.apps || []).map(a => `${esc(a.nome || "?")}${a.nota ? " ★" + a.nota : ""}${(a.faltou || []).length ? `<br><small style="color:var(--sub)">faltou: ${esc(a.faltou.map(f => PQ_FALTOU[f] || f).join(", "))}</small>` : ""}`).join("<br>") || "Sim, sem detalhes") : r.usou === false ? '<span style="color:var(--sub)">Primeiro app</span>' : "—";
+    return `<tr><td><a href="#u${esc(p.usuario)}" style="color:inherit"><b>${esc(p.nome || p.email)}</b></a><br><small style="color:var(--sub)">${esc(dmh(p.criado_em))} · ${esc(r.plataforma || "")}</small></td><td>${esc(PQ_NIVEL[r.nivel] || "—")}<br><small style="color:var(--sub)">${esc(PQ_VEIC[r.veiculo] || "")}</small></td><td>${ap}</td><td>${esc((r.ideias || []).map(i => PQ_IDEIAS[i] || i).join(", ")) || "—"}</td></tr>`; }).join("") || '<tr><td colspan="4" style="color:var(--sub)">Nenhuma resposta ainda. Ela chega quando alguém termina o começo guiado.</td></tr>';
+}
+$("pqCsv").onclick = () => {
+  const q = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
+  const linhas = [["data", "nome", "email", "plataforma", "nivel", "veiculo", "usou_outro", "apps", "quer_no_bizu", "sugestao"].join(";")];
+  (dados.pesquisas || []).forEach(p => { const r = p.respostas || {};
+    linhas.push([p.criado_em, p.nome, p.email, r.plataforma, r.nivel, r.veiculo, r.usou == null ? "" : r.usou ? "sim" : "nao",
+      (r.apps || []).map(a => `${a.nome} (${a.nota || "-"}) faltou: ${(a.faltou || []).join(",")} ${a.obs || ""}`).join(" | "), (r.ideias || []).join(","), r.sugestao].map(q).join(";")); });
+  baixar("pesquisa-bizu.csv", "\ufeff" + linhas.join("\n"), "text/csv;charset=utf-8");
+};
+
 function ir() {
   let h = (location.hash || "#geral").slice(1), alvo = h;
   if (/^u/.test(h)) { const id = h.slice(1); if (ehUuid(id)) { detalhe(id); alvo = "detalhe"; h = "usuarios"; } else { alvo = h = "usuarios"; } }
@@ -850,6 +915,7 @@ function ir() {
   if (alvo === "online") carregarOnline();
   if (alvo === "avisos") { carregarAvisos(); contarAviso(); }
   if (alvo === "parceiros") carregarParceiros();
+  if (alvo === "pesquisas") carregarPesquisas();
 }
 addEventListener("hashchange", () => { ir(); scrollTo(0, 0); });
 

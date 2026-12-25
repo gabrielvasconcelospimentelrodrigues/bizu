@@ -139,11 +139,21 @@
   <div class="fone" style="top:600px"><img data-tela="planos"></div>
 </section>
 
+<!-- 10 -->
+<section class="s escuro" id="s10">
+  <div class="topo">
+    <span class="tag">⚡ Começo guiado</span>
+    <h1>Pronto em 1 minuto. <em>Uma pergunta por vez.</em></h1>
+    <p class="sub">Rigoroso, equilibrado ou prático: o Bizu monta o seu custo por km com você.</p>
+  </div>
+  <div class="fone" style="top:820px; border-color:#2A2A35; background:#0B0B10"><img data-tela="comeco"></div>
+</section>
+
 <script>
   // ?ios: fotos da App Store (1284 × 2778) com as telas do iPhone; sem nada: Play (1080 × 1920)
   const ios = location.search.includes("ios");
   document.querySelectorAll("img[data-tela]").forEach(i => i.src = `telas/${ios ? "ios" : "android"}_${i.dataset.tela}.png`);
-  if (ios) document.head.insertAdjacentHTML("beforeend", "<style>.s{height:2337px!important} .s .card,.s .balao,.s .fone{margin-top:230px}</style>");
+  if (ios) document.head.insertAdjacentHTML("beforeend", "<style>.s{height:2337px!important} .s .card,.s .balao,.s .fone{margin-top:230px} #s10 .fone{margin-top:60px}</style>");
 </script>
 
 <!-- Imagem de destaque -->

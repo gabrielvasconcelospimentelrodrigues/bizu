@@ -2014,3 +2014,17 @@ begin
 end $$;
 revoke all on function public.salvar_pesquisa(jsonb) from public, anon;
 grant execute on function public.salvar_pesquisa(jsonb) to authenticated;
+
+-- Painel admin: respostas da pesquisa do começo guiado
+create or replace function public.admin_pesquisas()
+returns table (id bigint, usuario uuid, email text, nome text, criado_em timestamptz, respostas jsonb)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.admin_checar();
+  return query
+    select q.id, q.usuario, u.email::text, p.nome, q.criado_em, q.respostas
+      from public.pesquisas q join auth.users u on u.id = q.usuario left join public.perfis p on p.id = q.usuario
+     order by q.criado_em desc limit 1000;
+end $$;
+revoke all on function public.admin_pesquisas() from public, anon;
+grant execute on function public.admin_pesquisas() to authenticated;
