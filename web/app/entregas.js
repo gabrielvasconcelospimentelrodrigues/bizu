@@ -54,7 +54,7 @@
   function salvar() { crit.appUber = apps().includes("uber"); crit.app99 = apps().includes("99"); crit.appLalamove = apps().includes("lalamove"); Store.setCriterios(crit); mudou(true); }
   function chips(lista) {
     const a = apps();
-    return `<div class="ap-chips">${lista.map(([k, t]) => `<button type="button" class="ap-chip${a.includes(k) ? " sel" : ""}" data-app="${k}" aria-pressed="${a.includes(k)}">${t}${LE.includes(k) ? "" : " <small>em breve</small>"}</button>`).join("")}</div>`;
+    return `<div class="ap-chips">${lista.map(([k, t]) => `<button type="button" class="ap-chip${a.includes(k) ? " sel" : ""}" data-app="${k}" aria-pressed="${a.includes(k)}">${t}${LE.includes(k) ? "" : k === "ifood" ? " <small>lê no Android</small>" : " <small>em breve</small>"}</button>`).join("")}</div>`;
   }
   function campo(k, rot, un, dica) { const e = entrega();
     return `<div class="ap-campo"><label for="en_${k}">${rot}</label><div class="ap-in"><input id="en_${k}" inputmode="decimal" value="${num(e[k])}"><span>${un}</span></div>${dica ? `<small>${dica}</small>` : ""}</div>`; }

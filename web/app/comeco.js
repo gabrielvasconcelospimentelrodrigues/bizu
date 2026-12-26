@@ -5,7 +5,7 @@
 (() => {
   const VISTO = "bizuComeco", FILA = "bizuPesquisaFila";
   // Apps em que o motorista trabalha. Uber e 99 o Bizu já lê; os outros entram aos poucos (a resposta mostra onde começar).
-  const APPS_C = Entregas.APPS_C.filter(a => a[0] !== "uber" && a[0] !== "99"), APPS_E = [...Entregas.APPS_E.filter(a => IOS || a[0] !== "ifood"), ["outro", "Outro"]];
+  const APPS_C = Entregas.APPS_C.filter(a => a[0] !== "uber" && a[0] !== "99"), APPS_E = [...Entregas.APPS_E.filter(a => IOS || a[0] !== "ifood").map(a => a[0] === "ifood" ? ["ifood", "iFood (lê no Android)"] : a), ["outro", "Outro"]];
   const temEnt = () => r.outros.some(Entregas.ehEntrega);
   const appsMarcados = () => [...(r.uber ? ["uber"] : []), ...(r.n99 ? ["99"] : []), ...r.outros.filter(x => x !== "outro"), ...(r.outros.includes("outro") && r.outroNome.trim() ? ["outro:" + r.outroNome.trim().slice(0, 40)] : [])];
   const PRECO = { gasolina: 6.29, etanol: 4.29, gnv: 4.99, diesel: 6.09 };
