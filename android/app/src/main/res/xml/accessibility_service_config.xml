@@ -6,5 +6,5 @@
     android:canRetrieveWindowContent="true"
     android:canTakeScreenshot="true"
     android:notificationTimeout="150"
-    android:packageNames="com.ubercab.driver,com.app99.driver"
+    android:packageNames="com.ubercab.driver,com.app99.driver,br.com.ifood.driver.app"
     android:description="@string/servico_descricao" />

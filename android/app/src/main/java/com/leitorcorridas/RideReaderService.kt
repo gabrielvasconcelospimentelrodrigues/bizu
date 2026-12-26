@@ -62,7 +62,10 @@ class RideReaderService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (!::leitor.isInitialized || event.packageName?.toString() !in PACOTES_ALVO) return
-        if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) { verificarToque(event); return }
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            if (event.packageName?.toString() == PACOTE_IFOOD) { aprenderToque(event); return }
+            verificarToque(event); return
+        }
         if (leituraAgendada) return
         leituraAgendada = true
         handler.postDelayed(leitura, INTERVALO_MS)
@@ -78,6 +81,7 @@ class RideReaderService : AccessibilityService() {
             if (pacote !in PACOTES_ALVO) continue
             if (pacote == PACOTE_99 && !c.app99 || pacote == PACOTE_UBER && !c.appUber) continue // desligado pelo motorista
 
+            if (pacote == PACOTE_IFOOD) { aprender(j, raiz); continue }   // ainda sem leitura: só anota a tela
             if (pacote == PACOTE_99) {
                 // O 99 não expõe texto: se a janela dele ocupa boa parte da tela, liga a leitura por imagem.
                 val r = Rect().also { j.getBoundsInScreen(it) }
@@ -132,6 +136,53 @@ class RideReaderService : AccessibilityService() {
         leitor.toque(txt)
     }
 
+    // ===== iFood: modo aprendizado =====
+    // Ainda não sabemos como é a tela de oferta do iFood por dentro. Enquanto ele estiver na frente, o Bizu só ANOTA
+    // no diagnóstico (fica no celular) os textos e ids que aparecem, sem avaliar nem mostrar cartão. Com essas
+    // anotações (Ajustes > Prints e diagnóstico > Enviar) a leitura de verdade é escrita. Nunca toca em nada.
+    private var ultimaTelaIfood = 0
+    private var ultimoLogIfood = 0L
+
+    private fun aprender(j: android.view.accessibility.AccessibilityWindowInfo, raiz: AccessibilityNodeInfo) {
+        val sb = StringBuilder()
+        despejar(raiz, sb)
+        val txt = sb.toString()
+        val assinatura = txt.replace(Regex("\\d{1,2}:\\d{2}"), "").hashCode()   // relógio mudando não conta como tela nova
+        val agora = System.currentTimeMillis()
+        if (assinatura == ultimaTelaIfood || agora - ultimoLogIfood < 1_000) return
+        ultimaTelaIfood = assinatura; ultimoLogIfood = agora
+        val r = Rect().also { j.getBoundsInScreen(it) }
+        val alt = resources.displayMetrics.heightPixels
+        val vazio = txt.isBlank()
+        Diagnostico.log(this, "iFood tela [janela ${r.width()}x${r.height()} de ${alt}px, tipo ${j.type}${if (vazio) ", SEM TEXTO" else ""}]:\n${txt.take(6_000)}")
+    }
+
+    /** Uma linha por elemento com texto: id | texto | descrição | posição (para saber onde fica valor, km e botões). */
+    private fun despejar(no: AccessibilityNodeInfo?, sb: StringBuilder, prof: Int = 0) {
+        if (no == null || prof > 40 || sb.length > 6_000) return
+        val t = no.text?.toString()?.trim().orEmpty()
+        val d = no.contentDescription?.toString()?.trim().orEmpty()
+        if (t.isNotEmpty() || d.isNotEmpty()) {
+            val r = Rect().also { no.getBoundsInScreen(it) }
+            val id = no.viewIdResourceName?.substringAfter(":id/") ?: "-"
+            sb.append("  ").append(id).append(" | ").append(t.replace('\n', ' '))
+            if (d.isNotEmpty() && d != t) sb.append(" | desc: ").append(d.replace('\n', ' '))
+            sb.append(" | ").append(r.left).append(',').append(r.top)
+            if (no.isClickable) sb.append(" [toque]")
+            sb.append('\n')
+        }
+        for (i in 0 until no.childCount) despejar(no.getChild(i), sb, prof + 1)
+    }
+
+    private fun aprenderToque(e: AccessibilityEvent) {
+        val txt = buildString {
+            e.text?.forEach { append(it).append(' ') }
+            append(e.contentDescription ?: "")
+            e.source?.let { append(" id=").append(it.viewIdResourceName ?: "-") }
+        }
+        Diagnostico.log(this, "iFood toque: ${txt.trim()}")
+    }
+
     private fun coletarTexto(no: AccessibilityNodeInfo?, sb: StringBuilder, prof: Int = 0) {
         if (no == null || prof > 40) return
         no.text?.let { sb.append(it).append(' ') }
@@ -162,6 +213,7 @@ class RideReaderService : AccessibilityService() {
         private const val INTERVALO_IMAGEM_MS = 1_500L
         const val PACOTE_99 = "com.app99.driver"
         const val PACOTE_UBER = "com.ubercab.driver"
+        const val PACOTE_IFOOD = "br.com.ifood.driver.app"
         /** true só enquanto o serviço está de fato conectado (não basta a chave estar ligada). */
         @Volatile var rodando = false
             private set
@@ -170,6 +222,7 @@ class RideReaderService : AccessibilityService() {
         val PACOTES_ALVO = setOf(
             PACOTE_UBER,            // Uber Driver
             PACOTE_99,              // 99 Motorista
+            PACOTE_IFOOD,           // iFood para Entregadores (modo aprendizado: só anota)
         )
     }
 }
