@@ -1,5 +1,5 @@
-const CACHE = "bizu-v54";
-const ARQUIVOS = ["./", "./index.html", "./app.js", "./intro.js", "./assinatura.js", "./intro.css", "./bizu.css", "./telas.css", "./assinatura.css", "./conta.js", "./conta.css", "./desktop.css", "./design.css", "./config.js", "./carro.js", "./relatorio.js", "./rapido.js", "./comeco.js", "./dialogo.js", "./veiculos.js", "./entregas.js", "./comeco.css",
+const CACHE = "bizu-v55";
+const ARQUIVOS = ["./", "./index.html", "./app.js", "./intro.js", "./assinatura.js", "./intro.css", "./bizu.css", "./telas.css", "./assinatura.css", "./conta.js", "./conta.css", "./desktop.css", "./design.css", "./config.js", "./carro.js", "./relatorio.js", "./rapido.js", "./comeco.js", "./dialogo.js", "./veiculos.js", "./entregas.js", "./comeco.css", "./img/marcas/uber.svg", "./img/marcas/99.svg", "./img/marcas/ifood.svg",
   "./manifest.json", "./icon.svg", "./icon-192.png",
   "./img/logo.webp",
   "./img/simbolo.svg",

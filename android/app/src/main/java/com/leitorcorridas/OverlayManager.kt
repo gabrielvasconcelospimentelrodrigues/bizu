@@ -125,7 +125,7 @@ class OverlayManager(private val ctx: Context, private val tipoJanela: Int) {
             setBackgroundColor(corFaixa(a.veredito))
             setPadding(dp(16), 0, dp(16), 0)
         }
-        faixa.addView(seloApp(app, escala), LinearLayout.LayoutParams(-2, dp(26 * escala)).apply { rightMargin = dp(10) })
+        faixa.addView(seloApp(app, escala), LinearLayout.LayoutParams(if (app in setOf("uber", "99", "ifood")) dp(60 * escala) else -2, dp(26 * escala)).apply { rightMargin = dp(10) })
         val titulos = coluna()
         titulos.addView(texto(ROTULO.getValue(a.veredito), 24f, textoFaixa, true).apply { includeFontPadding = false })
         titulos.addView(texto(SUBTITULO.getValue(a.veredito), 12f, textoFaixa, true))
@@ -429,17 +429,26 @@ class OverlayManager(private val ctx: Context, private val tipoJanela: Int) {
     }
 
     /** Selo simples com o nome do app (não usa a logo oficial). */
-    private fun seloApp(app: String, escala: Float) = TextView(ctx).apply {
-        val (fundo, frente, nome) = when (app) {
-            "99" -> Triple(Color.parseColor("#FFD400"), Color.BLACK, "99")
-            "uber" -> Triple(Color.BLACK, Color.WHITE, "Uber")
-            "ifood" -> Triple(Color.parseColor("#EA1D2C"), Color.WHITE, "iFood")
-            else -> Triple(ROXO, Color.WHITE, "R$")
+    /** Selo do app com o logo oficial (Uber, 99, iFood); sem app conhecido, "R$". */
+    private fun seloApp(app: String, escala: Float): View {
+        val (fundo, logo) = when (app) {
+            "99" -> Color.parseColor("#FFDD00") to R.drawable.marca_99
+            "uber" -> Color.BLACK to R.drawable.marca_uber
+            "ifood" -> Color.parseColor("#EA1D2C") to R.drawable.marca_ifood
+            else -> ROXO to 0
         }
-        text = nome; setTextColor(frente); typeface = Typeface.DEFAULT_BOLD
-        textSize = 12f * escala; gravity = Gravity.CENTER
-        setPadding(dp(10), 0, dp(10), 0)
-        background = GradientDrawable().apply { setColor(fundo); cornerRadius = dp(13 * escala).toFloat() }
+        val bg = GradientDrawable().apply { setColor(fundo); cornerRadius = dp(13 * escala).toFloat() }
+        if (logo == 0) return TextView(ctx).apply {
+            text = "R$"; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
+            textSize = 12f * escala; gravity = Gravity.CENTER
+            setPadding(dp(10), 0, dp(10), 0); background = bg
+        }
+        return ImageView(ctx).apply {
+            setImageResource(logo); scaleType = ImageView.ScaleType.FIT_CENTER; adjustViewBounds = false
+            val v = dp((if (app == "99") 6 else 5) * escala)
+            setPadding(dp(10 * escala), v, dp(10 * escala), v); background = bg
+            contentDescription = when (app) { "99" -> "99"; "uber" -> "Uber"; else -> "iFood" }
+        }
     }
 
     fun esconder() {

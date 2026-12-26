@@ -180,3 +180,10 @@
 
 .selo-app.ifood { background:#EA1D2C; color:#fff; }
 .ops.dois .op.app { min-height:84px; padding-left:6px; padding-right:6px; } .ops.dois .op.app .selo-app { padding:7px 10px; font-size:16px; } .ops.dois .op.app .op-ok { position:absolute; top:8px; right:8px; } .ops.dois .op.app { position:relative; }
+
+/* Logos oficiais dos apps nos selos (o texto fica para leitor de tela). O SVG se encaixa na caixa sem distorcer. */
+.selo.uber, .selo-app.uber, .app-c.uber { color:transparent !important; background:#000 url(img/marcas/uber.svg) center / 70% 40% no-repeat !important; }
+.selo.n99, .selo-app.n99, .app-c.n99 { color:transparent !important; background:#FFDD00 url(img/marcas/99.svg) center / 70% 52% no-repeat !important; }
+.selo.ifood, .selo-app.ifood, .app-c.ifood { color:transparent !important; background:#EA1D2C url(img/marcas/ifood.svg) center / 76% 56% no-repeat !important; }
+.sw .app-mini { flex:none; width:44px; height:28px; border-radius:8px; margin-right:-2px; }
+.sw .app-mini + span { display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
