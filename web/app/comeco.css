@@ -187,3 +187,5 @@
 .selo.ifood, .selo-app.ifood, .app-c.ifood { color:transparent !important; background:#EA1D2C url(img/marcas/ifood.svg) center / 76% 56% no-repeat !important; }
 .sw .app-mini { flex:none; width:44px; height:28px; border-radius:8px; margin-right:-2px; }
 .sw .app-mini + span { display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
+.aj-grupo { margin:22px 4px 8px; font-size:13px; font-weight:800; letter-spacing:.3px; color:var(--sub); text-transform:none; }
+#ajMenu .card.menu { margin-bottom:0; }

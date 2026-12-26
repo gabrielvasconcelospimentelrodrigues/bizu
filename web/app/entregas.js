@@ -61,13 +61,16 @@
   const tcampo = (id, rot, un, val) => `<div class="ap-campo"><label for="${id}">${rot}</label><div class="ap-in"><input id="${id}" inputmode="decimal" value="${val}"><span>${un}</span></div></div>`;
   function desenhar() {
     const outro = apps().find(x => x.startsWith("outro:"));
-    el.querySelector(".fv-corpo").innerHTML = `
-      <p class="fv-sub">Hoje o Bizu lê as ofertas da <b>Uber</b>, da <b>99</b>${window.BIZU_PLATAFORMA === "ios" ? "" : " e do <b>iFood</b>"}. Os outros apps entram aos poucos: marque onde você trabalha e deixe as entregas configuradas, que já vale quando a leitura chegar.</p>
+    const IOSP = window.BIZU_PLATAFORMA === "ios";
+    el.querySelector(".fv-corpo").innerHTML = modo === "apps" ? `
+      <p class="fv-sub">Hoje o Bizu lê as ofertas da <b>Uber</b>, da <b>99</b>${IOSP ? "" : " e do <b>iFood</b>"}. Os outros apps entram aos poucos: marque onde você trabalha, que eu aviso quando a leitura chegar.</p>
       <div class="fv-novo"><h3>Corrida</h3>${chips(APPS_C)}</div>
       <div class="fv-novo"><h3>Entrega e frete</h3>${chips(APPS_E)}
         <label for="apOutro">Outro app <small>(opcional)</small></label><input id="apOutro" maxlength="40" placeholder="Qual?" value="${esc(outro ? outro.slice(6) : "")}"></div>
+      <p class="fv-sub">O que vale numa corrida fica em Ajustes › Critérios das corridas; numa entrega, em Ajustes › Critérios das entregas.</p>` : `
+      <p class="fv-sub">Vale para ${IOSP ? "os apps de entrega" : "o <b>iFood</b> e os outros apps de entrega"}. As corridas da Uber e da 99 seguem os Critérios das corridas.</p>
       <div class="fv-novo ap-ent"><h3>O que vale a pena numa entrega · ${esc(window.Veiculos ? Veiculos.ativo().nome : "")}</h3>
-        <p class="fv-sub" style="margin:0">Com isso eu marco cada entrega de verde, amarelo ou vermelho, igual às corridas. Cada veículo tem os seus valores: troque em Meus veículos.</p>
+        <p class="fv-sub" style="margin:0">Com isso eu marco cada entrega de verde, amarelo ou vermelho. Cada veículo tem os seus valores: troque em Meus veículos.</p>
         <button type="button" class="link" id="apTipico">Voltar aos valores típicos de ${esc((window.Veiculos && Veiculos.TIPOS[tipoDe(crit)] || "").toLowerCase())}</button>
         <div class="ap-grid">${campo("valorMin", "Valor mínimo por entrega", "R$")}${campo("horaBom", "Boa a partir de", "R$/hora")}
         ${campo("kmRuim", "Ruim abaixo de", "R$/km")}${campo("kmBom", "Boa a partir de", "R$/km")}
@@ -82,23 +85,27 @@
       const a = avaliar({ valor: g("tValor"), km: g("tKm"), kmColeta: g("tCol"), min: g("tMin"), pedidos: 1 });
       el.querySelector("#apRes").className = "ap-res " + a.v.toLowerCase();
       el.querySelector("#apRes").innerHTML = `<b>${{ BOA: "BOA", MEDIA: "MÉDIA", RUIM: "RUIM" }[a.v]}</b><span>${a.lucro >= 0 ? "Lucro" : "Prejuízo"} ${brl(Math.abs(a.lucro))} · ${brl(a.rkm)}/km${a.rh != null ? ` · ${brl(a.rh)}/h` : ""}</span>${a.motivos.length ? `<small>${a.motivos.join(" · ")}</small>` : ""}`; };
-    el.querySelectorAll(".ap-teste input").forEach(i => i.oninput = testar); testar();
-    el.querySelector("#apTipico").onclick = () => { crit.entrega = padrao(tipoDe(crit)); salvar(); desenhar(); };
+    if (modo === "entrega") { el.querySelectorAll(".ap-teste input").forEach(i => i.oninput = testar); testar(); }
+    const tip = el.querySelector("#apTipico"); if (tip) tip.onclick = () => { crit.entrega = padrao(tipoDe(crit)); salvar(); desenhar(); };
     el.querySelectorAll(".ap-chip").forEach(b => b.onclick = () => { const k = b.dataset.app, a = apps();
       crit.appsTrabalho = a.includes(k) ? a.filter(x => x !== k) : [...a, k]; salvar(); desenhar(); });
-    const o = el.querySelector("#apOutro"); o.onchange = () => { crit.appsTrabalho = apps().filter(x => !x.startsWith("outro:")); if (o.value.trim()) crit.appsTrabalho.push("outro:" + o.value.trim().slice(0, 40)); salvar(); };
-    Object.keys(ENTREGA).forEach(k => { const i = el.querySelector("#en_" + k); i.onchange = () => {
+    const o = el.querySelector("#apOutro"); if (o) o.onchange = () => { crit.appsTrabalho = apps().filter(x => !x.startsWith("outro:")); if (o.value.trim()) crit.appsTrabalho.push("outro:" + o.value.trim().slice(0, 40)); salvar(); };
+    Object.keys(ENTREGA).forEach(k => { const i = el.querySelector("#en_" + k); if (i) i.onchange = () => {
       const v = paraNum(i.value); if (!(v >= 0)) { i.value = num(entrega()[k]); return; }
       const e = entrega(); e[k] = k === "maxPedidos" ? Math.max(1, Math.round(v)) : v;
       if (e.kmRuim >= e.kmBom) e.kmRuim = Math.round(e.kmBom * 0.7 * 10) / 10;
       salvar(); desenhar(); }; });
   }
   function fechar() { if (!el) return; el.classList.add("fecha"); const e = el; el = null; document.body.style.overflow = ""; setTimeout(() => e.remove(), 260); }
-  window.abrirApps = () => {
+  let modo = "apps";
+  window.abrirEntregas = () => abrirTela("entrega");
+  window.abrirApps = () => abrirTela("apps");
+  function abrirTela(m) {
     if (el) return;
-    el = document.createElement("div"); el.id = "frota"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Meus apps e entregas");
-    el.innerHTML = `<div class="fv-topo"><button type="button" class="cq-volta" aria-label="Fechar">‹</button><h2>Meus apps e entregas</h2></div><div class="fv-corpo"></div>`;
+    modo = m; const titulo = m === "apps" ? "Meus apps" : "Critérios das entregas";
+    el = document.createElement("div"); el.id = "frota"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", titulo);
+    el.innerHTML = `<div class="fv-topo"><button type="button" class="cq-volta" aria-label="Fechar">‹</button><h2>${titulo}</h2></div><div class="fv-corpo"></div>`;
     document.body.appendChild(el); document.body.style.overflow = "hidden";
     el.querySelector(".cq-volta").onclick = fechar; desenhar();
-  };
+  }
 })();

@@ -821,6 +821,7 @@ $("btnDiagLimpar").onclick = async () => {
 
 // ===== Ajustes: menu com resumo de cada grupo =====
 const ICONE = {
+  ent: '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
   apps: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>',
   veic: '<path d="M5 17h14M6 17v2M18 17v2M3 13l2-6h14l2 6v4H3z"/><circle cx="7.5" cy="14" r="1"/><circle cx="16.5" cy="14" r="1"/>',
   rapido: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
@@ -881,15 +882,16 @@ function renderAjustes() {
       vencida: `<em class="alerta">Teste terminou</em> · assine para continuar` }[st.estado] || `Teste grátis de ${window.Bizu?.conta?.()?.testeDias || 7} dias`;
     itens.push(["ass", "Minha assinatura", resumo, () => A.abrir(st.estado === "nenhuma" || !st.estado ? "oferta" : "minha")]);
   }
+  const E = Entregas.entrega(c), temE = Entregas.temEntrega(c);
   itens.push(
+    "Seu veículo e os apps",
     ["veic", "Meus veículos", fr.lista.length > 1 ? `<em class="destaque">${escH(fr.lista.find(v => v.id === fr.ativo).nome)}</em> · ${fr.lista.length} cadastrados` : `${veic} · cadastre outro e escolha qual vai rodar`, () => window.abrirVeiculos()],
-    ["apps", "Meus apps e entregas", `${escH(Entregas.resumo(c))}${Entregas.temEntrega(c) ? ` · entrega a partir de ${brl(Entregas.entrega(c).valorMin)}` : ""}`, () => window.abrirApps()],
-    ["rapido", "Refazer as perguntas do começo", "Apps, veículos, custos e meta, uma de cada vez", () => abrirConfig()],
-    ["crit", "Critérios", `R$/km ${dec(c.kmRuim)}–${dec(c.kmBom)} · R$/h ${dec(c.horaRuim, 0)}–${dec(c.horaBom, 0)} · nota ${dec(c.notaMinima)}`, () => mostrarSub("criterios")],
+    ["apps", "Meus apps", escH(Entregas.resumo(c)), () => window.abrirApps()],
     ["custos", "Custos e rotina", c.veiculo === "bicicleta" ? `fixos ${brl(c.custosFixos)}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}` :
       `${brl(c.precoCombustivel)}/${unid(c)} · ${dec(c.consumoKmL, eletrico(c) ? 1 : 0)} km/${eletrico(c) ? "kWh" : "l"} · fixos ${brl(c.custosFixos).replace(/,00$/, "")}/${c.fixosPeriodo === "semana" ? "semana" : "mês"}`, () => mostrarSub("custos")],
-    ["cartao", "Cartão da corrida", IOS ? `${c.tamanhoCartao === "compacto" ? "Compacto" : "Completo"} · ` + (Android && Android.janelaFlutuante && Android.janelaFlutuante() ? "janela flutuante ligada" : "aviso por notificação") : `${c.tamanhoCartao === "compacto" ? "Compacto" : "Completo"} · some em ${c.tempoCartao} segundos`, () => mostrarSub("cartao")],
-    ["msg", "Mensagens rápidas", "Textos prontos para o passageiro", () => abrir("msg")],
+    ["rapido", "Refazer as perguntas do começo", "Apps, veículos, custos e meta, uma de cada vez", () => abrirConfig()],
+    "Corridas · Uber e 99",
+    ["crit", "Critérios das corridas", `R$/km ${dec(c.kmRuim)}–${dec(c.kmBom)} · R$/h ${dec(c.horaRuim, 0)}–${dec(c.horaBom, 0)} · nota ${dec(c.notaMinima)}`, () => mostrarSub("criterios")],
     ["cat", "Categorias e tarifas", [...listaCat(c.categoriasUber), ...listaCat(c.categorias99).map(x => "99 " + x)].join(" · ") || "Nenhuma marcada", () => mostrarSub("categorias")],
     ["meta", "Meta de corridas", (() => { const p = metaProgresso(Store.getHistorico(), c);
       return p ? `<em class="destaque">${p.feitas} de ${p.total}</em> · ${escH(c.metaNome)}` : "Desligada"; })(), () => mostrarSub("meta")],
@@ -900,7 +902,13 @@ function renderAjustes() {
       const onde = { destino: "olha o destino", embarque: "olha o embarque", ambos: "olha destino e embarque" }[c.regiaoOnde] || "";
       return ev || pr ? `${ev ? `${ev} ${ev === 1 ? "evitada" : "evitadas"}` : ""}${ev && pr ? " · " : ""}${pr ? `${pr} ${pr === 1 ? "preferida" : "preferidas"}` : ""} · ${onde}` : "Nenhum bairro marcado";
     })(), () => mostrarSub("regioes")]] : []),
+    ["msg", "Mensagens rápidas", "Textos prontos para o passageiro", () => abrir("msg")],
+    IOS ? "Entregas · iFood e outros" : "Entregas · iFood",
+    ["ent", "Critérios das entregas", `${temE ? "" : "<em class=\"alerta\">Marque um app de entrega em Meus apps</em> · "}mínimo ${brl(E.valorMin)} · R$/km ${dec(E.kmRuim)}–${dec(E.kmBom)} · até ${dec(E.maxPedidos, 0)} ${E.maxPedidos === 1 ? "pedido" : "pedidos"}`, () => window.abrirEntregas()],
+    "Cartão e avisos · corridas e entregas",
+    ["cartao", "Cartão", IOS ? `${c.tamanhoCartao === "compacto" ? "Compacto" : "Completo"} · ` + (Android && Android.janelaFlutuante && Android.janelaFlutuante() ? "janela flutuante ligada" : "aviso por notificação") : `${c.tamanhoCartao === "compacto" ? "Compacto" : "Completo"} · some em ${c.tempoCartao} segundos`, () => mostrarSub("cartao")],
     ["audio", "Áudio", c.vozAtiva ? `${c.somAtivo && !IOS ? "Som e voz ligados" : "Voz ligada"} · ${{ todas: "fala todas", boasMedias: "fala boas e médias", boas: "fala só as boas" }[c.vozFiltro]}` : c.somAtivo && !IOS ? "Só o bipe" : "Desligado", () => mostrarSub("audio")],
+    "Conta e app",
     ...(window.Bizu?.indicacaoAtiva?.() ? [["indica", `Indique e ganhe ${window.Bizu.indicacaoValor()}`, "Ganhe em dinheiro por cada motorista que assinar", () => window.Bizu.abrirIndicacao()]] : []),
     ["dados", "Prints e diagnóstico", `${c.capturaAutomatica ? "Salvar print de cada oferta" : "Prints desligados"} · enviar diagnóstico`, () => mostrarSub("dados")],
   );
@@ -912,9 +920,17 @@ function renderAjustes() {
     const p = passosSetup(), ok = p.filter(x => x.ok()).length, falta = p.find(x => !x.ok());
     itens.push(["perm", "Permissões", `<em class="${falta ? "alerta" : "destaque"}">${ok} de ${p.length} prontas</em>${falta ? ` · falta ${falta.titulo.toLowerCase().replace(/ \(xiaomi\)/, "")}` : ""}`, () => abrir("setup")]);
   }
-  $("ajMenu").innerHTML = itens.map(([ic, t, r], i) => `<button class="item" data-i="${i}">
+  // Itens em grupos: uma string abre um grupo novo (Corridas, Entregas...), cada grupo vira um card.
+  let html = "", aberto = false;
+  itens.forEach((it, i) => {
+    if (typeof it === "string") { html += `${aberto ? "</div>" : ""}<h4 class="aj-grupo">${it}</h4><div class="card menu">`; aberto = true; return; }
+    if (!aberto) { html += `<div class="card menu">`; aberto = true; }
+    const [ic, t, r] = it;
+    html += `<button class="item" data-i="${i}">
     <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONE[ic]}</svg></span>
-    <span class="txt"><b>${t}</b><small>${r}</small></span><em aria-hidden="true">›</em></button>`).join("");
+    <span class="txt"><b>${t}</b><small>${r}</small></span><em aria-hidden="true">›</em></button>`;
+  });
+  $("ajMenu").innerHTML = html + (aberto ? "</div>" : "");
   $("ajMenu").querySelectorAll(".item").forEach(b => b.onclick = () => itens[+b.dataset.i][3]());
 }
 
@@ -1533,7 +1549,7 @@ if (!Android && "serviceWorker" in navigator && location.protocol === "https:") 
   });
 }
 
-// iFood (só no Android): liga e desliga junto com "Meus apps e entregas"
+// iFood (só no Android): liga e desliga junto com "Meus apps"
 if ($("appIfood")) {
   if (IOS) $("appIfood").closest("label").hidden = true;
   $("appIfood").onchange = () => { const a = Entregas.apps(crit).filter(x => x !== "ifood"); crit.appsTrabalho = $("appIfood").checked ? [...a, "ifood"] : a; Store.setCriterios(crit); mudou(true); };
