@@ -5,7 +5,7 @@
 (() => {
   const VISTO = "bizuComeco", FILA = "bizuPesquisaFila";
   // Apps em que o motorista trabalha. Uber e 99 o Bizu já lê; os outros entram aos poucos (a resposta mostra onde começar).
-  const APPS_C = Entregas.APPS_C.filter(a => a[0] !== "uber" && a[0] !== "99"), APPS_E = [...Entregas.APPS_E, ["outro", "Outro"]];
+  const APPS_C = Entregas.APPS_C.filter(a => a[0] !== "uber" && a[0] !== "99"), APPS_E = [...Entregas.APPS_E.filter(a => a[0] !== "ifood"), ["outro", "Outro"]];
   const temEnt = () => r.outros.some(Entregas.ehEntrega);
   const appsMarcados = () => [...(r.uber ? ["uber"] : []), ...(r.n99 ? ["99"] : []), ...r.outros.filter(x => x !== "outro"), ...(r.outros.includes("outro") && r.outroNome.trim() ? ["outro:" + r.outroNome.trim().slice(0, 40)] : [])];
   const PRECO = { gasolina: 6.29, etanol: 4.29, gnv: 4.99, diesel: 6.09 };
@@ -106,15 +106,16 @@
       botao: "Bora começar" },
     { id: "apps", html: () => `<h2>Em quais apps você trabalha?</h2><p class="q-sub">Pode marcar quantos quiser.</p>
         <label class="rot-q">Já leio as ofertas</label>
-        <div class="ops dois">${[["uber", "uber", "Uber"], ["n99", "n99", "99"]].map(([k, cls, t]) =>
-          `<button type="button" class="op app${r[k] ? " sel" : ""}" data-v="${k}"><span class="selo-app ${cls}">${t}</span><span class="op-ok">${svg("ok")}</span></button>`).join("")}</div>
+        <div class="ops dois">${[["uber", "uber", "Uber"], ["n99", "n99", "99"], ["ifood", "ifood", "iFood"]].map(([k, cls, t]) =>
+          `<button type="button" class="op app${(k === "ifood" ? r.outros.includes("ifood") : r[k]) ? " sel" : ""}" data-v="${k}"><span class="selo-app ${cls}">${t}</span><span class="op-ok">${svg("ok")}</span></button>`).join("")}</div>
         <label class="rot-q">Em breve · marque para eu saber onde você roda</label>
         <p class="sub-q">Corrida</p>${chips("qApC", APPS_C, r.outros, true)}
         <p class="sub-q">Entrega e frete</p>${chips("qApE", APPS_E, r.outros, true)}
         ${r.outros.includes("outro") ? `<input class="in-q" id="qOutroApp" maxlength="40" placeholder="Qual app?" value="${esc(r.outroNome)}">` : ""}`,
       botao: () => r.uber || r.n99 || r.outros.length ? "Continuar" : "",
       ligar: q => {
-        q.querySelectorAll(".op.app").forEach(b => b.onclick = () => { r[b.dataset.v] = !r[b.dataset.v]; redesenhar(); });
+        q.querySelectorAll(".op.app").forEach(b => b.onclick = () => { const k = b.dataset.v;
+          if (k === "ifood") r.outros = r.outros.includes("ifood") ? r.outros.filter(x => x !== "ifood") : [...r.outros, "ifood"]; else r[k] = !r[k]; redesenhar(); });
         q.querySelectorAll("#qApC .chip-q, #qApE .chip-q").forEach(b => b.onclick = () => { const v = b.dataset.v; r.outros = r.outros.includes(v) ? r.outros.filter(x => x !== v) : [...r.outros, v]; redesenhar(); if (v === "outro" && r.outros.includes("outro")) setTimeout(() => el.querySelector("#qOutroApp")?.focus(), 200); });
         const o = q.querySelector("#qOutroApp"); if (o) o.oninput = () => { r.outroNome = o.value; };
       } },

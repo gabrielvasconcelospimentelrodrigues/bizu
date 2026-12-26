@@ -81,7 +81,13 @@ class RideReaderService : AccessibilityService() {
             if (pacote !in PACOTES_ALVO) continue
             if (pacote == PACOTE_99 && !c.app99 || pacote == PACOTE_UBER && !c.appUber) continue // desligado pelo motorista
 
-            if (pacote == PACOTE_IFOOD) { aprender(j, raiz); continue }   // ainda sem leitura: só anota a tela
+            if (pacote == PACOTE_IFOOD) {   // anota a tela (para melhorar a leitura) e avalia a oferta, se tiver
+                aprender(j, raiz)
+                val txt = buildString { coletarTexto(raiz, this) }
+                if (txt.contains("R$")) leitor.processarEntrega("ifood", txt)
+                else lerIfoodPorImagem(j)   // se o iFood não mostrar o texto para a acessibilidade, lê pela imagem
+                continue
+            }
             if (pacote == PACOTE_99) {
                 // O 99 não expõe texto: se a janela dele ocupa boa parte da tela, liga a leitura por imagem.
                 val r = Rect().also { j.getBoundsInScreen(it) }
@@ -155,6 +161,17 @@ class RideReaderService : AccessibilityService() {
         val alt = resources.displayMetrics.heightPixels
         val vazio = txt.isBlank()
         Diagnostico.log(this, "iFood tela [janela ${r.width()}x${r.height()} de ${alt}px, tipo ${j.type}${if (vazio) ", SEM TEXTO" else ""}]:\n${txt.take(6_000)}")
+    }
+
+    private var ultimaImagemIfood = 0L
+    /** Plano B: oferta do iFood só em imagem. Lê no máximo a cada 1,5 s e só com a janela dele ocupando boa parte da tela. */
+    private fun lerIfoodPorImagem(j: android.view.accessibility.AccessibilityWindowInfo) {
+        val agora = System.currentTimeMillis()
+        if (agora - ultimaImagemIfood < INTERVALO_IMAGEM_MS || Pausa.ativa(this)) return
+        val r = Rect().also { j.getBoundsInScreen(it) }
+        if (r.height() < resources.displayMetrics.heightPixels * 0.4) return
+        ultimaImagemIfood = agora
+        porImagem.ler { texto -> if (!destruido && texto.contains("R$")) leitor.processarEntrega("ifood", texto) }
     }
 
     /** Uma linha por elemento com texto: id | texto | descrição | posição (para saber onde fica valor, km e botões). */

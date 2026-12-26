@@ -23,7 +23,7 @@ object AvisoNotificacao {
                 .apply { setShowBadge(false) }
         )
         val selo = when (a.veredito) { Veredito.BOA -> "🟢 BOA"; Veredito.MEDIA -> "🟡 MÉDIA"; Veredito.RUIM -> "🔴 RUIM" }
-        val nomeApp = if (app == "99") "99" else "Uber"
+        val nomeApp = when (app) { "99" -> "99"; "ifood" -> "iFood"; else -> "Uber" }
         val titulo = "$selo · $nomeApp · R$ %.2f · R$ %.2f/km".format(o.valor, a.porKm)
         val reg = regiao.firstOrNull()?.let { r ->
             "📍 ${if (r.onde == "destino") "Destino" else "Embarque"}: ${r.bairro} · ${if (r.tipo == "evitar") "região que você evita" else "região preferida"}\n"

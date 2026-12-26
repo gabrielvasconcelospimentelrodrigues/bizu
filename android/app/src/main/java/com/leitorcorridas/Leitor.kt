@@ -427,6 +427,31 @@ class Leitor(private val ctx: Context, tipoJanela: Int, private val porImagem: F
         aguardarDecisao(momento, pacote, assinatura)
     }
 
+    // ===== Entregas (iFood) =====
+    /** Oferta de entrega lida na tela: mesma nota, cartão, som e histórico das corridas. Só lê e avisa. */
+    fun processarEntrega(app: String, texto: String) {
+        if (destruido || !texto.contains("R$")) return
+        runCatching {
+            Presenca.manter(ctx)
+            if (ultimoTextoLog[app] != texto) { ultimoTextoLog[app] = texto; Diagnostico.log(ctx, "[$app] $texto") }
+            val c = Prefs.carregar(ctx)
+            if (!Entrega.appLigado(c, app) || Pausa.ativa(ctx)) return
+            val o = EntregaParser.parse(texto) ?: return
+            val assinatura = "$app-${o.valor}-${Math.round(o.kmTotal * 2)}-${o.pedidos}"
+            val agora = System.currentTimeMillis()
+            avisadas.entries.removeAll { agora - it.value > REPETIDA_MS }
+            if (assinatura in avisadas) return
+            avisadas[assinatura] = agora
+            val (oferta, a) = Entrega.paraCartao(o, c)
+            val mostrar = when (c.cartaoFiltro) { "boas" -> a.veredito == Veredito.BOA; "boasMedias" -> a.veredito != Veredito.RUIM; else -> true }
+            if (mostrar) { avisarComSom(oferta, a, c); overlay.mostrar(oferta, a, app, c) }
+            Diagnostico.log(ctx, "-> [$app] $o => ${a.veredito}" + (if (mostrar) "" else " (filtrada)") + " ${a.motivos}")
+            val momento = Historico.registrar(ctx, oferta, a, app)
+            if (c.capturaAutomatica) porImagem.tirarPrint { if (!destruido) Capturas.salvar(ctx, momento, it) }
+            if (mostrar && c.avisoNotificacao) AvisoNotificacao.mostrar(ctx, oferta, a, app)
+        }.onFailure { Diagnostico.log(ctx, "ERRO ao processar entrega [$app]: $it | $texto") }
+    }
+
     /**
      * Print da oferta para o histórico. No 99 usa o print de onde a oferta acabou de ser lida;
      * na Uber tira um agora (o cartão já está na tela, mas fica no topo, longe dos dados da oferta).

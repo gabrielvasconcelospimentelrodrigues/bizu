@@ -177,3 +177,6 @@
 .ap-res.media { background:color-mix(in srgb, var(--amarelo, #FFB020) 16%, transparent); } .ap-res.media b { color:var(--amarelo, #FFB020); }
 .ap-res.ruim { background:color-mix(in srgb, var(--vermelho, #FF4D5E) 16%, transparent); } .ap-res.ruim b { color:var(--vermelho, #FF4D5E); }
 #apTipico { align-self:flex-start; font-size:13px; padding:0; }
+
+.selo-app.ifood { background:#EA1D2C; color:#fff; }
+.ops.dois .op.app { min-height:84px; padding-left:6px; padding-right:6px; } .ops.dois .op.app .selo-app { padding:7px 10px; font-size:16px; } .ops.dois .op.app .op-ok { position:absolute; top:8px; right:8px; } .ops.dois .op.app { position:relative; }

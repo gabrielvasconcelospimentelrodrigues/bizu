@@ -1131,7 +1131,7 @@ function renderInicio() {
 
   // Corridas: última oferta e melhor do dia (toque na última mostra o print, se tiver)
   const pil = v => v ? `<span class="pilula ${v}">${ROTULO[v]}</span>` : "";
-  const appC = app => `<span class="app-c">${app === "99" ? "99" : "Uber"}</span>`;
+  const appC = app => `<span class="app-c">${app === "99" ? "99" : app === "ifood" ? "iFood" : "Uber"}</span>`;
   const ultima = ofertas[ofertas.length - 1] || historico.filter(x => x.app !== "manual").pop();
   if (ultima) {
     const lu = ultima.valor - ultima.km * custoKm(c), temPrint = capturas().has(String(ultima.ts));

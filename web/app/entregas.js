@@ -5,7 +5,7 @@
   const APPS_C = [["uber", "Uber"], ["99", "99"], ["indrive", "inDrive"], ["cabify", "Cabify"], ["ubermoto", "Uber Moto"], ["99moto", "99 Moto"]];
   const APPS_E = [["ifood", "iFood"], ["rappi", "Rappi"], ["keeta", "Keeta"], ["lalamove", "Lalamove"], ["uberflash", "Uber Flash"], ["99entrega", "99 Entrega"],
     ["loggi", "Loggi"], ["borzo", "Borzo"], ["mercadolivre", "Mercado Livre"], ["shopee", "Shopee"], ["amazon", "Amazon Flex"]];
-  const LE = ["uber", "99"];   // apps que o Bizu já lê
+  const LE = ["uber", "99", "ifood"];   // apps que o Bizu já lê (iFood: no Android)
   const ENTREGA = { valorMin: 7, kmRuim: 1.5, kmBom: 2.5, horaBom: 25, maxKmColeta: 3, maxKmTotal: 12, maxPedidos: 2 };
   /** Ponto de partida de cada veículo (o entregador ajusta depois). Bicicleta: rotas curtas, ganha no R$/km;
    *  carro: aceita ir mais longe; utilitário e caminhão: frete (Lalamove e afins), poucas paradas e valor maior.
@@ -62,7 +62,7 @@
   function desenhar() {
     const outro = apps().find(x => x.startsWith("outro:"));
     el.querySelector(".fv-corpo").innerHTML = `
-      <p class="fv-sub">Hoje o Bizu lê as ofertas da <b>Uber</b> e da <b>99</b>. Os outros apps entram aos poucos: marque onde você trabalha e deixe as entregas configuradas, que já vale quando a leitura chegar.</p>
+      <p class="fv-sub">Hoje o Bizu lê as ofertas da <b>Uber</b>, da <b>99</b> e do <b>iFood</b> (no Android). Os outros apps entram aos poucos: marque onde você trabalha e deixe as entregas configuradas, que já vale quando a leitura chegar.</p>
       <div class="fv-novo"><h3>Corrida</h3>${chips(APPS_C)}</div>
       <div class="fv-novo"><h3>Entrega e frete</h3>${chips(APPS_E)}
         <label for="apOutro">Outro app <small>(opcional)</small></label><input id="apOutro" maxlength="40" placeholder="Qual?" value="${esc(outro ? outro.slice(6) : "")}"></div>

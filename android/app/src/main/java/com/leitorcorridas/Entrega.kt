@@ -69,6 +69,25 @@ object Entrega {
         return AvaliacaoEntrega(v, lucro, porKm, porHora, custo, m)
     }
 
+    /** Liga a leitura de um app de entrega: marcado em "Meus apps" (quem nunca marcou nada também lê, para testar). */
+    fun appLigado(c: Criterios, app: String): Boolean {
+        val a = runCatching { JSONObject(c.resto).optJSONArray("appsTrabalho") }.getOrNull() ?: return true
+        return (0 until a.length()).any { a.optString(it) == app }
+    }
+
+    /** Converte para o mesmo cartão das corridas (coleta no lugar do embarque; pedidos a mais viram "paradas"). */
+    fun paraCartao(o: OfertaEntrega, c: Criterios): Pair<RideOffer, Avaliacao> {
+        val e = criterios(c); val a = avaliar(o, c)
+        val oferta = RideOffer(valor = o.valor, kmBusca = o.kmColeta, minBusca = 0, kmViagem = (o.kmTotal - o.kmColeta).coerceAtLeast(0.0),
+            minViagem = o.minutos, paradas = (o.pedidos - 1).coerceAtLeast(0), categoria = null)
+        val pct = if (o.valor > 0) a.lucro / o.valor else 0.0
+        val corKm = RideEvaluator.faixa(a.porKm, e.kmRuim, e.kmBom)
+        val corHora = a.porHora?.let { RideEvaluator.faixa(it, e.horaBom * 0.6, e.horaBom) } ?: a.veredito
+        val corLucro = if (a.lucro <= 0) Veredito.RUIM else RideEvaluator.faixa(pct, Criterios.LUCRO_PCT_RUIM, Criterios.LUCRO_PCT_BOM)
+        return oferta to Avaliacao(a.veredito, a.porKm, a.porHora ?: 0.0, a.lucro, a.motivos,
+            lucroPorHora = if (o.minutos > 0) a.lucro / o.minutos * 60 else 0.0, lucroPct = pct, corKm = corKm, corHora = corHora, corLucro = corLucro)
+    }
+
     private fun brl(v: Double) = "R$ " + String.format(java.util.Locale("pt", "BR"), "%.2f", v)
     private fun km1(v: Double) = String.format(java.util.Locale("pt", "BR"), "%.1f", v)
 }

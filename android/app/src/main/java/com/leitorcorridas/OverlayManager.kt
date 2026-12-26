@@ -433,6 +433,7 @@ class OverlayManager(private val ctx: Context, private val tipoJanela: Int) {
         val (fundo, frente, nome) = when (app) {
             "99" -> Triple(Color.parseColor("#FFD400"), Color.BLACK, "99")
             "uber" -> Triple(Color.BLACK, Color.WHITE, "Uber")
+            "ifood" -> Triple(Color.parseColor("#EA1D2C"), Color.WHITE, "iFood")
             else -> Triple(ROXO, Color.WHITE, "R$")
         }
         text = nome; setTextColor(frente); typeface = Typeface.DEFAULT_BOLD
