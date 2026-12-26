@@ -3,13 +3,13 @@
  * a lista completa fica em crit.frota = { ativo, lista: [{ id, nome, campos }] }. Trocar de veículo copia os campos. */
 (() => {
   const VCAMPOS = ["veiculo", "tipoVeiculo", "combustivel", "precoCombustivel", "precoLitro", "consumoKmL", "manutencaoPorKm", "custosFixos", "fixosPeriodo",
-    "depreciacaoPorKm", "precoCasa", "precoPosto", "pctCasa", "carro"];
+    "depreciacaoPorKm", "precoCasa", "precoPosto", "pctCasa", "carro", "entrega"];
   const TIPOS = { carro: "Carro", moto: "Moto", utilitario: "Utilitário", caminhao: "Caminhão", bicicleta: "Bicicleta" };
   const copia = o => JSON.parse(JSON.stringify(o == null ? null : o));
   /** Tipo (carro | moto | utilitario | caminhao | bicicleta); antigos só tinham veiculo = carro | eletrico | moto | bicicleta. */
   const tipoDe = c => c.tipoVeiculo || (c.veiculo === "moto" ? "moto" : c.veiculo === "bicicleta" ? "bicicleta" : "carro");
   /** O que o Android/iPhone entendem: eletrico | moto | bicicleta | carro (utilitário e caminhão contam como carro). */
-  const veiculoNativo = (tipo, el) => el ? "eletrico" : tipo === "moto" ? "moto" : tipo === "bicicleta" ? "bicicleta" : "carro";
+  const veiculoNativo = (tipo, el) => tipo === "bicicleta" ? "bicicleta" : el ? "eletrico" : tipo === "moto" ? "moto" : "carro";   // bike elétrica: energia quase de graça, conta como bicicleta
   const nomePadrao = c => TIPOS[tipoDe(c)] + (c.veiculo === "eletrico" ? " elétrico" : "");
   const pegar = c => { const o = {}; VCAMPOS.forEach(k => { if (c[k] !== undefined) o[k] = copia(c[k]); }); o.tipoVeiculo = tipoDe(c); return o; };
   let seq = 0; const novoId = () => "v" + Date.now().toString(36) + (seq++);
@@ -31,7 +31,9 @@
   function adicionar(nome, tipo, el, c = crit, campos) {
     const f = frota(c), base = campos ? copia(campos) : pegar(c);
     base.tipoVeiculo = tipo; base.veiculo = veiculoNativo(tipo, el);
-    if (!campos) { base.carro = {}; base.depreciacaoPorKm = 0; base.consumoKmL = consumoTipico(tipo, el, base.combustivel); }
+    if (!campos) { base.carro = {}; base.depreciacaoPorKm = 0; base.consumoKmL = consumoTipico(tipo, el, base.combustivel);
+      if (window.Entregas) base.entrega = Entregas.padrao(tipo);
+      if (tipo === "bicicleta") { base.manutencaoPorKm = 0.05; base.custosFixos = 0; } }
     const id = novoId(); f.lista.push({ id, nome: (nome || "").trim().slice(0, 30) || TIPOS[tipo] + (el ? " elétrico" : ""), campos: base }); return id;
   }
   function remover(id, c = crit) {

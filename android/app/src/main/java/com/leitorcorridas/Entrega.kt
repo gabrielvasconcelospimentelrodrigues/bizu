@@ -1,0 +1,74 @@
+package com.leitorcorridas
+
+import org.json.JSONObject
+
+/** Uma oferta de entrega (iFood e afins). [kmTotal] = rota inteira, já com a ida até a coleta. [minutos] = 0 se o app não mostra. */
+data class OfertaEntrega(
+    val valor: Double,
+    val kmTotal: Double,
+    val kmColeta: Double = 0.0,
+    val minutos: Int = 0,
+    val pedidos: Int = 1,
+)
+
+/** O que vale a pena numa entrega (Ajustes > Meus apps e entregas). Cada veículo tem o seu. */
+data class CriteriosEntrega(
+    val valorMin: Double, val kmRuim: Double, val kmBom: Double, val horaBom: Double,
+    val maxKmColeta: Double, val maxKmTotal: Double, val maxPedidos: Int,
+)
+
+data class AvaliacaoEntrega(
+    val veredito: Veredito, val lucro: Double, val porKm: Double, val porHora: Double?, val custo: Double, val motivos: List<String>,
+)
+
+/**
+ * Nota das entregas, igual às corridas: verde, amarelo ou vermelho. Só avalia: nunca aceita nem recusa nada.
+ * Mesma regra e mesmos valores típicos do web/app/entregas.js (mudou lá, muda aqui).
+ */
+object Entrega {
+    /** Ponto de partida por veículo: bike roda pouco e ganha no R$/km; utilitário e caminhão fazem frete. */
+    val TIPICO = mapOf(
+        "moto" to CriteriosEntrega(7.0, 1.5, 2.5, 25.0, 4.0, 15.0, 2),
+        "bicicleta" to CriteriosEntrega(6.0, 1.8, 3.0, 18.0, 2.0, 6.0, 2),
+        "carro" to CriteriosEntrega(9.0, 1.4, 2.2, 28.0, 5.0, 20.0, 3),
+        "utilitario" to CriteriosEntrega(25.0, 2.0, 3.0, 35.0, 8.0, 60.0, 1),
+        "caminhao" to CriteriosEntrega(60.0, 3.0, 4.5, 45.0, 15.0, 150.0, 1),
+    )
+
+    fun tipo(c: Criterios) = c.tipoVeiculo.ifBlank { if (c.veiculo == "moto" || c.veiculo == "bicicleta") c.veiculo else "carro" }
+
+    /** Valores salvos pelo app (dentro do JSON completo dos critérios) por cima dos típicos do veículo. */
+    fun criterios(c: Criterios): CriteriosEntrega {
+        val p = TIPICO[tipo(c)] ?: TIPICO.getValue("carro")
+        val e = runCatching { JSONObject(c.resto).optJSONObject("entrega") }.getOrNull() ?: return p
+        fun d(k: String, v: Double) = e.optDouble(k, v).takeIf { !it.isNaN() } ?: v
+        return CriteriosEntrega(d("valorMin", p.valorMin), d("kmRuim", p.kmRuim), d("kmBom", p.kmBom), d("horaBom", p.horaBom),
+            d("maxKmColeta", p.maxKmColeta), d("maxKmTotal", p.maxKmTotal), e.optInt("maxPedidos", p.maxPedidos))
+    }
+
+    fun avaliar(o: OfertaEntrega, c: Criterios): AvaliacaoEntrega {
+        val e = criterios(c)
+        val km = o.kmTotal.coerceAtLeast(0.1)
+        val custo = c.custoPorKm * km
+        val lucro = o.valor - custo
+        val porKm = o.valor / km
+        val porHora = if (o.minutos > 0) o.valor / o.minutos * 60 else null
+        val m = mutableListOf<String>()
+        if (o.valor < e.valorMin) m += "abaixo do mínimo de ${brl(e.valorMin)}"
+        if (o.kmColeta > e.maxKmColeta) m += "coleta longe (${km1(o.kmColeta)} km)"
+        if (km > e.maxKmTotal) m += "rota longa (${km1(km)} km)"
+        if (o.pedidos > e.maxPedidos) m += "${o.pedidos} pedidos juntos"
+        if (lucro <= 0) m += "dá prejuízo"
+        if (porKm < e.kmRuim) m += "só ${brl(porKm)}/km"
+        if (porHora != null && porHora < e.horaBom * 0.6) m += "só ${brl(porHora)}/hora"
+        val v = when {
+            m.isNotEmpty() -> Veredito.RUIM
+            porKm >= e.kmBom && (porHora == null || porHora >= e.horaBom) -> Veredito.BOA
+            else -> Veredito.MEDIA
+        }
+        return AvaliacaoEntrega(v, lucro, porKm, porHora, custo, m)
+    }
+
+    private fun brl(v: Double) = "R$ " + String.format(java.util.Locale("pt", "BR"), "%.2f", v)
+    private fun km1(v: Double) = String.format(java.util.Locale("pt", "BR"), "%.1f", v)
+}

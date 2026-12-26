@@ -170,3 +170,10 @@
 #avisoVersao { position:fixed; left:12px; right:12px; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:60; display:flex; align-items:center; justify-content:space-between; gap:12px;
   padding:12px 12px 12px 16px; border-radius:16px; background:var(--card); color:var(--txt); border:1.5px solid var(--roxo); box-shadow:0 14px 34px rgba(0,0,0,.35); font-weight:700; animation:cq-abre .3s both; }
 #avisoVersao button { font:inherit; font-weight:800; border:0; border-radius:12px; padding:10px 16px; min-height:44px; background:var(--limao, #B6FF2E); color:#0B0B10; }
+/* Teste uma entrega (Meus apps e entregas) */
+.ap-res { margin-top:12px; border-radius:16px; padding:12px 14px; display:flex; flex-direction:column; gap:3px; background:var(--card2, rgba(255,255,255,.05)); }
+.ap-res b { font-size:18px; letter-spacing:.5px; } .ap-res span { font-weight:700; font-size:14px; } .ap-res small { color:var(--sub); font-size:12.5px; }
+.ap-res.boa { background:color-mix(in srgb, var(--verde, #B6FF2E) 16%, transparent); } .ap-res.boa b { color:var(--verde, #B6FF2E); }
+.ap-res.media { background:color-mix(in srgb, var(--amarelo, #FFB020) 16%, transparent); } .ap-res.media b { color:var(--amarelo, #FFB020); }
+.ap-res.ruim { background:color-mix(in srgb, var(--vermelho, #FF4D5E) 16%, transparent); } .ap-res.ruim b { color:var(--vermelho, #FF4D5E); }
+#apTipico { align-self:flex-start; font-size:13px; padding:0; }
