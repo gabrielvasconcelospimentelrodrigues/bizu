@@ -469,3 +469,32 @@ O app mostra o lucro de cada corrida antes de aceitar. Depois do teste, R$ 14,90
 Ative: LINK
 O Bizu é independente e não tem ligação com a Uber ou o 99.
 ```
+
+## Entregas no iFood (dez/2026)
+
+Imagem: `design/loja/tela_s11.png` (1080×1920, serve para story e reel). No iPhone o Bizu ainda não lê o iFood: deixe claro que a leitura é no Android.
+
+### Post · Entregador também tem Bizu
+
+Legenda:
+```
+Entregador de moto, bike ou carro: agora o Bizu lê as ofertas do iFood 🛵
+Chegou a oferta, ele mostra na hora se a rota compensa: verde, amarelo ou vermelho. Conta o valor, os km da rota inteira, a distância até a coleta e quantos pedidos vêm juntos.
+Cada veículo tem os seus valores: a bike não é avaliada igual à moto.
+No Android. Teste 7 dias grátis. Link na bio.
+Valores ilustrativos. O Bizu é independente e não tem ligação com o iFood.
+#entregador #ifoodentregador #motoboy #bikeentregador #entregadordeapp #lucro #bizu
+```
+
+### Reel · Rota que compensa (voz própria clonada, ~20 s)
+
+Roteiro: "Entregador, essa é pra você. / Chegou oferta do iFood, o Bizu já faz a conta. / Rota inteira, distância até a coleta, pedidos juntos. / Verde vale, vermelho é melhor passar. / Bizu no Android. Teste sete dias grátis. Link na bio."
+
+Legenda:
+```
+Doze e quarenta por quatro quilômetros de bike? O Bizu diz se vale 🚦
+Ele lê a oferta do iFood e mostra o veredito na hora. Você decide: o Bizu só avisa, nunca aceita nem recusa por você.
+No Android. Teste 7 dias grátis. Link na bio.
+Valores ilustrativos. O Bizu é independente e não tem ligação com o iFood.
+#entregador #ifoodentregador #motoboy #entregadordeapp #bizu
+```
