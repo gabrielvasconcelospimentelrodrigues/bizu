@@ -190,7 +190,7 @@
     },
     cancelar() {
       return `<div class="tela oferta-n">${fotoTopo("cancelar", "minha")}<div class="corpo"><h1>Quer mesmo cancelar?</h1><p class="sub">Você continua com acesso até ${fmt(ler().fim)}. Depois disso, deixa de ter:</p>
-        <ul class="perde"><li>O cartão do semáforo na Uber e no 99</li><li>O lucro de cada corrida</li><li>Os avisos por voz e som</li></ul>
+        <ul class="perde"><li>O cartão do semáforo nos apps de corrida e entrega</li><li>O lucro de cada corrida</li><li>Os avisos por voz e som</li></ul>
         <button class="cta" data-a="minha" style="margin-top:auto">Manter minha assinatura</button><button class="perigo" data-a="cancelar-ok">Cancelar assinatura</button></div></div>`;
     },
     recibos() {

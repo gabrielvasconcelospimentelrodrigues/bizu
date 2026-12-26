@@ -280,7 +280,7 @@ function empilharDeNovo() { if (pilha.length) history.pushState({ n: pilha.lengt
 
 // ===== Cartão de corrida (calculadora e histórico) =====
 function selo(app) {
-  const s = { uber: ["uber", "Uber"], "99": ["n99", "99"] }[app] || ["manual", "R$"];
+  const s = { uber: ["uber", "Uber"], "99": ["n99", "99"], ifood: ["ifood", "iFood"] }[app] || ["manual", "R$"];
   return `<div class="selo ${s[0]}">${s[1]}</div>`;
 }
 // ===== Cartão da corrida (igual ao OverlayManager.kt; textos e contas iguais ao BizuDiz.kt) =====
@@ -751,6 +751,7 @@ function carregarCriterios() {
   crit.tipoVeiculo = Veiculos.tipoDe(crit);
   CAMPOS_NUM.forEach(k => $(k).value = String(Math.round((+crit[k] || 0) * 100) / 100).replace(".", ","));
   CAMPOS_BOOL.forEach(k => $(k).checked = crit[k] !== false);
+  if ($("appIfood")) $("appIfood").checked = Entregas.apps(crit).includes("ifood");
   $("metaNome").value = crit.metaNome || "";
   if (!crit.tarifasManuais || typeof crit.tarifasManuais !== "object") crit.tarifasManuais = {};
   marcarChips(); renderMetaProg();
@@ -1067,7 +1068,7 @@ function cartaoHist(x, comPrint) {
   const print = comPrint.has(String(x.ts)) ? `<button class="print" data-ts="${x.ts}" aria-label="Ver o print desta oferta">${ico("camera")} print</button>` : "";
   return `<div class="oferta ${x.veredito || ""}">
     ${selo(x.app)}
-    <div class="meio"><b>${brl(x.valor)}</b>${x.oferta && Math.abs(x.oferta - x.valor) >= 0.01 ? `<small>oferta ${brl(x.oferta)} · a Uber pagou ${brl(x.valor)}</small>` : ""}<small>${x.categoria ? escH(x.categoria) + " · " : ""}${dec(x.km, 1)} km · ${x.min} min · ${brl(porKm)}/km</small><small>${quando}</small></div>
+    <div class="meio"><b>${brl(x.valor)}</b>${x.oferta && Math.abs(x.oferta - x.valor) >= 0.01 ? `<small>oferta ${brl(x.oferta)} · a Uber pagou ${brl(x.valor)}</small>` : ""}<small>${x.categoria ? escH(x.categoria) + " · " : ""}${dec(x.km, 1)} km${x.min ? ` · ${x.min} min` : ""} · ${brl(porKm)}/km</small><small>${quando}</small></div>
     <div class="fim">${x.veredito ? `<span class="pilula ${x.veredito}">${ROTULO[x.veredito]}</span>` : ""}${chipStatus(x)}${print}</div>
   </div>`;
 }
@@ -1131,14 +1132,14 @@ function renderInicio() {
 
   // Corridas: última oferta e melhor do dia (toque na última mostra o print, se tiver)
   const pil = v => v ? `<span class="pilula ${v}">${ROTULO[v]}</span>` : "";
-  const appC = app => `<span class="app-c">${app === "99" ? "99" : app === "ifood" ? "iFood" : "Uber"}</span>`;
+  const appC = app => `<span class="app-c${app === "ifood" ? " ifood" : ""}">${app === "99" ? "99" : app === "ifood" ? "iFood" : "Uber"}</span>`;
   const ultima = ofertas[ofertas.length - 1] || historico.filter(x => x.app !== "manual").pop();
   if (ultima) {
     const lu = ultima.valor - ultima.km * custoKm(c), temPrint = capturas().has(String(ultima.ts));
     const tag = temPrint ? "button" : "div";
     $("ultimaOferta").innerHTML = `<div class="co-cab"><span>Última oferta · ${haQuanto(ultima.ts)}</span>${pil(ultima.veredito)}</div>
       <${tag} class="co-linha${temPrint ? " print" : ""}" ${temPrint ? `type="button" data-ts="${ultima.ts}" aria-label="Ver o print da última oferta"` : ""}>
-      ${appC(ultima.app)}<span class="meio"><b>${brl(ultima.valor)}</b><small>${dec(ultima.km, 1)} km · ${ultima.min} min${temPrint ? " · ver print" : ""}</small></span>
+      ${appC(ultima.app)}<span class="meio"><b>${brl(ultima.valor)}</b><small>${dec(ultima.km, 1)} km${ultima.min ? ` · ${ultima.min} min` : ""}${temPrint ? " · ver print" : ""}</small></span>
       <span class="fim"><small>Lucro</small><b class="nw">${menos(lu)}</b></span></${tag}>`;
   } else $("ultimaOferta").innerHTML = "";
 
@@ -1185,16 +1186,16 @@ function renderInicio() {
       <p class="graf-leg">Média de ${r0(media)} por dia${dias[melhorDia].v > 0 ? ` · melhor dia: ${dias[melhorDia].rot}` : ""}</p>`
     : `<p class="desc">Quando você aceitar corridas, o lucro de cada dia aparece aqui.</p>`) + `</div>`;
 
-  // Uber e 99 hoje
-  const apps = [["uber", c.appUber], ["99", c.app99]].filter(([, on]) => on).map(([app]) => {
+  // Por app hoje (iFood entra quando tem oferta dele)
+  const apps = [["uber", c.appUber], ["99", c.app99], ["ifood", ofertas.some(x => x.app === "ifood")]].filter(([, on]) => on).map(([app]) => {
     const of = ofertas.filter(x => x.app === app), ac = of.filter(x => x.status === "aceita"), b = ac.length ? ac : of;
     const km = soma(b, "km");
     return { app, of: of.length, ac: ac.length, porKm: km ? soma(b, "valor") / km : 0 };
   });
-  const ambos = apps.length === 2 && apps.every(a => a.porKm > 0) && apps[0].porKm !== apps[1].porKm;
+  const ambos = apps.length >= 2 && apps.every(a => a.porKm > 0) && new Set(apps.map(a => a.porKm)).size === apps.length;
   const lider = ambos ? apps.reduce((m, a) => a.porKm > m.porKm ? a : m).app : null;
   $("porApp").hidden = !ofertas.length;
-  $("porApp").innerHTML = `<div class="sec-cab"><h2>Uber e 99 ${diasAtras === 1 ? "ontem" : diasAtras ? "no dia" : "hoje"}</h2><span>barra = aceitas</span></div><div class="card">` + apps.map(a => `
+  $("porApp").innerHTML = `<div class="sec-cab"><h2>${apps.map(a => ({ uber: "Uber", "99": "99", ifood: "iFood" })[a.app]).join(apps.length > 2 ? ", " : " e ").replace(/, ([^,]*)$/, " e $1")} ${diasAtras === 1 ? "ontem" : diasAtras ? "no dia" : "hoje"}</h2><span>barra = aceitas</span></div><div class="card">` + apps.map(a => `
     <div class="app-l">${appC(a.app)}<span class="info">${a.of} ${a.of === 1 ? "oferta" : "ofertas"} · ${a.ac} ${a.ac === 1 ? "aceita" : "aceitas"}${a.app === lider ? " · <b>rende mais</b>" : ""}</span>
       <b>${a.porKm ? brl(a.porKm) : "—"}<small>/km</small></b></div>
     <div class="barra-app"><i style="width:${a.of ? a.ac / a.of * 100 : 0}%"></i></div>`).join("") + `</div>`;
@@ -1239,11 +1240,11 @@ function renderConexao() {
   $("soLeInicio").hidden = false; $("checkHome").innerHTML = "";
   if (!Android) {
     el.innerHTML = `<div class="hero web"><span class="eyebrow">Modo calculadora</span><h2>O palpite certo antes de aceitar</h2>
-      <p>Calcule em segundos se a chamada dá lucro ou é furada. No navegador o app não lê as ofertas: para ler a Uber e o 99 sozinho, use o app Android.</p></div>`;
+      <p>Calcule em segundos se a chamada dá lucro ou é furada. No navegador o app não lê as ofertas: para ler a Uber, o 99 e o iFood sozinho, use o app Android.</p></div>`;
     return;
   }
   const estado = Android.estadoServico(), pausado = estado === "on" && Android.pausado && Android.pausado();
-  const apps = [["Uber", crit.appUber], ["99", crit.app99]].filter(([, on]) => on).map(([a]) => a).join(" e ");
+  const apps = [["Uber", crit.appUber], ["99", crit.app99], ["iFood", !IOS && Entregas.apps().includes("ifood")]].filter(([, on]) => on).map(([a]) => a).join(", ").replace(/, ([^,]*)$/, " e $1");
   const icPausa = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.2" height="14" rx="1"/><rect x="13.8" y="5" width="3.2" height="14" rx="1"/></svg>';
   const icPlay = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
   if (estado === "on") {
@@ -1259,7 +1260,7 @@ function renderConexao() {
     const travado = estado === "travado";
     el.innerHTML = `<div class="hero escuro"><span class="eyebrow">${travado ? "A leitura travou" : "Preciso da sua ajuda"}</span>
       <h2>${travado ? "Levei um susto! Me religa?" : "Estou dormindo. Ligue a leitura!"}</h2>
-      <p>${travado ? "Isso acontece às vezes depois de atualizar. Desligue e ligue o Bizu em Acessibilidade." : IOS ? "Toque em Ligar leitura e depois em Iniciar transmissão. Sem ela eu não vejo as ofertas da Uber e do 99." : "Sem ela eu não vejo as ofertas da Uber e do 99."}</p>
+      <p>${travado ? "Isso acontece às vezes depois de atualizar. Desligue e ligue o Bizu em Acessibilidade." : IOS ? "Toque em Ligar leitura e depois em Iniciar transmissão. Sem ela eu não vejo as ofertas da Uber e do 99." : "Sem ela eu não vejo as ofertas da Uber, do 99 e do iFood."}</p>
       <div class="hero-acoes"><button class="acao" id="btnLigar">${travado ? "Religar leitura" : "Ligar leitura"}</button></div></div>`;
     $("btnLigar").onclick = () => mostrarGuia(travado);
     renderCheckHome();
@@ -1301,7 +1302,7 @@ $("visorFechar").onclick = () => { $("visor").hidden = true; $("visorImg").src =
 
 // Planilha (CSV com ";" e vírgula decimal: abre direto no Excel em português)
 $("btnExportar").onclick = () => {
-  const nomes = { uber: "Uber", "99": "99", manual: "Calculadora" };
+  const nomes = { uber: "Uber", "99": "99", ifood: "iFood", manual: "Calculadora" };
   const linhas = [["Data", "Hora", "App", "Valor (R$)", "Km", "Minutos", "R$/km", "R$/hora", "Avaliação"].join(";")];
   Store.getHistorico().forEach(x => {
     const d = new Date(x.ts);
@@ -1425,7 +1426,7 @@ function passosSetup() {
     { id: "bateria", titulo: "Bateria sem restrição", dica: "Na lista, escolha Todos os apps → Bizu → Não otimizar",
       ok: () => Android.bateriaLiberada(), abrir: () => Android.liberarBateria() },
   ];
-  if (porGravacao()) p.splice(1, 0, { id: "sobrepor", titulo: "Cartão por cima da Uber e da 99", dica: "Ligar \"Permitir sobreposição a outros apps\"",
+  if (porGravacao()) p.splice(1, 0, { id: "sobrepor", titulo: "Cartão por cima dos apps", dica: "Ligar \"Permitir sobreposição a outros apps\"",
     ok: () => Android.podeSobrepor(), abrir: () => Android.abrirSobreposicao() });
   p.push({ id: "custos", titulo: "Seus custos e veículos", dica: "Perguntas rápidas para o lucro sair certo",
     ok: () => !!feitos.custos, abrir: () => abrirConfig() });
@@ -1530,6 +1531,12 @@ if (!Android && "serviceWorker" in navigator && location.protocol === "https:") 
     d.querySelector("button").onclick = () => location.reload();
     document.body.appendChild(d);
   });
+}
+
+// iFood (só no Android): liga e desliga junto com "Meus apps e entregas"
+if ($("appIfood")) {
+  if (IOS) $("appIfood").closest("label").hidden = true;
+  $("appIfood").onchange = () => { const a = Entregas.apps(crit).filter(x => x !== "ifood"); crit.appsTrabalho = $("appIfood").checked ? [...a, "ifood"] : a; Store.setCriterios(crit); mudou(true); };
 }
 
 // Android 8 a 10: a leitura do 99 e os prints precisam da captura de tela do Android 11+

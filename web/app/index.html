@@ -90,7 +90,7 @@
   .corrida { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:10px; overflow:hidden; }
   .corrida .topo { display:flex; align-items:center; gap:10px; }
   .selo { width:40px; height:40px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px; flex:none; }
-  .selo.uber { background:#000; color:#fff; font-size:11px; } .selo.n99 { background:#FFD400; color:#000; } .selo.manual { background:var(--roxo); color:#fff; }
+  .selo.uber { background:#000; color:#fff; font-size:11px; } .selo.n99 { background:#FFD400; color:#000; } .selo.ifood { background:#EA1D2C; color:#fff; font-size:11px; } .selo.manual { background:var(--roxo); color:#fff; }
   .corrida .quando { color:var(--sub); font-size:13px; }
   .corrida .linha1 { display:flex; justify-content:space-between; align-items:flex-end; margin-top:10px; }
   .corrida .valor { font-size:24px; font-weight:800; }
@@ -297,8 +297,9 @@
       <h3>Apps que o Bizu lê</h3>
       <label class="sw"><span><b>Uber</b><small>Lê as ofertas e mostra o cartão</small></span><input type="checkbox" id="appUber"></label>
       <label class="sw"><span><b>99</b><small>Lê as ofertas e mostra o cartão</small></span><input type="checkbox" id="app99"></label>
+      <label class="sw so-android"><span><b>iFood</b><small>Lê as entregas e mostra o cartão</small></span><input type="checkbox" id="appIfood"></label>
       <div class="embreve">
-        <span>inDrive</span><span>Uber Eats</span><span>99Food</span><span>iFood</span><span>Keeta</span><span>Urbano Norte</span>
+        <span>inDrive</span><span>Uber Eats</span><span>99Food</span><span>Rappi</span><span>Keeta</span><span>Lalamove</span>
       </div>
       <p class="desc"><span class="breve">Em breve</span> Entram assim que a leitura deles for calibrada.</p>
     </div>
@@ -430,7 +431,7 @@
     <div class="card">
       <h3>Tamanho</h3>
       <div class="icones seg" data-campo="tamanhoCartao" style="margin-top:0"><button data-v="compacto">Compacto</button><button data-v="completo">Completo</button></div>
-      <p class="desc" style="margin-top:8px">O compacto mostra só o veredito, o valor e o lucro, pra não cobrir os botões de aceitar da Uber e do 99.</p>
+      <p class="desc" style="margin-top:8px">O compacto mostra só o veredito, o valor e o lucro, pra não cobrir os botões de aceitar dos apps.</p>
     </div>
     <div class="card">
       <h3>O que mostrar</h3>
@@ -587,7 +588,7 @@
     </div>
     <div class="card" id="cardDiag">
       <h3>Diagnóstico</h3>
-      <p class="desc">O app anota o que leu nas telas da Uber e do 99, só neste celular. Se algo sair errado, envie o arquivo para quem cuida do app ajustar a leitura.</p>
+      <p class="desc">O app anota o que leu nas telas da Uber, do 99 e do iFood, só neste celular. Se algo sair errado, envie o arquivo para quem cuida do app ajustar a leitura.</p>
       <div class="grid2" style="margin-top:12px">
         <button id="btnDiagEnviar" class="btn" style="margin:0">Enviar</button>
         <button id="btnDiagLimpar" class="btn contorno" style="margin:0">Apagar</button>
@@ -730,7 +731,7 @@
     <p class="desc" id="guiaDesc">Assim que ligar, o app volta sozinho para cá.</p>
     <div class="divulga" id="guiaDivulga">
       <b>O que o Bizu lê com a acessibilidade</b>
-      <p>O Bizu usa o serviço de acessibilidade do Android <b>só para ler a tela das ofertas da Uber e da 99</b>: valor, distância, tempo, endereços de embarque e destino, nota do passageiro e o resultado da viagem.</p>
+      <p>O Bizu usa o serviço de acessibilidade do Android <b>só para ler a tela das ofertas da Uber, da 99 e do iFood</b>: valor, distância, tempo, endereços de embarque e destino, nota do passageiro e o resultado da viagem.</p>
       <p>Com isso ele calcula se a corrida compensa, mostra o cartão e guarda o seu histórico <b>no seu celular</b>. Ele <b>não toca em nada</b>: não aceita nem recusa corridas, não lê outros apps, mensagens ou senhas, e não vende nem compartilha esses dados.</p>
       <p>Para mostrar o mapa e os bairros, os endereços das ofertas são consultados no OpenStreetMap, sem o seu nome nem dados da sua conta. Você pode desligar a leitura quando quiser em Acessibilidade.</p>
     </div>

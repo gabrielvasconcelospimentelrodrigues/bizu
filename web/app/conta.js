@@ -619,7 +619,7 @@
   Object.assign(acoes, {
     compartilharInd() {
       const d = ctx.ind || {}; if (!d.codigo) return;
-      const t = `Uso o Bizu pra saber se a corrida da Uber/99 vale a pena antes de aceitar: ele mostra o lucro real na hora. Cadastre com meu código ${d.codigo}: ${linkIndicacao(d.codigo)}`;
+      const t = `Uso o Bizu pra saber se a corrida ou a entrega (Uber, 99, iFood) vale a pena antes de aceitar: ele mostra o lucro real na hora. Cadastre com meu código ${d.codigo}: ${linkIndicacao(d.codigo)}`;
       const url = "https://wa.me/?text=" + encodeURIComponent(t);
       if (B && B.abrirLink) B.abrirLink(url); else window.open(url, "_blank", "noopener");
     },

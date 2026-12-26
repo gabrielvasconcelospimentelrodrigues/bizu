@@ -171,7 +171,7 @@ class OverlayManager(private val ctx: Context, private val tipoJanela: Int) {
             linhaValor.addView(texto(l, 13f, corNum(a.corLucro), true).apply { setPadding(0, 0, 0, dp(3)) })
         }
         corpo.addView(linhaValor)
-        val resumo = "${dec(o.kmTotal)} km · ${tempo(o.minTotal)} no total" + (o.nota?.let { " · ★ ${dec(it, 2)}" } ?: "")
+        val resumo = "${dec(o.kmTotal)} km" + (if (o.minTotal > 0) " · ${tempo(o.minTotal)}" else "") + " no total" + (if (o.paradas > 0 && app == "ifood") " · ${o.paradas + 1} pedidos" else "") + (o.nota?.let { " · ★ ${dec(it, 2)}" } ?: "")
         corpo.addView(texto(resumo, 12f, corSub), mt(2))
 
         // ===== Categoria: comparada com o que ela costuma pagar por essa viagem =====
@@ -230,7 +230,7 @@ class OverlayManager(private val ctx: Context, private val tipoJanela: Int) {
             numeros.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
         }
         if (c.mostrarKm) numero("R$ por km", dec(a.porKm, 2), a.corKm)
-        if (c.mostrarHora) numero("R$ por hora", "%.0f".format(a.porHora), a.corHora)
+        if (c.mostrarHora && o.minTotal > 0) numero("R$ por hora", "%.0f".format(a.porHora), a.corHora)
         if (c.mostrarLucroPct) numero("Lucro", "${"%.0f".format(a.lucroPct * 100)}%".replace("-", "−"), a.corLucro)
         if (numeros.childCount > 0 && !compacto) corpo.addView(numeros, mt(12))
 

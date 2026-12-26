@@ -5,7 +5,7 @@
 (() => {
   const VISTO = "bizuComeco", FILA = "bizuPesquisaFila";
   // Apps em que o motorista trabalha. Uber e 99 o Bizu já lê; os outros entram aos poucos (a resposta mostra onde começar).
-  const APPS_C = Entregas.APPS_C.filter(a => a[0] !== "uber" && a[0] !== "99"), APPS_E = [...Entregas.APPS_E.filter(a => a[0] !== "ifood"), ["outro", "Outro"]];
+  const APPS_C = Entregas.APPS_C.filter(a => a[0] !== "uber" && a[0] !== "99"), APPS_E = [...Entregas.APPS_E.filter(a => IOS || a[0] !== "ifood"), ["outro", "Outro"]];
   const temEnt = () => r.outros.some(Entregas.ehEntrega);
   const appsMarcados = () => [...(r.uber ? ["uber"] : []), ...(r.n99 ? ["99"] : []), ...r.outros.filter(x => x !== "outro"), ...(r.outros.includes("outro") && r.outroNome.trim() ? ["outro:" + r.outroNome.trim().slice(0, 40)] : [])];
   const PRECO = { gasolina: 6.29, etanol: 4.29, gnv: 4.99, diesel: 6.09 };
@@ -106,7 +106,7 @@
       botao: "Bora começar" },
     { id: "apps", html: () => `<h2>Em quais apps você trabalha?</h2><p class="q-sub">Pode marcar quantos quiser.</p>
         <label class="rot-q">Já leio as ofertas</label>
-        <div class="ops dois">${[["uber", "uber", "Uber"], ["n99", "n99", "99"], ["ifood", "ifood", "iFood"]].map(([k, cls, t]) =>
+        <div class="ops dois">${[["uber", "uber", "Uber"], ["n99", "n99", "99"], ...(IOS ? [] : [["ifood", "ifood", "iFood"]])].map(([k, cls, t]) =>
           `<button type="button" class="op app${(k === "ifood" ? r.outros.includes("ifood") : r[k]) ? " sel" : ""}" data-v="${k}"><span class="selo-app ${cls}">${t}</span><span class="op-ok">${svg("ok")}</span></button>`).join("")}</div>
         <label class="rot-q">Em breve · marque para eu saber onde você roda</label>
         <p class="sub-q">Corrida</p>${chips("qApC", APPS_C, r.outros, true)}

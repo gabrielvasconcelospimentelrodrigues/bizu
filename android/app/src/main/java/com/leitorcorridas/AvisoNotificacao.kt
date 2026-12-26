@@ -28,7 +28,8 @@ object AvisoNotificacao {
         val reg = regiao.firstOrNull()?.let { r ->
             "📍 ${if (r.onde == "destino") "Destino" else "Embarque"}: ${r.bairro} · ${if (r.tipo == "evitar") "região que você evita" else "região preferida"}\n"
         } ?: ""
-        val texto = reg + "R$ %.0f/h · lucro R$ %.2f · %.1f km · %d min".format(a.porHora, a.lucroEstimado, o.kmTotal, o.minTotal) +
+        val texto = reg + (if (o.minTotal > 0) "R$ %.0f/h · lucro R$ %.2f · %.1f km · %d min".format(a.porHora, a.lucroEstimado, o.kmTotal, o.minTotal)
+            else "lucro R$ %.2f · %.1f km".format(a.lucroEstimado, o.kmTotal) + if (o.paradas > 0) " · ${o.paradas + 1} pedidos" else "") +
             (if (a.motivos.isNotEmpty()) "\n" + a.motivos.joinToString(" · ") else "")
         val n = Notification.Builder(ctx, CANAL)
             .setSmallIcon(android.R.drawable.ic_dialog_info)

@@ -28,8 +28,8 @@
   const perm = (n, t, s) => `<div class="linha"><span class="ok" aria-hidden="true">${n}</span><div><b>${t}</b><small>${s}</small></div></div>`;
   const SLIDES = [
     { foto: "motorista", cartao: `<div class="cx"><div><small class="verde">BOA, pode aceitar</small><b>+R$ 9,17</b></div><div class="dir"><small>valor da corrida</small><b>R$ 22,40</b></div></div>`, t: "Este é o Bizu",
-      h: `<p>Eu leio as ofertas da Uber e do 99 e dou o palpite certo antes de você aceitar a corrida.</p>
-          <div style="display:flex;gap:8px"><span class="selo uber">Uber</span><span class="selo n99">99</span></div>` },
+      h: `<p>Eu leio as ofertas da Uber, do 99${IOS ? "" : " e do iFood"} e dou o palpite certo antes de você aceitar a corrida ou a entrega.</p>
+          <div style="display:flex;gap:8px"><span class="selo uber">Uber</span><span class="selo n99">99</span>${IOS ? "" : '<span class="selo ifood">iFood</span>'}</div>` },
     { foto: "cancelar", cartao: `<div class="cx sem"><span style="background:#B6FF2E">BOA</span><span style="background:#FFAE00">MÉDIA</span><span style="background:#FF4D5E">RUIM</span></div>`, t: "Um semáforo pra decidir rápido",
       h: sem("#B6FF2E", "#0B0B10", "Verde", "Vale a pena, pode aceitar") + sem("#FFAE00", "#2B2000", "Amarelo", "Pense antes de aceitar") + sem("#E5293B", "#fff", "Vermelho", "Melhor passar essa") },
     { foto: "motorista", cartao: `<div class="cx"><div><small class="verde">Lucro de hoje</small><b>R$ 61</b></div><div class="dir"><small>ganho R$ 142</small><small>custos R$ 81</small></div></div>`, t: "Seu lucro de verdade",

@@ -117,12 +117,12 @@
       <p class="desc" style="margin-top:8px">Melhor horário: <b>${top.nome.toLowerCase()}</b>, ${brl(top.porKm)}/km e ${brl(top.porHora)}/h em corrida.</p></div>`;
   }
   function porApp(n) {
-    const apps = ["uber", "99"].map(a => { const l = n.ac.filter(x => x.app === a), fat = l.reduce((s, x) => s + x.valor, 0), km = l.reduce((s, x) => s + x.km, 0);
+    const apps = ["uber", "99", "ifood"].map(a => { const l = n.ac.filter(x => x.app === a), fat = l.reduce((s, x) => s + x.valor, 0), km = l.reduce((s, x) => s + x.km, 0);
       return { a, n: l.length, of: n.of.filter(x => x.app === a).length, fat, lucro: l.reduce((s, x) => s + n.lucroDe(x), 0), porKm: km ? fat / km : 0 }; }).filter(x => x.of);
     if (apps.length < 2) return "";
     const lider = apps.reduce((m, x) => x.porKm > m.porKm ? x : m);
-    return `<div class="card"><h3>Uber x 99</h3>${apps.map(x => `<div class="rl-l"><span><b>${x.a === "uber" ? "Uber" : "99"}</b> · ${x.n} de ${x.of} ofertas</span><b>${brl(x.lucro)}</b><small>${brl(x.porKm)}/km</small></div>`).join("")}
-      <p class="desc">Pagou melhor por km: <b>${lider.a === "uber" ? "Uber" : "99"}</b>.</p></div>`;
+    return `<div class="card"><h3>${apps.map(x => NOME_APP[x.a]).join(" x ")}</h3>${apps.map(x => `<div class="rl-l"><span><b>${NOME_APP[x.a]}</b> · ${x.n} de ${x.of} ofertas</span><b>${brl(x.lucro)}</b><small>${brl(x.porKm)}/km</small></div>`).join("")}
+      <p class="desc">Pagou melhor por km: <b>${NOME_APP[lider.a]}</b>.</p></div>`;
   }
 
   // ===== Tela =====
@@ -133,7 +133,7 @@
   const din = v => `${v < 0 ? "−" : ""}${brl(Math.abs(v))}`;
 
   // ===== Conferência: o motorista digita o que a Uber/99 mostra de ganhos e o Bizu diz se bate e o que pode faltar =====
-  const NOME_APP = { uber: "Uber", "99": "99" };
+  const NOME_APP = { uber: "Uber", "99": "99", ifood: "iFood" };
   const chaveConf = (p, app) => `conf:${tipo}:${p.ini}:${app}`;
   const lerConf = (p, app) => { try { const v = localStorage.getItem(chaveConf(p, app)); return v == null ? null : +v; } catch { return null; } };
   const horaC = ts => new Date(ts).toLocaleString("pt-BR", tipo === "dia" ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).replace(".", "");
