@@ -53,19 +53,20 @@ object Entrega {
         val lucro = o.valor - custo
         val porKm = o.valor / km
         val porHora = if (o.minutos > 0) o.valor / o.minutos * 60 else null
+        // R$/km e R$/hora juntos (um bom compensa o outro); limites deixam amarelo; mínimo e prejuízo deixam vermelho.
+        val cKm = RideEvaluator.faixa(porKm, e.kmRuim, e.kmBom)
+        val cH = porHora?.let { RideEvaluator.faixa(it, e.horaBom * 0.6, e.horaBom) } ?: cKm
+        var v = RideEvaluator.combinar(cKm, cH)
         val m = mutableListOf<String>()
-        if (o.valor < e.valorMin) m += "abaixo do mínimo de ${brl(e.valorMin)}"
-        if (o.kmColeta > e.maxKmColeta) m += "coleta longe (${km1(o.kmColeta)} km)"
-        if (km > e.maxKmTotal) m += "rota longa (${km1(km)} km)"
-        if (o.pedidos > e.maxPedidos) m += "${o.pedidos} pedidos juntos"
-        if (lucro <= 0) m += "dá prejuízo"
-        if (porKm < e.kmRuim) m += "só ${brl(porKm)}/km"
-        if (porHora != null && porHora < e.horaBom * 0.6) m += "só ${brl(porHora)}/hora"
-        val v = when {
-            m.isNotEmpty() -> Veredito.RUIM
-            porKm >= e.kmBom && (porHora == null || porHora >= e.horaBom) -> Veredito.BOA
-            else -> Veredito.MEDIA
-        }
+        fun alerta(t: String) { if (v == Veredito.BOA) v = Veredito.MEDIA; m += t }
+        fun ruim(t: String) { v = Veredito.RUIM; m += t }
+        if (cKm != Veredito.BOA) m += "só ${brl(porKm)}/km"
+        if (porHora != null && cH != Veredito.BOA) m += "só ${brl(porHora)}/hora"
+        if (o.valor < e.valorMin) ruim("abaixo do mínimo de ${brl(e.valorMin)}")
+        if (lucro <= 0) ruim("dá prejuízo")
+        if (o.kmColeta > e.maxKmColeta) alerta("coleta longe (${km1(o.kmColeta)} km)")
+        if (km > e.maxKmTotal) alerta("rota longa (${km1(km)} km)")
+        if (o.pedidos > e.maxPedidos) alerta("${o.pedidos} pedidos juntos")
         return AvaliacaoEntrega(v, lucro, porKm, porHora, custo, m)
     }
 

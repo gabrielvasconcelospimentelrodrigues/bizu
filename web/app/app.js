@@ -151,6 +151,9 @@ function atualizarEspera() {
 const faixa = (v, ruim, bom) => v < ruim ? "RUIM" : v < bom ? "MEDIA" : "BOA";
 const ORDEM = { BOA: 0, MEDIA: 1, RUIM: 2 };
 const pior = (...v) => v.reduce((a, b) => ORDEM[b] > ORDEM[a] ? b : a, "BOA");
+/** R$/km e R$/hora juntos: um bom compensa o outro um pouco baixo (igual ao RideEvaluator.combinar). */
+const combinar = (a, b) => { const s = ORDEM[a] + ORDEM[b]; return s <= 1 ? "BOA" : s === 2 ? "MEDIA" : "RUIM"; };
+window.combinarNotas = combinar;
 
 function avaliar(o, c) {
   const kmTotal = o.kmBusca + o.kmViagem, minTotal = o.minBusca + o.minViagem;
@@ -167,7 +170,7 @@ function avaliar(o, c) {
   const motivos = [];
   if (corKm !== "BOA") motivos.push("R$/km " + (corKm === "RUIM" ? "baixo" : "um pouco baixo"));
   if (corHora !== "BOA") motivos.push("R$/hora " + (corHora === "RUIM" ? "baixo" : "um pouco baixo"));
-  let veredito = pior(corKm, corHora);
+  let veredito = combinar(corKm, corHora);
   const ruim = t => { veredito = "RUIM"; motivos.push(t); };
   const alerta = t => { veredito = pior(veredito, "MEDIA"); motivos.push(t); };
   if (c.valorMinimo > 0 && o.valor < c.valorMinimo) ruim(`valor abaixo de R$ ${dec(c.valorMinimo)}`);
@@ -296,7 +299,7 @@ function bizuDiz(o, a, c) {
   if (c.alertaParadas && o.paradas > 0) p.push(o.paradas === 1 ? "1 parada" : `${o.paradas} paradas`);
   if ((c.maxKmTotal > 0 && a.kmTotal > c.maxKmTotal) || (c.maxMinTotal > 0 && a.minTotal > c.maxMinTotal)) p.push("corrida longa");
   if (a.veredito === "BOA")
-    return "Pagou bem por km e por hora" + (o.kmBusca > 0 && o.kmBusca <= 1.5 ? ", e o passageiro está pertinho" : "") + ". Pode ir.";
+    return (a.corKm === "BOA" && a.corHora === "BOA" ? "Pagou bem por km e por hora" : a.corKm === "BOA" ? "Pagou bem por km, e isso compensa o tempo" : "Pagou bem pelo tempo, e isso compensa o km") + (o.kmBusca > 0 && o.kmBusca <= 1.5 ? ", e o passageiro está pertinho" : "") + ". Pode ir.";
   if (a.veredito === "MEDIA")
     return a.corKm === "BOA" && a.corHora === "BOA" && p.length
       ? `O valor é ok, mas ${juntar(p)} ${p.length === 1 ? "deixa" : "deixam"} o lucro apertado.`

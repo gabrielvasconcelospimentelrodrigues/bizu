@@ -760,7 +760,7 @@ nav.menu a.btn-amarelo { color: #0B0B10; opacity: 1; }
       <div class="sim-txt">
         <p class="rotulo">Faça a conta</p>
         <h2>Mexa nos números e veja o semáforo mudar.</h2>
-        <p class="intro">É a mesma lógica do app: a pior nota entre R$ por km e R$ por hora decide a cor, e corrida que dá prejuízo fica vermelha.</p>
+        <p class="intro">É a mesma lógica do app: o R$ por km e o R$ por hora são somados numa nota só (um número bom compensa o outro um pouco baixo), e corrida que dá prejuízo fica vermelha.</p>
         <p class="pre-t">Comece por um exemplo</p>
         <div class="presets" role="group" aria-label="Exemplos prontos">
           <button type="button" class="pre pre-v" data-v="24.5" data-k="11.2" data-m="26"><i></i><span><b>Corrida boa</b><small>R$ 24,50 · 11,2 km · 26 min</small></span></button>
@@ -796,7 +796,7 @@ nav.menu a.btn-amarelo { color: #0B0B10; opacity: 1; }
     <p class="rotulo">O que vem no cartão</p>
     <h2>Cada número com a cor do que ele vale.</h2>
     <div class="recursos">
-      <article class="recurso"><div class="ico ico-sem" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="20" height="40" rx="10" fill="#fff" stroke="#6C1BFF" stroke-width="2.5"/><circle class="l1" cx="24" cy="14" r="4.2" fill="#E5293B"/><circle class="l2" cx="24" cy="24" r="4.2" fill="#FFAE00"/><circle class="l3" cx="24" cy="34" r="4.2" fill="#B6FF2E"/></svg></div><h3>Semáforo</h3><p>Verde, amarelo ou vermelho olhando R$ por km e R$ por hora. Vale a pior das duas notas.</p></article>
+      <article class="recurso"><div class="ico ico-sem" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="20" height="40" rx="10" fill="#fff" stroke="#6C1BFF" stroke-width="2.5"/><circle class="l1" cx="24" cy="14" r="4.2" fill="#E5293B"/><circle class="l2" cx="24" cy="24" r="4.2" fill="#FFAE00"/><circle class="l3" cx="24" cy="34" r="4.2" fill="#B6FF2E"/></svg></div><h3>Semáforo</h3><p>Verde, amarelo ou vermelho olhando R$ por km e R$ por hora juntos: um número bom compensa o outro.</p></article>
       <article class="recurso"><div class="ico ico-luc" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="22" cy="28" r="14" fill="#fff" stroke="#6C1BFF" stroke-width="2.5"/><text x="22" y="34" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="17" fill="#6C1BFF" stroke="none">R$</text><g class="seta"><path d="M38 16V4M32 10l6-6 6 6" stroke="#B6FF2E" stroke-width="3"/></g></svg></div><h3>Lucro de verdade</h3><p>Desconta combustível (ou a energia do carro elétrico), manutenção e custos fixos. Corrida que dá prejuízo fica vermelha, mesmo parecendo cara.</p></article>
       <article class="recurso"><div class="ico ico-ale" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="sino"><path d="M24 6c-7 0-12 5-12 12v8l-4 6h32l-4-6v-8c0-7-5-12-12-12z" fill="#fff" stroke="#6C1BFF" stroke-width="2.5"/><path d="M20 38a4 4 0 0 0 8 0" stroke="#6C1BFF" stroke-width="2.5"/></g><circle class="ponto" cx="36" cy="10" r="5" fill="#E5293B" stroke="none"/></svg></div><h3>Alertas que importam</h3><p>Avisa de paradas, passageiro novo, nota baixa, embarque longe e corrida muito longa ou demorada.</p></article>
       <article class="recurso"><div class="ico ico-met" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="17" stroke="#E4E2DB" stroke-width="6"/><circle class="anel" cx="24" cy="24" r="17" stroke="#6C1BFF" stroke-width="6" transform="rotate(-90 24 24)" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/><path d="M17 24.5l5 5 9-10" stroke="#B6FF2E" stroke-width="3.2"/></svg></div><h3>Meta do dia</h3><p>Mostra quanto falta para cobrir os custos e para a sua meta de lucro, e avisa quando você bater.</p></article>
@@ -966,7 +966,7 @@ nav.menu a.btn-amarelo { color: #0B0B10; opacity: 1; }
     var porKm = valor / km, porHora = valor / min * 60, lucro = valor - km * CUSTO_KM;
     var nk = nivel(porKm, RUIM_KM, BOM_KM), nh = nivel(porHora, RUIM_H, BOM_H);
     var nl = lucro <= 0 ? 2 : nivel(lucro / valor, 0.30, 0.50);
-    var v = Math.max(nk, nh); if (lucro <= 0) v = 2;
+    var v = nk + nh <= 1 ? 0 : nk + nh === 2 ? 1 : 2; if (lucro <= 0) v = 2;
     var cores = [["var(--lima)", "#0B0B10", "✓", "Boa corrida"], ["var(--media)", "#2B2000", "!", "Corrida média"], ["var(--ruim)", "#fff", "✕", "Corrida ruim"]];
     var f = $("faixaV"); f.style.setProperty("--c-v", cores[v][0]); f.style.setProperty("--t-v", cores[v][1]);
     var _s = $("selo"); if (_s.textContent !== cores[v][2]) { _s.classList.remove("pop"); void _s.offsetWidth; _s.classList.add("pop"); } _s.textContent = cores[v][2]; $("vTxt").textContent = cores[v][3]; $("vValor").textContent = brl(valor);
@@ -976,7 +976,7 @@ nav.menu a.btn-amarelo { color: #0B0B10; opacity: 1; }
     if (nk) m.push(nk === 2 ? "R$/km baixo" : "R$/km um pouco baixo");
     if (nh) m.push(nh === 2 ? "R$/hora baixo" : "R$/hora um pouco baixo");
     if (lucro <= 0) m.push("dá prejuízo");
-    $("diz").textContent = v === 0 ? "Bizu diz: pode aceitar. Paga bem por km e por hora e sobra lucro." : v === 1 ? "Bizu diz: fica no limite (" + m.join(", ") + "). Aceite se estiver perto ou sem nada melhor." : "Bizu diz: melhor recusar (" + m.join(", ") + ").";
+    $("diz").textContent = v === 0 ? (m.length ? "Bizu diz: pode aceitar. " + (nk ? "Paga bem pelo tempo, e isso compensa o km." : "Paga bem por km, e isso compensa o tempo.") : "Bizu diz: pode aceitar. Paga bem por km e por hora e sobra lucro.") : v === 1 ? "Bizu diz: fica no limite (" + m.join(", ") + "). Aceite se estiver perto ou sem nada melhor." : "Bizu diz: melhor recusar (" + m.join(", ") + ").";
   }
   ["iValor", "iKm", "iMin"].forEach(function (id) { $(id).addEventListener("input", function () { pintaTrilho(); atualizar(); }); });
   function pintaTrilho() { ["iValor", "iKm", "iMin"].forEach(function (id) { var e = $(id); e.style.setProperty("--p", ((e.value - e.min) / (e.max - e.min) * 100) + "%"); }); }

@@ -181,6 +181,14 @@ object RideEvaluator {
 
     private fun pior(vararg v: Veredito) = v.maxBy { it.ordinal }
 
+    /** R$/km e R$/hora juntos: um bom compensa o outro um pouco baixo. Verde + amarelo = verde; verde + vermelho
+     *  ou amarelo + amarelo = amarelo; amarelo + vermelho ou vermelho + vermelho = vermelho. Igual ao app.js. */
+    fun combinar(a: Veredito, b: Veredito) = when (a.ordinal + b.ordinal) {
+        0, 1 -> Veredito.BOA
+        2 -> Veredito.MEDIA
+        else -> Veredito.RUIM
+    }
+
     /** [normal] = quanto a categoria da oferta costuma pagar por essa viagem (ver Tarifas); null = não compara. */
     fun avaliar(o: RideOffer, c: Criterios, normal: Double? = null): Avaliacao {
         val porKm = if (o.kmTotal > 0) o.valor / o.kmTotal else 0.0
@@ -199,7 +207,7 @@ object RideEvaluator {
         if (corKm != Veredito.BOA) motivos += "R$/km " + if (corKm == Veredito.RUIM) "baixo" else "um pouco baixo"
         if (corHora != Veredito.BOA) motivos += "R$/hora " + if (corHora == Veredito.RUIM) "baixo" else "um pouco baixo"
 
-        var veredito = pior(corKm, corHora)
+        var veredito = combinar(corKm, corHora)
         fun ruim(t: String) { veredito = Veredito.RUIM; motivos += t }
         fun alerta(t: String) { veredito = pior(veredito, Veredito.MEDIA); motivos += t }
 

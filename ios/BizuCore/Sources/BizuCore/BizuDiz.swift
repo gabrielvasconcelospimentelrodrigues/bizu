@@ -37,7 +37,8 @@ public enum BizuDiz {
         let p = pesos(o, a, c)
         switch a.veredito {
         case .boa:
-            var f = "Pagou bem por km e por hora"
+            var f = a.corKm == .boa && a.corHora == .boa ? "Pagou bem por km e por hora"
+                : a.corKm == .boa ? "Pagou bem por km, e isso compensa o tempo" : "Pagou bem pelo tempo, e isso compensa o km"
             if o.kmBusca > 0 && o.kmBusca <= 1.5 { f += ", e o passageiro está pertinho" }
             if let x = a.pctNormal, x >= 0.10 { f += ", \(pct(x)) acima do normal do \(a.categoria ?? "app")" }
             return f + ". Pode ir."

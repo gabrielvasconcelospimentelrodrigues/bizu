@@ -25,7 +25,7 @@ class EntregaTest {
         val o = OfertaEntrega(24.0, 8.0, 1.0, 35)
         assertEquals(Veredito.BOA, Entrega.avaliar(o, moto).veredito)
         val b = Entrega.avaliar(o, bike)
-        assertEquals(Veredito.RUIM, b.veredito)
+        assertEquals(Veredito.MEDIA, b.veredito)   // passar do limite deixa amarelo, não vermelho
         assertTrue(b.motivos.any { it.startsWith("rota longa") })
     }
 

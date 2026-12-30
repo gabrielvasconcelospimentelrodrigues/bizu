@@ -25,6 +25,11 @@ public enum RideEvaluator {
     }
 
     private static func pior(_ vs: Veredito...) -> Veredito { vs.max()! }
+
+    /// R$/km e R$/hora juntos: um bom compensa o outro um pouco baixo (igual ao Android e ao app.js).
+    public static func combinar(_ a: Veredito, _ b: Veredito) -> Veredito {
+        switch a.rawValue + b.rawValue { case 0, 1: return .boa; case 2: return .media; default: return .ruim }
+    }
     private static func f2(_ v: Double) -> String { String(format: "%.2f", v).replacingOccurrences(of: ".", with: ",") }
     private static func f1(_ v: Double) -> String { String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",") }
 
@@ -45,7 +50,7 @@ public enum RideEvaluator {
         if corKm != .boa { motivos.append("R$/km " + (corKm == .ruim ? "baixo" : "um pouco baixo")) }
         if corHora != .boa { motivos.append("R$/hora " + (corHora == .ruim ? "baixo" : "um pouco baixo")) }
 
-        var veredito = pior(corKm, corHora)
+        var veredito = combinar(corKm, corHora)
         func ruim(_ t: String) { veredito = .ruim; motivos.append(t) }
         func alerta(_ t: String) { veredito = pior(veredito, .media); motivos.append(t) }
 

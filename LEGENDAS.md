@@ -59,7 +59,7 @@ Teste grátis. Link na bio.
 
 R$ por km sozinho engana. Uma corrida pode pagar bem por km e mesmo assim render pouco por hora quando o trânsito está parado.
 
-Por isso o Bizu olha os dois números juntos, e a pior nota decide a cor.
+Por isso o Bizu olha os dois números juntos: um bom compensa o outro um pouco baixo, mas os dois fracos deixam a corrida vermelha.
 
 Comente: você já aceitou uma corrida que parecia boa e se arrependeu?
 
@@ -120,11 +120,11 @@ Teste grátis. Link na bio.
 
 #ganhoporhora #custoporkm #gestaofinanceira #lucro #bizu #motoristadeapp #motoristaprofissional #uber #99
 
-### Post 2 · Pior número
+### Post 2 · Dois números, uma cor
 
-Dois números, uma cor. O Bizu avalia o ganho por km e por hora, e a pior nota decide o veredito.
+Dois números, uma cor. O Bizu avalia o ganho por km e por hora juntos: um número bom compensa o outro um pouco baixo.
 
-Exemplo: R$ 18,00 por 6 km em 48 min dá R$ 3,00/km, mas apenas R$ 22,50/h. Vermelho.
+Exemplo: R$ 24,00 por 6 km em 30 min dá R$ 4,00/km e R$ 36/h. Verde: o km paga o tempo. Já R$ 18,00 por 6 km em 48 min (R$ 3,00/km, R$ 22,50/h) fica amarelo: pense antes.
 
 Teste grátis. Link na bio.
 

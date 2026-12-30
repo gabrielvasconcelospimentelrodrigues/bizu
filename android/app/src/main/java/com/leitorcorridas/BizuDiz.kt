@@ -48,7 +48,11 @@ object BizuDiz {
         val p = pesos(o, a, c)
         return when (a.veredito) {
             Veredito.BOA ->
-                "Pagou bem por km e por hora" +
+                (when {
+                    a.corKm == Veredito.BOA && a.corHora == Veredito.BOA -> "Pagou bem por km e por hora"
+                    a.corKm == Veredito.BOA -> "Pagou bem por km, e isso compensa o tempo"
+                    else -> "Pagou bem pelo tempo, e isso compensa o km"
+                }) +
                     (if (o.kmBusca > 0 && o.kmBusca <= 1.5) ", e o passageiro está pertinho" else "") +
                     (a.pctNormal?.takeIf { it >= 0.10 }?.let { ", ${pct(it)} acima do normal do ${a.categoria}" } ?: "") + ". Pode ir."
             Veredito.MEDIA ->

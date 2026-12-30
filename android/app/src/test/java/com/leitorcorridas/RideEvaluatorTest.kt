@@ -102,4 +102,15 @@ class RideEvaluatorTest {
         val bairro = OfferParser.parse("R$ 12,00 4 min (1,0 km) Bairro Novo Horizonte 10 min (3,0 km)")!!
         assertEquals(false, bairro.passageiroNovo)
     }
+
+    @Test fun umNumeroBomCompensaOOutro() {
+        // R$ 4/km (ótimo) mas R$/hora entre 25 e 40: antes dava amarelo, agora é verde
+        val o = RideOffer(valor = 24.0, kmBusca = 1.0, minBusca = 4, kmViagem = 5.0, minViagem = 26, paradas = 0, categoria = null)
+        val a = RideEvaluator.avaliar(o, Criterios())
+        assertEquals(Veredito.MEDIA, a.corHora)
+        assertEquals(Veredito.BOA, a.veredito)
+        assertEquals(Veredito.MEDIA, RideEvaluator.combinar(Veredito.BOA, Veredito.RUIM))
+        assertEquals(Veredito.MEDIA, RideEvaluator.combinar(Veredito.MEDIA, Veredito.MEDIA))
+        assertEquals(Veredito.RUIM, RideEvaluator.combinar(Veredito.MEDIA, Veredito.RUIM))
+    }
 }

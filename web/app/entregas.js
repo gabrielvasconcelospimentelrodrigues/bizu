@@ -33,15 +33,19 @@
   function avaliar(o, c = crit) {
     const e = entrega(c), km = Math.max(0.1, +o.km || 0), valor = +o.valor || 0, ck = custoKm(c);
     const custo = ck * km, lucro = valor - custo, rkm = valor / km, rh = o.min > 0 ? valor / o.min * 60 : null;
-    const motivos = [];
-    if (valor < e.valorMin) motivos.push(`abaixo do mínimo de ${brl(e.valorMin)}`);
-    if (o.kmColeta > e.maxKmColeta) motivos.push(`coleta longe (${dec(o.kmColeta, 1)} km)`);
-    if (km > e.maxKmTotal) motivos.push(`rota longa (${dec(km, 1)} km)`);
-    if ((o.pedidos || 1) > e.maxPedidos) motivos.push(`${o.pedidos} pedidos juntos`);
-    if (lucro <= 0) motivos.push("dá prejuízo");
-    if (rkm < e.kmRuim) motivos.push(`só ${brl(rkm)}/km`);
-    if (rh != null && rh < e.horaBom * 0.6) motivos.push(`só ${brl(rh)}/hora`);
-    const v = motivos.length ? "RUIM" : rkm >= e.kmBom && (rh == null || rh >= e.horaBom) ? "BOA" : "MEDIA";
+    // R$/km e R$/hora juntos (um bom compensa o outro); limites deixam amarelo; mínimo e prejuízo deixam vermelho.
+    const fx = (x, r, b) => x < r ? "RUIM" : x < b ? "MEDIA" : "BOA", O = { BOA: 0, MEDIA: 1, RUIM: 2 };
+    const cKm = fx(rkm, e.kmRuim, e.kmBom), cH = rh == null ? cKm : fx(rh, e.horaBom * 0.6, e.horaBom);
+    const s = O[cKm] + O[cH];
+    let v = s <= 1 ? "BOA" : s === 2 ? "MEDIA" : "RUIM";
+    const motivos = [], alerta = t => { if (v === "BOA") v = "MEDIA"; motivos.push(t); }, ruim = t => { v = "RUIM"; motivos.push(t); };
+    if (cKm !== "BOA") motivos.push(`só ${brl(rkm)}/km`);
+    if (rh != null && cH !== "BOA") motivos.push(`só ${brl(rh)}/hora`);
+    if (valor < e.valorMin) ruim(`abaixo do mínimo de ${brl(e.valorMin)}`);
+    if (lucro <= 0) ruim("dá prejuízo");
+    if (o.kmColeta > e.maxKmColeta) alerta(`coleta longe (${dec(o.kmColeta, 1)} km)`);
+    if (km > e.maxKmTotal) alerta(`rota longa (${dec(km, 1)} km)`);
+    if ((o.pedidos || 1) > e.maxPedidos) alerta(`${o.pedidos} pedidos juntos`);
     return { v, lucro, rkm, rh, custo, motivos };
   }
   const temEntrega = (c = crit) => apps(c).some(ehEntrega);
